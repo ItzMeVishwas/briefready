@@ -89,7 +89,7 @@ The plan is the build specification in [CLAUDE.md](CLAUDE.md).
 | Quote check, negation guard and vague-word cap | Built. The negation guard has [measured gaps](#known-limits) |
 | Two-way link between a quote and its review item, with a risk note on vague words | Built |
 | PII Guard and follow-up composer, Email or Chat | Built. It finds emails and common phone formats. Names are typed in by the user |
-| Three models in order, then built-in rules | Built. The first model was checked live. The other two were checked with recorded answers |
+| Three models in order, then built-in rules | Built. The first two models were checked live, including a real switch when the first was over its limit. The third was checked with recorded answers |
 | Four samples, no login, no database | Built |
 | Contrast and keyboard access (WCAG AA) | Built and checked with automated tools. Not yet tried with a screen reader |
 
