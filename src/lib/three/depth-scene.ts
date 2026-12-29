@@ -16,6 +16,7 @@ export function createDepthScene(): StageScene {
   return {
     scene,
     camera,
+    duration: 0,
     resize(width, height) {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();

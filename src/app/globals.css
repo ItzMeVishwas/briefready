@@ -32,17 +32,17 @@
   --color-ring: var(--ring);
   --color-select: var(--select);
 
-  --color-confirmed: #34d399;
-  --color-confirmed-surface: #052e24;
-  --color-confirmed-border: #065f46;
-  --color-unclear: #fbbf24;
-  --color-unclear-surface: #2e1f05;
-  --color-unclear-border: #78350f;
-  --color-missing: #fb7185;
-  --color-missing-surface: #2c0a14;
-  --color-missing-border: #881337;
-  --color-selected: #0c2a3f;
-  --color-on-selected: #bae6fd;
+  --color-confirmed: var(--confirmed);
+  --color-confirmed-surface: var(--confirmed-surface);
+  --color-confirmed-border: var(--confirmed-border);
+  --color-unclear: var(--unclear);
+  --color-unclear-surface: var(--unclear-surface);
+  --color-unclear-border: var(--unclear-border);
+  --color-missing: var(--missing);
+  --color-missing-surface: var(--missing-surface);
+  --color-missing-border: var(--missing-border);
+  --color-selected: var(--selected);
+  --color-on-selected: var(--on-selected);
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -77,6 +77,57 @@
   --destructive: #fb7185;
   --ring: #38bdf8;
   --select: #38bdf8;
+  --confirmed: #34d399;
+  --confirmed-surface: #052e24;
+  --confirmed-border: #065f46;
+  --unclear: #fbbf24;
+  --unclear-surface: #2e1f05;
+  --unclear-border: #78350f;
+  --missing: #fb7185;
+  --missing-surface: #2c0a14;
+  --missing-border: #881337;
+  --selected: #0c2a3f;
+  --on-selected: #bae6fd;
+}
+
+/*
+ * Two materials. Obsidian is where claims are checked. Paper holds only what is proven and ready to send:
+ * the brief and the message to the client. Everything placed on it takes its ink colours from here.
+ */
+.paper {
+  color-scheme: light;
+  --background: #f3f6fa;
+  --card: #e6ebf2;
+  --recessed: #d8e0ea;
+  --border: #bcc7d6;
+  --input: #5a6b83;
+  --foreground: #0b1322;
+  --body: #27344a;
+  --muted-foreground: #3d4b61;
+  --popover: #f3f6fa;
+  --popover-foreground: #0b1322;
+  --primary: #07527c;
+  --primary-foreground: #ffffff;
+  --secondary: #d8e0ea;
+  --secondary-foreground: #0b1322;
+  --muted: #d8e0ea;
+  --accent: #d8e0ea;
+  --accent-foreground: #0b1322;
+  --destructive: #8f1036;
+  --ring: #07527c;
+  --select: #07527c;
+  --confirmed: #07543f;
+  --confirmed-surface: #cbe8da;
+  --confirmed-border: #5f9f88;
+  --unclear: #6f3605;
+  --unclear-surface: #f3dfb4;
+  --unclear-border: #b98a3c;
+  --missing: #8f1036;
+  --missing-surface: #f4d3db;
+  --missing-border: #c77a90;
+  --selected: #c9e2f4;
+  --on-selected: #0b3a57;
+  color: var(--body);
 }
 
 @layer base {
@@ -141,6 +192,13 @@
   border-radius: inherit;
   background: var(--card);
 }
+/* A sheet lit from its top edge, lying on the obsidian. */
+@utility sheet {
+  background: linear-gradient(178deg, #f0f4f9, #e6ebf2 34%, #e3e9f1);
+  box-shadow:
+    0 1px 0 #ffffff inset,
+    0 18px 40px -12px rgb(2 6 16 / 0.7);
+}
 
 /* The landing page grid: twelve columns, one gutter, one margin. */
 @utility page-grid {
@@ -177,6 +235,41 @@
   }
 }
 
+/* A thumb cut like the gate: a thin upright pane on a line that fills as the message becomes the brief. */
+@utility scrubber {
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+  --at: 0;
+  --track: linear-gradient(90deg, var(--primary) calc(var(--at) * 100%), var(--input) 0) center / 100% 2px no-repeat;
+  &:active {
+    cursor: grabbing;
+  }
+  &::-webkit-slider-runnable-track {
+    height: 24px;
+    background: var(--track);
+  }
+  &::-moz-range-track {
+    height: 24px;
+    background: var(--track);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 10px;
+    height: 24px;
+    border: 1px solid #7dd3fc;
+    border-radius: 2px;
+    background: linear-gradient(100deg, #0c2a3f 30%, #38bdf8 48%, #0c2a3f 62%);
+  }
+  &::-moz-range-thumb {
+    width: 10px;
+    height: 24px;
+    border: 1px solid #7dd3fc;
+    border-radius: 2px;
+    background: linear-gradient(100deg, #0c2a3f 30%, #38bdf8 48%, #0c2a3f 62%);
+  }
+}
+
 /* Numbers read off the text: positions, counts, engine names. */
 @utility measure {
   font-family: var(--font-mono);
@@ -197,27 +290,27 @@
     box-shadow 150ms ease-out;
 }
 @utility evidence-confirmed {
-  --mark-bg: #052e24;
-  --mark-on: #065f46;
-  --mark-line: #34d399;
+  --mark-bg: var(--confirmed-surface);
+  --mark-on: var(--confirmed-border);
+  --mark-line: var(--confirmed);
 }
 @utility evidence-vague {
-  --mark-bg: #2e1f05;
-  --mark-on: #78350f;
-  --mark-line: #fbbf24;
+  --mark-bg: var(--unclear-surface);
+  --mark-on: var(--unclear-border);
+  --mark-line: var(--unclear);
   text-decoration-style: wavy;
   text-decoration-thickness: 1px;
 }
 @utility evidence-unclear {
-  --mark-bg: #2e1f05;
-  --mark-on: #78350f;
-  --mark-line: #fbbf24;
+  --mark-bg: var(--unclear-surface);
+  --mark-on: var(--unclear-border);
+  --mark-line: var(--unclear);
   text-decoration-style: dashed;
 }
 @utility evidence-excluded {
-  --mark-bg: #2c0a14;
-  --mark-on: #881337;
-  --mark-line: #fb7185;
+  --mark-bg: var(--missing-surface);
+  --mark-on: var(--missing-border);
+  --mark-line: var(--missing);
   text-decoration-line: line-through;
   text-decoration-thickness: 1px;
 }

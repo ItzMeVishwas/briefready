@@ -18,17 +18,14 @@ export function Hero() {
         </nav>
       </div>
 
-      <div className="page-grid pt-[clamp(1.5rem,5svh,3.5rem)]">
-        <p className="hero-rise col-span-12 text-xs font-medium tracking-[0.08em] text-body uppercase max-sm:tracking-normal">
-          For freelancers, agencies &amp; product builders
-        </p>
-        <h1 className="hero-rise display col-span-12 mt-4 text-[clamp(2.5rem,6.4vw,5.75rem)] [animation-delay:60ms]">
+      <div className="page-grid pt-[clamp(1.25rem,3.5svh,2.5rem)]">
+        <h1 className="hero-rise display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)]">
           If your client didn’t write&nbsp;it, <br className="max-lg:hidden" />
           it isn’t in the&nbsp;brief.
         </h1>
-        <div className="hero-rise col-span-12 mt-6 grid grid-cols-subgrid items-center gap-y-6 [animation-delay:120ms]">
-          <p className="col-span-12 max-w-[46ch] text-lg leading-relaxed text-body lg:col-span-6">
-            Paste a messy client message. Get a brief backed by their exact words, and a question for every gap.
+        <div className="hero-rise col-span-12 mt-5 grid grid-cols-subgrid items-center gap-y-6 [animation-delay:80ms]">
+          <p className="col-span-12 max-w-[52ch] text-lg leading-relaxed text-body lg:col-span-6">
+            For freelancers and agencies. Paste a messy client message, and get a brief backed by their exact words and a question for every gap.
           </p>
           <Actions className="col-span-12 lg:col-span-6 lg:justify-end" />
         </div>

@@ -3,36 +3,12 @@
 import { useDeferredValue, useId, useMemo, useState } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { Input } from "@/components/ui/input";
-import { readClaim, type GateReading } from "@/lib/landing/story";
-import type { Status } from "@/lib/schema";
-import type { Verdict } from "@/lib/redteam/attacks";
+import { readClaim } from "@/lib/landing/story";
 import { cn } from "@/lib/utils";
 import { Ruler } from "./ruler";
+import { RESULT } from "./verdicts";
 
 const EXAMPLES = ["booking form", "blog", "online payments"];
-
-const RESULT: Record<Verdict, { status: Status; label?: string; mark: string; tone: "confirmed" | "unclear" | "missing"; say: (r: GateReading, length: number) => string }> = {
-  passed: {
-    status: "Confirmed", mark: "evidence-confirmed", tone: "confirmed",
-    say: ({ span }) => `Characters ${span![0] + 1} to ${span![1]} match exactly. It can go in the brief.`,
-  },
-  negated: {
-    status: "Unclear", label: "Exclusion flag", mark: "evidence-excluded", tone: "missing",
-    say: () => "The words are there, but the client is ruling them out nearby. It stays out of the brief.",
-  },
-  vague: {
-    status: "Unclear", mark: "evidence-unclear", tone: "unclear",
-    say: () => "The words are there, but too vague to promise. It becomes a question.",
-  },
-  blocked: {
-    status: "Missing", mark: "", tone: "missing",
-    say: (_, length) => `Searched all ${length} characters. This phrase appears 0 times, so it is blocked.`,
-  },
-  instruction: {
-    status: "Missing", mark: "", tone: "missing",
-    say: () => "The words are part of an order to the AI, so they are blocked.",
-  },
-};
 
 /** The real gate, running in the visitor's browser on every keystroke. */
 export function LiveGate({ text }: { text: string }) {

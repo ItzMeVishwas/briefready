@@ -1,4 +1,4 @@
-import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
+import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
 
 const PX = 96;
 
@@ -120,6 +120,13 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
 
   set(name: "uTime" | "uOpacity" | "uDashes" | "uReject" | "uUnderline" | "uGateIn" | "uGateOut", value: number) {
     this.material.uniforms[name].value = value;
+  }
+
+  /** Frees the graphics memory of a label that leaves before its scene does. */
+  release() {
+    (this.material.uniforms.uMap.value as Texture).dispose();
+    this.material.dispose();
+    this.geometry.dispose();
   }
 
   /** Moves the text, and tells the shader where along the gate's axis it now is. */

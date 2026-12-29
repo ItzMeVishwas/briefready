@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { STORY_SAMPLE } from "@/lib/landing/story";
 import { cn } from "@/lib/utils";
@@ -11,12 +10,11 @@ const base =
 export function Actions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-3 max-sm:flex-col", className)}>
-      <Link href="/workspace" className={cn(base, "bg-primary text-primary-foreground hover:bg-[#7dd3fc]")}>
+      <Link href="/workspace" className={cn(base, "bg-primary text-primary-foreground hover:bg-primary/85")}>
         Open Workspace
       </Link>
       <Link href={sampleHref(STORY_SAMPLE.id)} className={cn(base, "border border-input text-foreground hover:border-primary hover:bg-selected")}>
         Try Salon WhatsApp Case
-        <ArrowRight aria-hidden className="size-4" />
       </Link>
     </div>
   );
