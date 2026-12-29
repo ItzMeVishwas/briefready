@@ -17,7 +17,9 @@ export const MODEL_CHAIN: ReadonlyArray<{ model: string; strict: boolean; params
   { model: "qwen/qwen3.8-27b", strict: false, params: { reasoning_effort: "none", reasoning_format: "hidden" } },
 ];
 
-const REQUEST_TIMEOUT_MS = 12_000;
+const REQUEST_TIMEOUT_MS = 10_000;
+/** After this long, the built-in rules answer instead of trying one more model. */
+const PATIENCE_MS = 15_000;
 const MAX_COMPLETION_TOKENS = 3_000;
 const DEFAULT_COOLDOWN_MS = 5_000;
 const MAX_COOLDOWN_MS = 60_000;
@@ -51,7 +53,9 @@ export function createExtractor(call: CompletionCall | null, now: () => number =
   const coolingUntil = new Map<string, number>();
 
   return async (text) => {
+    const started = now();
     for (const { model, strict, params } of call ? MODEL_CHAIN : []) {
+      if (now() - started >= PATIENCE_MS) break;
       if ((coolingUntil.get(model) ?? 0) > now()) continue;
       try {
         const completion = await call!({

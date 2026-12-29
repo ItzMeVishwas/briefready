@@ -127,6 +127,16 @@ describe("failover", () => {
     expect(calls.map((c) => c.model.split("/")[1])).toEqual(["gpt-oss-120b", "gpt-oss-20b", "gpt-oss-20b", "gpt-oss-120b"]);
   });
 
+  it("stops waiting for models after 15 seconds and answers with the built-in rules", async () => {
+    let now = 0;
+    const slow = vi.fn(async () => {
+      now += 10_000;
+      throw new Error("timed out");
+    });
+    expect((await createExtractor(slow, () => now)("need a logo")).engine).toBe("rules-only");
+    expect(slow).toHaveBeenCalledTimes(2);
+  });
+
   it("logs the model and status but never the client's text", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { call } = scripted(apiError(429), reply(JSON.stringify(good)));

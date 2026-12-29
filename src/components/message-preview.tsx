@@ -1,0 +1,67 @@
+"use client";
+
+import { Mail, MessageCircle } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { composeMessage, PRIORITY_LABEL, type QuestionFormat } from "@/lib/composer/questions";
+import { cn } from "@/lib/utils";
+import type { QuestionRow } from "@/lib/workspace/state";
+
+const SPRING = { type: "spring", stiffness: 380, damping: 36 } as const;
+
+/** What the client will receive. Built from the same parts as the copied text. */
+export function MessagePreview({ questions, format }: { questions: QuestionRow[]; format: QuestionFormat }) {
+  const message = composeMessage(questions, format);
+  if (!message) return <p className="rounded-lg bg-recessed p-3 text-body">Tick at least one question to build the message.</p>;
+  const email = format === "email";
+
+  return (
+    <motion.div
+      layout
+      transition={SPRING}
+      data-preview={format}
+      style={{ borderRadius: email ? 10 : 18 }}
+      className={cn(
+        "overflow-hidden border leading-relaxed break-words text-foreground",
+        email ? "border-input bg-background/80" : "ml-auto w-[92%] border-select bg-selected",
+      )}
+    >
+      <motion.div layout="position" transition={SPRING} className={cn("flex items-baseline gap-2", email ? "border-b px-4 py-2.5" : "px-4 pt-3 text-on-selected")}>
+        {email ? <Mail aria-hidden className="size-4 shrink-0 self-center text-primary" /> : <MessageCircle aria-hidden className="size-4 shrink-0 self-center" />}
+        {email ? <p><span className="text-body">Subject: </span><span className="font-medium">{message.subject}</span></p> : <p className="text-[0.8125rem]">Chat message</p>}
+      </motion.div>
+      <div className="space-y-3 px-4 py-3">
+        {message.opening.map((line) => (
+          <motion.p key={line} layout="position" transition={SPRING}>{line}</motion.p>
+        ))}
+        <ul className={email ? "space-y-1.5" : "space-y-1"}>
+          <AnimatePresence mode="popLayout" initial={false}>
+            {message.groups.flatMap(({ priority, questions: own }) => [
+              email && (
+                <motion.li key={priority} layout="position" transition={SPRING} exit={{ opacity: 0, transition: { duration: 0.12 } }} className="pt-1.5 font-medium text-primary first:pt-0">
+                  {PRIORITY_LABEL[priority]}
+                </motion.li>
+              ),
+              ...own.map((q) => (
+                <motion.li
+                  key={q.id}
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                  transition={SPRING}
+                  className="flex gap-2"
+                >
+                  <span className="w-5 shrink-0 text-right">{q.n}.</span>
+                  <span className="min-w-0">{q.text}</span>
+                </motion.li>
+              )),
+            ])}
+          </AnimatePresence>
+        </ul>
+        {message.closing.map((line) => (
+          <motion.p key={line} layout="position" transition={SPRING} className="whitespace-pre-line">{line}</motion.p>
+        ))}
+      </div>
+    </motion.div>
+  );
+}

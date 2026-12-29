@@ -17,7 +17,7 @@ const RULES: Record<DimensionId, string[]> = {
   deliverables: [
     `\\d+[ -]pages?(?: website| site)?`,
     `(?:landing|home|about|contact|course|product|service|menu|pricing|appointment|faq)[ -]?pages?`,
-    "websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "portfolio site", "online (?:store|shop|menu)",
+    "websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "portfolio(?: site| website)?", "online (?:store|shop|menu)",
     "dashboard", "logo", "brochure", "blog", "store",
   ],
   features: [
@@ -43,6 +43,11 @@ const RULES: Record<DimensionId, string[]> = {
     "(?:finished|done|complete|successful|success is|happy) (?:when|once|if)[^.!?]{3,80}", "approved by [^.!?,;]{2,40}",
   ],
 };
+
+const LIMIT = new RegExp(`^(?:${RULES.constraints.join("|")})$`, "iu");
+
+/** Whether a quote is nothing but a budget, platform or technical limit, such as "mobile-friendly". */
+export const isLimit = (quote: string) => LIMIT.test(quote.trim());
 
 export function rulesOnly(text: string): Proposal[] {
   const normalized = normalizeText(text);

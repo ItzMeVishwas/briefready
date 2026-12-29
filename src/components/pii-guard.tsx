@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { maskPII, type PiiKind } from "@/lib/pii/masker";
 import { dispatch } from "@/lib/workspace/store";
+import { PiiValue } from "./pii-value";
 
 export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
   const [name, setName] = useState("");
@@ -20,7 +21,7 @@ export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
 
   return (
     <div className="flex items-center gap-1">
-      <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-foreground">
+      <label title="Hides emails and phone numbers before anything is sent" className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-foreground">
         <Shield aria-hidden className={on ? "size-4 text-confirmed" : "size-4 text-unclear"} />
         <span className="whitespace-nowrap">PII Guard: {on ? "ON" : "OFF"}</span>
         <Switch
@@ -31,9 +32,11 @@ export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
       </label>
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="ghost" className="h-9 px-2 text-body" disabled={!on}>
+          <Button variant="ghost" className="h-9 px-2 text-body max-lg:h-10" disabled={!on} title="Hide names">
             <UserRoundX aria-hidden />
-            {names.length > 0 ? `Names hidden: ${names.length}` : "Hide names"}
+            <span className="max-xl:hidden">{names.length > 0 ? "Names hidden:" : "Hide names"}</span>
+            <span className="xl:hidden"><span className="sr-only">Hide </span>{names.length > 0 ? "Names:" : "Names"}</span>
+            {names.length > 0 && <span>{names.length}</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" aria-label="Names to hide" className="w-80 max-w-[calc(100vw-2rem)] gap-3 p-4">
@@ -82,6 +85,8 @@ const KIND_LABEL: Record<PiiKind, [string, string]> = {
   NAME: ["name", "names"],
 };
 
+const MAX_CHIPS = 4;
+
 /** Says what will be hidden before anything is sent, and shows the exact text that leaves the browser. */
 export function PiiPreview({ text, on, names }: { text: string; on: boolean; names: string[] }) {
   const { masked, replacements } = maskPII(text, names);
@@ -94,23 +99,19 @@ export function PiiPreview({ text, on, names }: { text: string; on: boolean; nam
     })
     .join(", ");
 
-  if (!on) {
-    return (
-      <p className="flex items-center gap-1.5 text-unclear">
-        <ShieldOff aria-hidden className="size-4 shrink-0" />
-        PII Guard is off. {summary} will be sent as written.
-      </p>
-    );
-  }
+  const unique = replacements.filter((r, i) => replacements.findIndex((o) => o.token === r.token) === i);
+  const Shield = on ? ShieldCheck : ShieldOff;
   return (
     <Popover>
-      <p className="flex flex-wrap items-center gap-x-1.5 text-confirmed">
-        <ShieldCheck aria-hidden className="size-4 shrink-0" />
-        Hidden before sending: {summary}.
+      <div className={on ? "flex flex-wrap items-center gap-x-1.5 gap-y-1 text-confirmed" : "flex flex-wrap items-center gap-x-1.5 gap-y-1 text-unclear"}>
+        <Shield aria-hidden className="size-4 shrink-0" />
+        <span>{on ? `Hidden before sending: ${summary}` : `PII Guard is off. Sent as written: ${summary}`}</span>
+        {unique.slice(0, MAX_CHIPS).map((r) => <PiiValue key={r.token} detail={r} hidden={on} />)}
+        {unique.length > MAX_CHIPS && <span className="text-body">+{unique.length - MAX_CHIPS} more</span>}
         <PopoverTrigger className="rounded-sm py-1 text-primary underline underline-offset-4">See what is sent</PopoverTrigger>
-      </p>
+      </div>
       <PopoverContent align="start" aria-label="Text that will be sent" className="max-h-72 w-96 max-w-[calc(100vw-2rem)] overflow-y-auto p-4">
-        <p className="font-client text-base leading-relaxed break-words whitespace-pre-wrap">{masked}</p>
+        <p className="font-client text-base leading-relaxed break-words whitespace-pre-wrap">{on ? masked : text}</p>
       </PopoverContent>
     </Popover>
   );

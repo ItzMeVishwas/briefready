@@ -1,4 +1,5 @@
 import type { DimensionId } from "../dimensions";
+import { labelFromQuote } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
 
 export const PRIORITIES = ["P1", "P2", "P3"] as const;
@@ -31,13 +32,27 @@ const WHEN_MISSING: Record<DimensionId, string> = {
   done: "How will you decide the project is finished, and who signs it off?",
 };
 
+const PLATFORM = /\b(?:wordpress|shopify|wix|webflow|squarespace|react|next\.?js)\b/i;
+const AMOUNT = new RegExp(
+  [
+    "(?:rs\\.?|inr|usd|eur|gbp|[₹$€£]) ?\\d",
+    "budget\\D{0,20}\\d",
+    "\\d[\\d,.]*k? budget",
+    "\\d ?(?:k|lakhs?|crores?|million|rupees|dollars|euros|pounds|usd|inr|eur|gbp)\\b(?! \\w*(?:users|visitors|people|customers|words|products))",
+    "\\d,\\d{2,3}\\b(?! ?(?:users|visitors|people|customers|words|products))",
+  ].join("|"),
+  "i",
+);
+const FINISH_LINE =
+  /\b(?:(?:done|finished|completed?|successful|success is|happy|accepted) (?:when|once|if|after)|(?:approved|accepted) by|approval (?:by|from)|sign(?:s|ed)?\b.{0,8}\boff|(?:when|once|after|until) .{1,60}\b(?:approve|accept)s?)\b/i;
+
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
   return unique.length < 2 ? unique.join("") : `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}`;
 };
 
 /** Builds one focused question per open topic, highest priority first. Fully deterministic. */
-export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): Question[] {
+export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>, vagueTerms: VagueTerm[]): Question[] {
   const questions: Question[] = [];
   const ask = (id: string, priority: Priority, text: string) => questions.push({ id, priority, text });
   const quotes = (list: ReviewItem[]) => quoteList(list.flatMap((i) => (i.sourceQuote ? [i.sourceQuote] : [])));
@@ -59,6 +74,13 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
     ask("exclusions", "P1", `Please confirm whether each of these is in or out of this project: ${quotes(excluded)}.`);
   }
 
+  /** Whether something confirmed here really answers the question: the right kind of quote, or a detail the user wrote. */
+  const answered = (d: DimensionId, answer: RegExp) =>
+    items.some((i) => {
+      if (i.dimension !== d || i.status !== "Confirmed") return false;
+      const wrote = i.byUser && i.label !== labelFromQuote(i.sourceQuote ?? "");
+      return wrote || answer.test(i.sourceQuote ?? "");
+    });
   const has = (d: DimensionId) => items.some((i) => i.dimension === d && i.status !== "Missing" && !i.exclusionFlag);
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
@@ -75,8 +97,9 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
 
   const budgetWords = vagueWords("budget");
   if (budgetWords) ask("budget-vague", "P1", `You asked for ${budgetWords}. What budget range does that mean?`);
-  else if (!has("constraints") || !items.some((i) => i.dimension === "constraints" && i.status === "Confirmed")) {
-    ask("constraints-missing", "P1", WHEN_MISSING.constraints);
+  else if (!answered("constraints", AMOUNT)) {
+    const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : WHEN_MISSING.constraints;
+    ask("constraints-missing", "P1", text);
   }
 
   // Anything the reviewer left Unclear that no other question already covers.
@@ -95,34 +118,68 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
 
   const styleWords = vagueWords("style");
   if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three sites that get this right?`);
-  if (!items.some((i) => i.dimension === "done" && i.status === "Confirmed")) ask("done-missing", "P3", WHEN_MISSING.done);
+  if (!answered("done", FINISH_LINE)) ask("done-missing", "P3", WHEN_MISSING.done);
 
   return questions.sort((a, b) => a.priority.localeCompare(b.priority));
 }
 
 export type QuestionFormat = "email" | "chat";
 
-export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
+export interface ClientMessage<Q> {
+  /** Null for chat, which has no subject line. */
+  subject: string | null;
+  opening: string[];
+  groups: Array<{ priority: Priority; questions: Array<Q & { n: number }> }>;
+  closing: string[];
+}
+
+/** The message as parts, so the preview and the copied text can never disagree. */
+export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
+  questions: Q[],
+  format: QuestionFormat,
+): ClientMessage<Q> | null {
   const usable = questions.filter((q) => q.text.trim());
-  if (usable.length === 0) return "";
+  if (usable.length === 0) return null;
 
   let n = 0;
   const groups = PRIORITIES.flatMap((priority) => {
     const own = usable.filter((q) => q.priority === priority);
-    if (own.length === 0) return [];
-    const lines = own.map((q) => `${++n}. ${q.text.trim()}`).join("\n");
-    return [{ priority, lines }];
+    return own.length === 0 ? [] : [{ priority, questions: own.map((q) => ({ ...q, text: q.text.trim(), n: ++n })) }];
   });
 
   if (format === "chat") {
-    return `Hi! Quick questions before we start:\n\n${groups.map((g) => g.lines).join("\n")}\n\nShort answers are fine. Thanks!`;
+    return {
+      subject: null,
+      opening: ["Hi! Quick questions before we start:"],
+      groups,
+      closing: ["Short answers are fine. Thanks!"],
+    };
   }
+  return {
+    subject: "Questions about your project before we start",
+    opening: [
+      "Hi,",
+      "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
+    ],
+    groups,
+    closing: [
+      "Short answers are fine. Once we have these, we will send you a brief to approve.",
+      "Best regards,\n[Your name]",
+    ],
+  };
+}
+
+export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
+  const message = composeMessage(questions, format);
+  if (!message) return "";
+  const { subject, opening, groups, closing } = message;
+  const lines = groups.map((g) => ({ ...g, text: g.questions.map((q) => `${q.n}. ${q.text}`).join("\n") }));
   return [
-    "Subject: Questions about your project before we start",
-    "Hi,",
-    "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
-    ...groups.map((g) => `${PRIORITY_LABEL[g.priority]}\n${g.lines}`),
-    "Short answers are fine. Once we have these, we will send you a brief to approve.",
-    "Best regards,\n[Your name]",
+    ...(subject ? [`Subject: ${subject}`] : []),
+    ...opening,
+    ...(format === "chat"
+      ? [lines.map((g) => g.text).join("\n")]
+      : lines.map((g) => `${PRIORITY_LABEL[g.priority]}\n${g.text}`)),
+    ...closing,
   ].join("\n\n");
 }

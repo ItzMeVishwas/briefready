@@ -141,6 +141,26 @@ describe("editing", () => {
   });
 });
 
+describe("undoing a removal", () => {
+  it("brings back the last removed deliverable and keeps every other edit", () => {
+    const s = apply(reviewed(SAMPLES[1].text), { type: "addCheck", text: "Logo file" });
+    const before = checklistRows(s);
+    const removed = apply(s, { type: "removeCheck", id: before[0].id }, { type: "removeCheck", id: before[1].id }, { type: "editBrief", id: "timeline", text: "12 March" });
+    const once = reduce(removed, { type: "undoRemoveCheck" });
+    expect(checklistRows(once).map((r) => r.text)).toEqual([before[1].text, "Logo file"]);
+    expect(brief(once, "timeline").text).toBe("12 March");
+    expect(checklistRows(reduce(once, { type: "undoRemoveCheck" }))).toEqual(before);
+  });
+
+  it("brings back the last removed question", () => {
+    const s = reviewed(SAMPLES[1].text);
+    const before = questionRows(s);
+    const removed = reduce(s, { type: "removeQuestion", id: before[2].id });
+    expect(questionRows(removed)).toHaveLength(before.length - 1);
+    expect(questionRows(reduce(removed, { type: "undoRemoveQuestion" }))).toEqual(before);
+  });
+});
+
 describe("copy and persistence", () => {
   it("copies exactly what is on screen, with unclear points kept apart", () => {
     const s = reduce(reviewed(SAMPLES[1].text), { type: "addCheck", text: "Logo file" });

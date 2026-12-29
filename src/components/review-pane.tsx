@@ -1,7 +1,8 @@
 "use client";
 
-import { Ban, ChevronDown, ShieldX, Undo2, Unplug } from "lucide-react";
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { Ban, ChevronDown, Link2Off, ShieldX, Undo2, Unplug } from "lucide-react";
+import { motion } from "motion/react";
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -9,24 +10,61 @@ import {
 import { Input } from "@/components/ui/input";
 import { DIMENSIONS } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
-import type { Status } from "@/lib/schema";
+import type { Replacement } from "@/lib/pii/masker";
+import { STATUSES, type Span, type Status, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
+import type { ProofState } from "@/lib/workspace/recheck";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
+import { exclusionTrigger, gateTrace, traceText } from "@/lib/workspace/trace";
 import { Pane } from "./pane";
+import { PiiText } from "./pii-value";
+import { Segmented } from "./segmented";
 import { AddedByYou, badgeClass, statusClass, StatusIcon } from "./status-badge";
 
+export type StatusFilter = "all" | Status;
+
 interface Props {
+  text: string;
   items: EffectiveItem[];
+  vagueTerms: VagueTerm[];
   engine: string;
+  details: Replacement[];
+  piiOn: boolean;
+  /** What the live proof check found, by item, after the message was edited. */
+  proof: Record<string, ProofState>;
+  filter: StatusFilter;
+  fresh: boolean;
   highlighted: string | null;
+  onFilter: (filter: StatusFilter) => void;
   onHover: (id: string | null) => void;
   onSelect: (id: string) => void;
 }
 
-export function ReviewPane({ items, engine, highlighted, onHover, onSelect }: Props) {
+export function ReviewPane({
+  text, items, vagueTerms, engine, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect,
+}: Props) {
+  const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
+  const filters = [
+    { id: "all" as const, content: <>All {items.length}</> },
+    ...STATUSES.map((status) => ({
+      id: status,
+      content: (
+        <>
+          <StatusIcon status={status} className="max-sm:hidden lg:max-xl:hidden" />
+          {status} {items.filter((i) => i.status === status).length}
+        </>
+      ),
+    })),
+  ];
+
   return (
-    <Pane title="Review" bodyClassName="py-1">
+    <Pane
+      n="02"
+      title="Verified 7-dimension review"
+      bodyClassName="py-1"
+      toolbar={<Segmented name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="w-full lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
+    >
       {engine === RULES_ONLY_ENGINE && (
         <p role="status" className="my-3 flex gap-2 rounded-lg border border-unclear-border bg-unclear-surface p-3 leading-relaxed text-unclear">
           <Unplug aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -34,30 +72,56 @@ export function ReviewPane({ items, engine, highlighted, onHover, onSelect }: Pr
           details may be missed.
         </p>
       )}
-      {DIMENSIONS.map((d) => (
-        <section key={d.id} aria-labelledby={`dim-${d.id}`} className="border-b py-3 last:border-b-0">
-          <h3 id={`dim-${d.id}`} className="mb-1 font-semibold">{d.label}</h3>
-          <ul>
-            {items.filter((i) => i.dimension === d.id).map((item) => (
-              <ReviewRow
-                key={item.id}
-                item={item}
-                dimension={d.label}
-                active={highlighted === item.id}
-                onHover={onHover}
-                onSelect={onSelect}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div>
+        {shown.length === 0 && <p className="py-4 text-body">No items are marked {filter}.</p>}
+        {DIMENSIONS.map((d) => {
+          const own = shown.filter((i) => i.dimension === d.id);
+          if (own.length === 0) return null;
+          return (
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="border-b py-3 last:border-b-0 max-lg:scroll-mt-16">
+              <h3 id={`dim-${d.id}`} className="mb-1 font-semibold">{d.label}</h3>
+              <ul>
+                {own.map((item) => (
+                  <ReviewRow
+                    key={item.id}
+                    item={item}
+                    dimension={d.label}
+                    text={text}
+                    vagueTerms={vagueTerms}
+                    details={details}
+                    piiOn={piiOn}
+                    proof={proof[item.id] ?? "holds"}
+                    order={fresh ? items.indexOf(item) : null}
+                    active={highlighted === item.id}
+                    onHover={onHover}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </Pane>
   );
 }
 
-function ReviewRow({ item, dimension, active, onHover, onSelect }: {
+const ACTIVE_RING: Record<Status, string> = {
+  Confirmed: "ring-confirmed",
+  Unclear: "ring-unclear",
+  Missing: "ring-input",
+};
+
+function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, order, active, onHover, onSelect }: {
   item: EffectiveItem;
   dimension: string;
+  text: string;
+  vagueTerms: VagueTerm[];
+  details: Replacement[];
+  piiOn: boolean;
+  proof: ProofState;
+  /** Position in the entrance sequence, or null to show at once. */
+  order: number | null;
   active: boolean;
   onHover: Props["onHover"];
   onSelect: Props["onSelect"];
@@ -65,6 +129,7 @@ function ReviewRow({ item, dimension, active, onHover, onSelect }: {
   /** Set while the user types what the client confirmed, for items the message never mentioned. */
   const [writing, setWriting] = useState<Status | null>(null);
   const detailInput = useRef<HTMLInputElement>(null);
+  const trace = useMemo(() => gateTrace(text, item, vagueTerms), [text, item, vagueTerms]);
 
   const choose = (status: Status, excluded?: boolean) => {
     if (status !== "Missing" && !item.label && !item.sourceQuote) setWriting(status);
@@ -72,11 +137,14 @@ function ReviewRow({ item, dimension, active, onHover, onSelect }: {
   };
 
   return (
-    <li
+    <motion.li
       data-review-item={item.id}
+      initial={order === null ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1], delay: Math.min((order ?? 0) * 0.035, 0.42) }}
       onMouseEnter={() => item.span && onHover(item.id)}
       onMouseLeave={() => onHover(null)}
-      className={cn("-mx-2 rounded-lg px-2 py-1.5 transition-colors", active && "bg-recessed ring-1 ring-select")}
+      className={cn("-mx-2 rounded-lg px-2 py-1.5 transition-colors", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
     >
       <div className="flex items-start justify-between gap-3">
         {item.sourceQuote ? (
@@ -89,7 +157,7 @@ function ReviewRow({ item, dimension, active, onHover, onSelect }: {
             aria-label={`${item.sourceQuote}. Show in the original message`}
             className="min-w-0 rounded-md border border-input bg-background px-2 py-0.5 text-left font-client text-base leading-snug break-words text-foreground transition-colors hover:border-primary"
           >
-            “{item.sourceQuote}”
+            “{item.span ? <PiiText text={text} span={item.span} details={details} hidden={piiOn} /> : item.sourceQuote}”
           </button>
         ) : (
           <p className={cn("min-w-0 py-1 break-words", item.label ? "text-foreground" : "text-muted-foreground")}>
@@ -99,11 +167,17 @@ function ReviewRow({ item, dimension, active, onHover, onSelect }: {
         <StatusMenu item={item} dimension={dimension} onChoose={choose} focusOnClose={detailInput} />
       </div>
 
-      {(item.byUser || item.exclusionFlag || item.blockedClaim || (item.reason && item.span)) && (
+      {(proof !== "holds" || item.byUser || item.exclusionFlag || trace) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
+          {proof !== "holds" && (
+            <span data-proof={proof} className={cn(badgeClass, statusClass("Missing"), "whitespace-normal")}>
+              {proof === "lost" ? <Link2Off aria-hidden className="size-3.5 shrink-0" /> : <Ban aria-hidden className="size-3.5 shrink-0" />}
+              {proof === "lost" ? "Proof gone: your edit removed these words" : "Your edit now reads as leaving this out"}
+            </span>
+          )}
           {item.byUser && <AddedByYou />}
           {item.exclusionFlag && (
-            <span className={cn(badgeClass, statusClass("Unclear"))}>
+            <span className={cn(badgeClass, statusClass("Missing"))}>
               <Ban aria-hidden className="size-3.5" />
               Exclusion flag
             </span>
@@ -114,7 +188,12 @@ function ReviewRow({ item, dimension, active, onHover, onSelect }: {
               <span className="min-w-0 break-words">AI claim blocked: {item.blockedClaim}</span>
             </span>
           )}
-          {item.reason && <span className="basis-full leading-snug">{item.reason}</span>}
+          {item.exclusionFlag && item.span ? (
+            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} />
+          ) : (
+            item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
+          )}
+          {trace && <span data-trace className="basis-full leading-snug break-words">{traceText(trace)}</span>}
         </div>
       )}
 
@@ -129,7 +208,33 @@ function ReviewRow({ item, dimension, active, onHover, onSelect }: {
           }}
         />
       )}
-    </li>
+    </motion.li>
+  );
+}
+
+/** Names the exact wording that raised the flag, so the user can judge it without hunting for it. */
+function ExclusionReason({ text, span, details, hidden, decided }: {
+  text: string;
+  span: Span;
+  details: Replacement[];
+  hidden: boolean;
+  /** The user has already said whether it is in or out, so there is nothing left to check. */
+  decided: boolean;
+}) {
+  const found = exclusionTrigger(text, span);
+  const quote = <>“<PiiText text={text} span={span} details={details} hidden={hidden} />”</>;
+  return (
+    <span data-trigger className="basis-full leading-snug text-body">
+      {!found ? (
+        "Sits near wording that leaves something out."
+      ) : (
+        <>
+          Triggered by <strong className="font-semibold text-foreground">“{found.cue}”</strong>
+          {found.where === "inside" ? " inside the quote" : <>, {found.distance} {found.distance === 1 ? "character" : "characters"} {found.where} {quote}</>}.
+        </>
+      )}
+      {!decided && " Check whether it is in or out."}
+    </span>
   );
 }
 

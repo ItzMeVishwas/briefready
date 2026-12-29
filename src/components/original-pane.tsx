@@ -1,70 +1,166 @@
 "use client";
 
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { ScanEye } from "lucide-react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { maskPII, type Replacement } from "@/lib/pii/masker";
+import { impactOf } from "@/lib/scanner/ambiguity";
 import type { VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
-import { segmentText, type Segment } from "@/lib/workspace/segments";
+import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { Pane } from "./pane";
-import { StatusIcon } from "./status-badge";
+import { PiiText, PiiValue } from "./pii-value";
+import { Pipeline, type PipelineProgress } from "./pipeline";
+import { badgeClass, statusClass, StatusIcon } from "./status-badge";
 
 interface Props {
   text: string;
   items: EffectiveItem[];
   vagueTerms: VagueTerm[];
+  details: Replacement[];
+  piiOn: boolean;
+  xray: boolean;
+  /** Light the marks up one after another. Off when a saved session is restored. */
+  fresh: boolean;
   highlighted: string | null;
+  onXray: (on: boolean) => void;
   onHover: (id: string | null) => void;
   /** Select an item. `move` also takes the user to it in the review. */
   onSelect: (id: string, move: boolean) => void;
 }
 
-export function OriginalPane({ text, items, vagueTerms, highlighted, onHover, onSelect }: Props) {
-  const segments = useMemo(() => segmentText(text, items, vagueTerms), [text, items, vagueTerms]);
-  const count = (status: string) => items.filter((i) => i.status === status).length;
+/** A short message is set large, because it is the evidence everything else points at. */
+const messageClass = (text: string) =>
+  cn(
+    "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
+    text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+  );
+
+const MARK_CLASS: Record<SegmentKind, string> = {
+  confirmed: "evidence-confirmed",
+  unclear: "evidence-unclear",
+  vague: "evidence-vague",
+  excluded: "evidence-excluded",
+};
+
+export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onHover, onSelect }: Props) {
+  const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
+  const active = items.find((i) => i.id === highlighted);
+  const match = active ? characterMatch(text, active) : null;
+  const marks = segments.filter(segmentKind);
 
   return (
     <Pane
+      n="01"
       title="Original message"
+      actions={
+        <Button
+          variant="outline"
+          aria-pressed={xray}
+          onClick={() => onXray(!xray)}
+          title="Dim every word that no review item quotes"
+          className="h-8 bg-background/60 aria-pressed:border-primary aria-pressed:bg-[#0C2A3F] aria-pressed:text-foreground max-lg:h-10 dark:bg-background/60 dark:aria-pressed:bg-[#0C2A3F]"
+        >
+          <ScanEye aria-hidden className={xray ? "text-primary" : undefined} />
+          X-Ray
+        </Button>
+      }
+      toolbar={<EvidenceMap segments={segments} length={text.length} highlighted={highlighted} />}
       footer={
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body">
-          <span className="flex items-center gap-1"><StatusIcon status="Confirmed" className="text-confirmed" />{count("Confirmed")} Confirmed</span>
-          <span aria-hidden>•</span>
-          <span className="flex items-center gap-1"><StatusIcon status="Unclear" className="text-unclear" />{vagueTerms.length} Vague {vagueTerms.length === 1 ? "term" : "terms"}</span>
-          <span aria-hidden>•</span>
-          <span className="flex items-center gap-1"><StatusIcon status="Missing" className="text-missing" />{count("Missing")} Missing</span>
-        </p>
+        <div className="grid min-h-6 items-center text-body *:[grid-area:1/1]">
+          {/* Both lines share one cell, so the footer never changes height. */}
+          <p className={cn("transition-opacity", match && "opacity-0")} aria-hidden={match ? true : undefined}>
+            Select any marked phrase to trace its proof
+          </p>
+          {match && (
+            <p data-readout className="measure text-foreground">
+              Characters {match.from} to {match.to}: {match.matched} of {match.length} match
+            </p>
+          )}
+        </div>
       }
     >
-      <p className="max-w-[65ch] font-client text-lg leading-[1.8] break-words whitespace-pre-wrap text-foreground">
-        {segments.map((segment) =>
-          segment.items.length === 0 && !segment.vague ? (
-            <span key={segment.start}>{segment.text}</span>
+      <p data-xray={xray || undefined} className={messageClass(text)}>
+        {segments.map((segment) => {
+          const words = segment.pii ? <PiiValue detail={segment.pii} hidden={piiOn} /> : segment.text;
+          const kind = segmentKind(segment);
+          return kind === null ? (
+            <span key={segment.start} className="filler">{words}</span>
           ) : (
             <Mark
               key={segment.start}
               segment={segment}
+              kind={kind}
+              words={words}
+              impact={segment.vague && impactOf(segment.vague, vagueTerms)}
+              hidden={piiOn}
+              order={fresh ? marks.indexOf(segment) : null}
               active={segment.items.some((i) => i.id === highlighted)}
               onHover={onHover}
               onSelect={onSelect}
             />
-          ),
-        )}
+          );
+        })}
       </p>
     </Pane>
   );
 }
 
-function markStyle({ vague, items }: Segment) {
-  const [item] = items;
-  if (item?.exclusionFlag) return "evidence-excluded";
-  if (vague) return "evidence-vague";
-  return item?.status === "Confirmed" ? "evidence-confirmed" : "evidence-unclear";
+const BAND_CLASS: Record<SegmentKind, string> = {
+  confirmed: "bg-confirmed",
+  unclear: "bg-unclear",
+  vague: "bg-unclear",
+  excluded: "bg-missing",
+};
+
+/** The whole message as one strip, with every cited phrase at its true position and width. */
+function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; length: number; highlighted: string | null }) {
+  const share = citedShare(segments);
+  return (
+    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative h-3 overflow-hidden rounded-sm bg-background">
+        {segments.map((segment) => {
+          const kind = segmentKind(segment);
+          if (!kind) return null;
+          const active = segment.items.some((i) => i.id === highlighted);
+          return (
+            <span
+              key={segment.start}
+              style={{ left: `${(segment.start / length) * 100}%`, width: `${(segment.text.length / length) * 100}%` }}
+              className={cn("absolute inset-y-0 min-w-0.5 border-r border-background transition-opacity", BAND_CLASS[kind], highlighted && !active && "opacity-35")}
+            />
+          );
+        })}
+    </div>
+  );
 }
 
-function Mark({ segment, active, onHover, onSelect }: {
+/** The message while it is being checked, exactly as it was sent. */
+export function ScanningPane({ text, names, piiOn, done }: { text: string; names: string[]; piiOn: boolean; done: PipelineProgress }) {
+  const details = useMemo(() => maskPII(text, names).replacements, [text, names]);
+  return (
+    <Pane n="01" title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
+      <Pipeline vertical running done={done} piiOn={piiOn} className="mb-5 min-[1400px]:hidden" />
+      <p className={cn(messageClass(text), "text-body")}>
+        <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />
+      </p>
+      <div aria-hidden className="absolute inset-px overflow-hidden max-lg:rounded-t-[7px]">
+        <div className="scanline" />
+      </div>
+    </Pane>
+  );
+}
+
+function Mark({ segment, kind, words, impact, hidden, order, active, onHover, onSelect }: {
   segment: Segment;
+  kind: SegmentKind;
+  words: ReactNode;
+  /** What a vague term costs, in two words. */
+  impact: string | null;
+  hidden: boolean;
+  /** Position in the lighting sequence, or null to show at once. */
+  order: number | null;
   active: boolean;
   onHover: Props["onHover"];
   onSelect: Props["onSelect"];
@@ -101,6 +197,7 @@ function Mark({ segment, active, onHover, onSelect }: {
     setHovered(false);
   };
 
+  const spoken = segment.pii && hidden ? segment.pii.token : segment.text;
   const state = items[0]?.exclusionFlag ? "exclusion flag" : vague ? "vague term" : items[0]?.status;
   const mark = (
     <span
@@ -108,7 +205,7 @@ function Mark({ segment, active, onHover, onSelect }: {
       role="button"
       tabIndex={0}
       data-items={items.map((i) => i.id).join(" ")}
-      aria-label={`${segment.text}, ${state}${vague ? `. ${vague.risk}` : ""}`}
+      aria-label={`${spoken}, ${state}${vague ? `. ${impact}. ${vague.risk}` : ""}`}
       aria-haspopup={vague ? "dialog" : undefined}
       aria-expanded={vague ? pinned : undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && enter()}
@@ -122,9 +219,10 @@ function Mark({ segment, active, onHover, onSelect }: {
           activate(true);
         }
       }}
-      className={cn("evidence", markStyle(segment), active && "evidence-active")}
+      style={order === null ? undefined : ({ animationDelay: `${Math.min(order * 35, 420)}ms` } as CSSProperties)}
+      className={cn("evidence", MARK_CLASS[kind], order !== null && "evidence-lit", active && "evidence-active")}
     >
-      {segment.text}
+      {words}
     </span>
   );
   if (!vague) return mark;
@@ -144,11 +242,12 @@ function Mark({ segment, active, onHover, onSelect }: {
         onEscapeKeyDown={() => pinned && anchor.current?.focus()}
         onPointerEnter={() => clearTimeout(closeTimer.current)}
         onPointerLeave={leave}
-        className="w-80 max-w-[calc(100vw-2rem)] gap-2 border border-unclear-border p-3.5"
+        className="w-80 max-w-[calc(100vw-2rem)] gap-2 border border-unclear-border bg-popover p-3.5"
       >
-        <p className="flex items-center gap-1.5 font-semibold text-unclear">
+        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-unclear">
           <StatusIcon status="Unclear" className="size-4" />
           Vagueness Risk
+          <span data-impact className={cn(badgeClass, statusClass("Unclear"), "ml-auto")}>{impact}</span>
         </p>
         <p className="leading-relaxed text-foreground">{vague.risk}</p>
         {target && (

@@ -69,7 +69,7 @@ export function verifyProposals(
 
     const usable = matches.filter((m) => !instructions.some((range) => overlaps(m, range)));
     if (usable.length === 0) {
-      return missing(base, claim, "Blocked: this text is an instruction to the AI, not a project detail.");
+      return missing(base, claim, INSTRUCTION);
     }
 
     const negated = usable.find((m) => guard.isNegated(m));
@@ -118,6 +118,7 @@ function missing(
   return { ...base, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, blockedClaim, reason };
 }
 
+export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";
 export const DATE_CLASH = "The message gives more than one date.";
 
 /** Two different launch dates cannot both be right, so neither stays Confirmed. */

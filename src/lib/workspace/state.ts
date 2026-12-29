@@ -13,7 +13,12 @@ const stateSchema = z.object({
   piiOn: z.boolean(),
   names: z.array(z.string()),
   format: z.enum(["email", "chat"]),
-  reviewed: z.object({ text: z.string(), response: reviewResponseSchema }).nullable(),
+  reviewed: z.object({
+    text: z.string(),
+    response: reviewResponseSchema,
+    /** Whether PII Guard was on when this message was sent. The switch may have moved since. */
+    guarded: z.boolean().optional(),
+  }).nullable(),
   overrides: z.record(
     z.string(),
     z.object({ status: z.enum(STATUSES), label: z.string().optional(), excluded: z.boolean().optional() }),
@@ -29,6 +34,8 @@ const stateSchema = z.object({
     edits: z.record(z.string(), z.object({ priority: z.enum(PRIORITIES), text: z.string() })),
     removed: z.array(z.string()),
     added: z.array(z.object({ id: z.string(), priority: z.enum(PRIORITIES), text: z.string() })),
+    /** Unticked: still on screen, left out of the message. The default keeps older saved sessions readable. */
+    skipped: z.array(z.string()).default([]),
   }),
   nextId: z.number(),
 });
@@ -38,7 +45,7 @@ const NO_EDITS = {
   overrides: {},
   briefEdits: {},
   checklist: { edits: {}, done: [], removed: [], added: [] },
-  questions: { edits: {}, removed: [], added: [] },
+  questions: { edits: {}, removed: [], added: [], skipped: [] },
   nextId: 1,
 } satisfies Partial<WorkspaceState>;
 
@@ -52,17 +59,22 @@ export type Action =
   | { type: "addName"; name: string }
   | { type: "removeName"; name: string }
   | { type: "format"; format: QuestionFormat }
-  | { type: "reviewed"; text: string; response: ReviewResponse }
+  | { type: "reviewed"; text: string; response: ReviewResponse; guarded?: boolean }
   | { type: "override"; id: string; status: Status; label?: string; excluded?: boolean }
   | { type: "undoOverride"; id: string }
   | { type: "editBrief"; id: DimensionId; text: string }
   | { type: "toggleCheck"; id: string }
   | { type: "editCheck"; id: string; text: string }
   | { type: "removeCheck"; id: string }
+  | { type: "undoRemoveCheck" }
   | { type: "addCheck"; text: string }
+  | { type: "toggleQuestion"; id: string }
   | { type: "editQuestion"; id: string; text: string }
   | { type: "removeQuestion"; id: string }
+  | { type: "undoRemoveQuestion" }
   | { type: "addQuestion"; priority: Priority; text: string }
+  /** Puts back a state from before a new review replaced it. */
+  | { type: "restore"; state: WorkspaceState }
   | { type: "clear" };
 
 const omit = <T>(record: Record<string, T>, key: string) =>
@@ -85,7 +97,7 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
     case "format":
       return { ...state, format: action.format };
     case "reviewed":
-      return { ...state, ...NO_EDITS, reviewed: { text: action.text, response: action.response } };
+      return { ...state, ...NO_EDITS, reviewed: { text: action.text, response: action.response, guarded: action.guarded ?? state.piiOn } };
     case "override": {
       const item = state.reviewed?.response.items.find((i) => i.id === action.id);
       if (!item) return state;
@@ -124,11 +136,19 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
     }
     case "removeCheck":
       return { ...state, checklist: { ...checklist, removed: [...checklist.removed, action.id] } };
+    case "undoRemoveCheck":
+      return { ...state, checklist: { ...checklist, removed: checklist.removed.slice(0, -1) } };
     case "addCheck": {
       const text = action.text.trim();
       if (!text) return state;
       const added = [...checklist.added, { id: `user-${state.nextId}`, text }];
       return { ...state, nextId: state.nextId + 1, checklist: { ...checklist, added } };
+    }
+    case "toggleQuestion": {
+      const skipped = questions.skipped.includes(action.id)
+        ? questions.skipped.filter((id) => id !== action.id)
+        : [...questions.skipped, action.id];
+      return { ...state, questions: { ...questions, skipped } };
     }
     case "editQuestion": {
       const text = action.text.trim();
@@ -139,15 +159,26 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
     }
     case "removeQuestion":
       return { ...state, questions: { ...questions, removed: [...questions.removed, action.id] } };
+    case "undoRemoveQuestion":
+      return { ...state, questions: { ...questions, removed: questions.removed.slice(0, -1) } };
     case "addQuestion": {
       const text = action.text.trim();
       if (!text) return state;
       const added = [...questions.added, { id: `user-${state.nextId}`, priority: action.priority, text }];
       return { ...state, nextId: state.nextId + 1, questions: { ...questions, added } };
     }
+    case "restore":
+      return action.state;
     case "clear":
       return initialState;
   }
+}
+
+/** Whether the user has changed anything that a new review would replace. */
+export function hasEdits({ overrides, briefEdits, checklist, questions }: WorkspaceState): boolean {
+  return [overrides, briefEdits, ...Object.values(checklist), ...Object.values(questions)].some(
+    (part) => Object.keys(part).length > 0,
+  );
 }
 
 export type EffectiveItem = ReviewItem & { byUser: boolean };
@@ -213,11 +244,13 @@ export interface QuestionRow {
   priority: Priority;
   text: string;
   byUser: boolean;
+  /** Whether it goes into the message to the client. */
+  included: boolean;
 }
 
 export function questionRows(state: WorkspaceState): QuestionRow[] {
   if (!state.reviewed) return [];
-  const { edits, removed, added } = state.questions;
+  const { edits, removed, added, skipped } = state.questions;
   const derived = composeQuestions(effectiveItems(state), state.reviewed.response.vagueTerms);
   const known = new Set([...derived, ...added].map((q) => q.id));
   const rewritten = Object.entries(edits)
@@ -229,6 +262,7 @@ export function questionRows(state: WorkspaceState): QuestionRow[] {
   ]
     .map((q) => (edits[q.id] ? { ...q, text: edits[q.id].text, byUser: true } : q))
     .filter((q) => !removed.includes(q.id))
+    .map((q) => ({ ...q, included: !skipped.includes(q.id) }))
     .sort((a, b) => a.priority.localeCompare(b.priority));
 }
 

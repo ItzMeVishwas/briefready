@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLES } from "@/lib/samples";
-import { scanAmbiguity } from "@/lib/scanner/ambiguity";
+import { impactOf, scanAmbiguity } from "@/lib/scanner/ambiguity";
 
 const terms = (text: string) => scanAmbiguity(text).map((t) => t.term);
 
@@ -48,6 +48,18 @@ describe("ambiguity scanner", () => {
     const soft = scanAmbiguity(SAMPLES[1].text).find((t) => t.category === "soft-date");
     expect(soft?.risk).toContain("ASAP");
     expect(soft?.risk).toMatch(/rushed, unapproved launch/);
+  });
+
+  it("reads chat spelling, a budget with no figure and a relative weekday", () => {
+    expect(terms("need it fasttt, budget is really tight, finish by next Friday or asapp")).toEqual(["fasttt", "budget is really tight", "next Friday", "asapp"]);
+    expect(terms("Fastfood menu, budget 5000, open this Friday")).toEqual([]);
+  });
+
+  it("tags each term with what it costs the freelancer", () => {
+    const tags = (text: string) => { const found = scanAmbiguity(text); return found.map((t) => impactOf(t, found)); };
+    expect(tags("Something modern, simple and cheap")).toEqual(["Endless Revisions", "Unbounded Effort", "Blocks Quote"]);
+    expect(tags("Launch next week")).toEqual(["No Launch Date"]);
+    expect(tags("Launch next week, asap")).toEqual(["Deadline Clash", "Deadline Clash"]);
   });
 
   it("gives every term a non-empty delivery risk", () => {

@@ -1,0 +1,52 @@
+import { DIMENSION_IDS, type DimensionId } from "../dimensions";
+import { findQuoteSpans } from "../gate/verifier";
+
+const BOOKINGS = /\b(?:salon|spa|barber|clinic|dentist|studio|gym|booking|appointment)s?\b/i;
+const LEARNING = /\b(?:coaching|course|school|college|institute|student|tutor|academy|admission)s?\b/i;
+const ANY = /(?:)/;
+
+/**
+ * Details that are often assumed when a request is thin. Written by hand as examples:
+ * they are not output from any model, and the interface says so.
+ */
+const EXAMPLES: Record<DimensionId, Array<[RegExp, string]>> = {
+  deliverables: [
+    [BOOKINGS, "Five pages: Home, Services, Gallery, About and Contact"],
+    [LEARNING, "Eight pages, including Faculty, Results and a blog"],
+    [ANY, "Five pages: Home, About, Services, Blog and Contact"],
+    [ANY, "Seven pages with a blog and a search page"],
+  ],
+  features: [
+    [BOOKINGS, "Online payments, SMS reminders and staff calendars"],
+    [LEARNING, "Student login, live chat and online fee payment"],
+    [ANY, "Contact form, live chat and an admin dashboard"],
+    [ANY, "User accounts with password reset"],
+  ],
+  content: [
+    [ANY, "Client supplies the logo, photos and all page text"],
+    [ANY, "Stock photos and copywriting are included"],
+  ],
+  timeline: [
+    [ANY, "Launch in 4 weeks, with a design draft in week 1"],
+    [ANY, "Six-week schedule with two review rounds"],
+  ],
+  responsibilities: [
+    [ANY, "Client approves each design within 2 working days"],
+    [ANY, "Developer hosts and maintains the site for 12 months"],
+  ],
+  constraints: [
+    [ANY, "Budget of $2,500, built on WordPress"],
+    [ANY, "Budget of $4,000, half paid upfront"],
+  ],
+  done: [
+    [ANY, "Done after two rounds of revisions and a mobile check"],
+    [ANY, "Done when the client signs off the staging site"],
+  ],
+};
+
+/** One example per dimension that the gate finds zero proof for in this message. */
+export function inventedFor(text: string): Record<DimensionId, string | null> {
+  const pick = (id: DimensionId) =>
+    EXAMPLES[id].find(([topic, claim]) => topic.test(text) && findQuoteSpans(text, claim).length === 0)?.[1] ?? null;
+  return Object.fromEntries(DIMENSION_IDS.map((id) => [id, pick(id)])) as Record<DimensionId, string | null>;
+}

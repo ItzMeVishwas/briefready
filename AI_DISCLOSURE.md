@@ -10,15 +10,25 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 ### Round 1: concept and blueprint
 
-<!-- Vishwas: complete this before submitting. State which AI tools you used in Round 1 and for what. -->
-_To be completed by Vishwas Cheedalla._
+- **Tool:** Google Gemini.
+- **Used for:** refining the problem statement, reviewing the architecture and structuring the pitch deck.
+- **Decided by Vishwas Cheedalla:** all final decisions and edits.
 
 ### Round 2: the build
 
 - **Tool:** Claude Code (Claude Opus 5.6), with Context7 for library documentation and Playwright for browser checks.
-- **Directed by Vishwas Cheedalla:** the product idea and rules, the seven dimensions, the three improvements, the model chain, the palette, the layout, the sample messages and the acceptance tests. These were given as a written specification.
+- **Directed by Vishwas Cheedalla:** the product idea and rules, the seven dimensions, the three core features, the model chain, the palette, the layout, the sample messages and the acceptance tests. These were given as a written specification.
+- **Interface upgrade, also specified by Vishwas Cheedalla:** the glass visual system, evidence tethers, scan animation and review stages, the PII scramble, "Try to Break the Gate", X-Ray, "See What Generic AI Would Invent", the message preview, the clarity ring and the command palette.
 - **Produced by Claude Code from that specification:** the application code, tests, interface copy and this documentation.
-- **Added by Claude Code beyond the specification:** blocking of text aimed at the AI, the clashing-date rule, exclusion headings over bullet lists, building the brief from quotes only, and the in-browser fallback.
+- **Added by Claude Code beyond the specification:** blocking of text aimed at the AI, the clashing-date rule, exclusion headings over bullet lists, building the brief from quotes only, the in-browser fallback, the live proof check, the evidence map, the character readout and the way to bring back edits that a new review replaced.
+- **Landing page and redesign:** Vishwas Cheedalla specified the landing page, its sections, the `/workspace` route, the single accent colour, the libraries and the audit steps, and asked Claude Code to make the design decisions. Claude Code designed and wrote the 3D gate scene, the live gate, the readiness verdict, the brief citations and the page copy. "See What Generic AI Would Invent" is now labelled "Generic AI Diff".
+- **Also used in this step:** the Impeccable and unslop design review skills, GSAP's official skills, and a separate Claude review agent that critiqued the result.
+
+- **Final audit:** Vishwas Cheedalla wrote the audit checklist and asked for the gate decision trace, the exclusion trigger, the impact tags, the self-test steps and Undo Remove. Claude Code tested the running app against it, fixed what failed and wrote the tests.
+
+## Example content
+
+The guesses in "See What Generic AI Would Invent" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
 
 ## Test data
 

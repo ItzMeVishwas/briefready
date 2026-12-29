@@ -35,4 +35,7 @@ export function dispatch(action: Action) {
   listeners.forEach((listener) => listener());
 }
 
+/** The state now, for code that runs after a wait and cannot use what it rendered with. */
+export const currentState = getSnapshot;
+
 export const useWorkspace = () => useSyncExternalStore(subscribe, getSnapshot, () => initialState);
