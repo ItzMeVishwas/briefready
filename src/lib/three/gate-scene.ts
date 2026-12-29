@@ -57,7 +57,8 @@ interface Traveller {
   rail: number;
   /** Distance from the start of the rail, after any phrase already on it. */
   offset: number;
-  home: { x: number; y: number; tilt: number };
+  /** A phrase wider than its column starts smaller, so it never begins inside the glass. */
+  home: { x: number; y: number; tilt: number; scale: number };
   start: number;
 }
 
@@ -125,7 +126,7 @@ export function createGateScene(
     if (kind === "unclear") label.set("uDashes", label.width * 5);
     const offset = used[rail];
     if (kind !== "invented") used[rail] += label.width + 0.22;
-    return { label, kind, rail, offset, start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0 } };
+    return { label, kind, rail, offset, start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0, scale: 1 } };
   });
 
   /** The message in reading order. Quoted phrases are the travellers above, so only their places are kept. */
@@ -152,13 +153,14 @@ export function createGateScene(
     const { lineHeight } = view;
     let x = left;
     let line = 0;
+    const fit = (label: Label) => Math.min(1, (right - left) / label.width);
     words.forEach((word, i) => {
       if (x + word.label.width > right && x > left) {
         x = left;
         line++;
       }
       const place = { x, y: -line * lineHeight + scatter(i) * 0.05 };
-      if (word.traveller) word.traveller.home = { ...place, tilt: scatter(i + 80) * 0.025 };
+      if (word.traveller) word.traveller.home = { ...place, tilt: scatter(i + 80) * 0.025, scale: fit(word.label) };
       else word.home = place;
       x += word.label.width + WORD_SPACE;
     });
@@ -177,6 +179,7 @@ export function createGateScene(
         x: left + column * Math.max(2.6, (right - left) * 0.5),
         y: top - claimsAt - Math.floor(i / columns) * lineHeight,
         tilt: i % 2 ? -0.03 : 0.03,
+        scale: columns === 1 ? fit(claim.label) : 1,
       };
     });
     return height;
@@ -187,7 +190,7 @@ export function createGateScene(
     camera,
     resize(width, height) {
       const aspect = width / height;
-      view = aspect < 1.3 ? NARROW : WIDE;
+      view = width < 900 || aspect < 1.3 ? NARROW : WIDE;
       const spread = (tall: number) => {
         const half = (tall / 2) * aspect;
         // The gate stands left of centre, so the finished brief gets the room.
@@ -258,6 +261,7 @@ export function createGateScene(
         const lift = ease(clamp(progress * 2.4));
         const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
         let opacity = 1;
+        label.scale.setScalar(mix(home.scale, 1, lift));
 
         if (kind === "invented") {
           // Stopped with its last letters in the glass, then struck out, then dropped.

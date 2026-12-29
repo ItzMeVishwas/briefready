@@ -124,5 +124,6 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
   place(x: number, y: number, z: number) {
     this.position.set(x, y, z);
     this.material.uniforms.uX.value = x;
+    this.material.uniforms.uWidth.value = this.width * this.scale.x;
   }
 }

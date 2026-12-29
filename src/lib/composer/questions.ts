@@ -1,4 +1,5 @@
 import type { DimensionId } from "../dimensions";
+import { labelFromQuote } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
 
 export const PRIORITIES = ["P1", "P2", "P3"] as const;
@@ -32,8 +33,18 @@ const WHEN_MISSING: Record<DimensionId, string> = {
 };
 
 const PLATFORM = /\b(?:wordpress|shopify|wix|webflow|squarespace|react|next\.?js)\b/i;
-const AMOUNT = /(?:rs\.?|inr|usd|eur|gbp|[₹$€£]) ?\d|budget\D{0,20}\d|\d ?(?:rupees|dollars|euros|pounds|usd|inr|eur|gbp)\b/i;
-const FINISH_LINE = /\b(?:finish|done|complete|success|approv|accept|sign(?:s|ed|ing)?\b.{0,8}\boff|happy (?:when|once|if))/i;
+const AMOUNT = new RegExp(
+  [
+    "(?:rs\\.?|inr|usd|eur|gbp|[₹$€£]) ?\\d",
+    "budget\\D{0,20}\\d",
+    "\\d[\\d,.]*k? budget",
+    "\\d ?(?:k|lakhs?|crores?|million|rupees|dollars|euros|pounds|usd|inr|eur|gbp)\\b(?! \\w*(?:users|visitors|people|customers|words|products))",
+    "\\d,\\d{2,3}\\b(?! ?(?:users|visitors|people|customers|words|products))",
+  ].join("|"),
+  "i",
+);
+const FINISH_LINE =
+  /\b(?:(?:done|finished|completed?|successful|success is|happy|accepted) (?:when|once|if|after)|(?:approved|accepted) by|approval (?:by|from)|sign(?:s|ed)?\b.{0,8}\boff|(?:when|once|after|until) .{1,60}\b(?:approve|accept)s?)\b/i;
 
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
@@ -63,9 +74,13 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     ask("exclusions", "P1", `Please confirm whether each of these is in or out of this project: ${quotes(excluded)}.`);
   }
 
-  /** Whether a confirmed quote in this dimension really answers the question. The user's own decision always does. */
+  /** Whether something confirmed here really answers the question: the right kind of quote, or a detail the user wrote. */
   const answered = (d: DimensionId, answer: RegExp) =>
-    items.some((i) => i.dimension === d && i.status === "Confirmed" && (i.byUser || answer.test(i.sourceQuote ?? "")));
+    items.some((i) => {
+      if (i.dimension !== d || i.status !== "Confirmed") return false;
+      const wrote = i.byUser && i.label !== labelFromQuote(i.sourceQuote ?? "");
+      return wrote || answer.test(i.sourceQuote ?? "");
+    });
   const has = (d: DimensionId) => items.some((i) => i.dimension === d && i.status !== "Missing" && !i.exclusionFlag);
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);

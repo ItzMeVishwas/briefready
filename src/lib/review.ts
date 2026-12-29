@@ -1,5 +1,5 @@
 import { DIMENSION_IDS, type DimensionId } from "./dimensions";
-import { isLimit } from "./fallback/rulesOnly";
+import { isLimit, rulesOnly } from "./fallback/rulesOnly";
 import { findClashingLaunchDates } from "./gate/dates";
 import { DATE_CLASH, labelFromQuote, summarize, verifyProposals } from "./gate/verifier";
 import { scanAmbiguity, vagueCause } from "./scanner/ambiguity";
@@ -22,7 +22,12 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 /** Runs proposals through the gate, then guarantees all 7 dimensions and every vague term are covered. */
 export function buildReview(text: string, proposals: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
-  const gated = dedupe(verifyProposals(text, proposals, vagueTerms).items.map(refile));
+  const proposed = verifyProposals(text, proposals, vagueTerms).items.map(refile);
+  // Limits the model overlooked, found by the built-in rules and put through the same gate.
+  const limits = verifyProposals(text, rulesOnly(text).filter((p) => p.dimension === "constraints"), vagueTerms).items.filter(
+    ({ span }) => span && !proposed.some((i) => i.span && i.span[0] <= span[0] && i.span[1] >= span[1] && (i.status === "Confirmed" || i.exclusionFlag)),
+  );
+  const gated = dedupe([...proposed, ...limits]);
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
   const uncovered = [

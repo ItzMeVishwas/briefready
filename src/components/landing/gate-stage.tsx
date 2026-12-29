@@ -21,7 +21,7 @@ export function GateStage({ message, rows, invented, children }: {
   const shown = calm ? "static" : status;
   const live = shown === "ready";
   return (
-    <div data-webgl={shown} className="relative min-h-[24rem] flex-1 max-sm:mt-6 max-sm:min-h-[34rem]">
+    <div data-webgl={shown} className="relative min-h-[24rem] flex-1 max-sm:mt-6 max-[900px]:min-h-[34rem]">
       {calm === false && (
         <div className={cn("absolute inset-0 transition-opacity duration-700", live ? "opacity-100" : "invisible opacity-0")}>
           <GateScene message={message} rows={rows} invented={invented} onStatus={setStatus} />
