@@ -65,11 +65,12 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
         </Button>
       }
       toolbar={
-        <div data-ready={verdict.ready} className="flex min-h-8 flex-wrap items-center gap-x-2">
+        <div data-ready={verdict.ready} className="flex min-h-8 flex-wrap items-center gap-x-1">
           <ClarityRing clarity={clarity} onJump={onJump} />
-          <p role="status" className="mr-auto text-body">{verdict.ready ? "Ready to quote" : "Not ready to quote"}</p>
+          {/* The count beside it already says what is open, so only the good news needs words. */}
+          <p role="status" className="text-body">{verdict.ready && "Ready to price"}</p>
           {verdict.questions > 0 && (
-            <Button variant="ghost" onClick={() => bring(questionList, "start")} className="-mr-2 h-8 px-2 text-primary max-lg:-ml-2 max-lg:h-10">
+            <Button variant="ghost" onClick={() => bring(questionList, "start")} className="-mr-2 ml-auto h-8 px-2 text-primary max-lg:h-10">
               See {verdict.questions} {verdict.questions === 1 ? "question" : "questions"}
             </Button>
           )}
@@ -125,7 +126,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
                 checked={row.done}
                 onCheckedChange={() => dispatch({ type: "toggleCheck", id: row.id })}
                 aria-label={`Done: ${row.text}`}
-                className="mt-2"
+                className="mt-2 max-lg:mt-3.5"
               />
               <ListRow
                 name={`checklist item: ${row.text}`}
@@ -152,7 +153,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
                     checked={q.included}
                     onCheckedChange={() => dispatch({ type: "toggleQuestion", id: q.id })}
                     aria-label={`Include in the message: ${q.text}`}
-                    className="mt-2 mr-1"
+                    className="mt-2 mr-1 max-lg:mt-3.5"
                   />
                   <ListRow
                     name={`question: ${q.text}`}
@@ -226,14 +227,24 @@ function Section({ title, sectionRef, onUndo, children }: {
   onUndo?: () => void;
   children: ReactNode;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   return (
     <section ref={sectionRef} className="mt-6 max-lg:scroll-mt-16">
       <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
-        <h3 className="text-base font-semibold">{title}</h3>
+        <h3 ref={heading} tabIndex={-1} className="rounded-sm text-base font-semibold">{title}</h3>
         {onUndo && (
-          <Button variant="ghost" onClick={onUndo} aria-label={`Undo the last removal from ${title}`} className="-mr-2 h-8 px-2 text-primary max-lg:h-10">
+          <Button
+            data-undo
+            variant="ghost"
+            onClick={() => {
+              onUndo();
+              // Undoing the only removal takes this button away.
+              requestAnimationFrame(() => document.activeElement === document.body && heading.current?.focus());
+            }}
+            className="-mr-2 h-8 px-2 text-primary max-lg:h-10"
+          >
             <Undo2 aria-hidden />
-            Undo Remove
+            Undo Remove<span className="sr-only"> from {title}</span>
           </Button>
         )}
       </div>
@@ -256,7 +267,21 @@ function ListRow({ name, text, byUser, struck, onSave, onRemove }: {
         <EditableText name={name} value={text} onSave={onSave} className={cn("w-full", struck && "text-muted-foreground line-through")} />
         {byUser && <div className="px-2 pb-1"><AddedByYou /></div>}
       </div>
-      <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} onClick={onRemove} className="text-muted-foreground">
+      <Button
+        data-remove
+        variant="ghost"
+        size="icon"
+        aria-label={`Remove ${name}`}
+        onClick={(event) => {
+          // This button goes with its row, so the next row's takes the focus, or Undo Remove after the last one.
+          const row = event.currentTarget.closest("li");
+          const section = event.currentTarget.closest("section");
+          const neighbour = row?.nextElementSibling ?? row?.previousElementSibling;
+          onRemove();
+          requestAnimationFrame(() => (neighbour ?? section)?.querySelector<HTMLElement>(neighbour ? "[data-remove]" : "[data-undo]")?.focus());
+        }}
+        className="text-muted-foreground max-lg:size-11"
+      >
         <X aria-hidden />
       </Button>
     </>

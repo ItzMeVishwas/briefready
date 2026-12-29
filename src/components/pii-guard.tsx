@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { maskPII, type PiiKind } from "@/lib/pii/masker";
+import { cn } from "@/lib/utils";
 import { dispatch } from "@/lib/workspace/store";
 import { PiiValue } from "./pii-value";
 
@@ -22,7 +23,7 @@ export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
   return (
     <div className="flex items-center gap-1">
       <label title="Hides emails and phone numbers before anything is sent" className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-foreground">
-        <Shield aria-hidden className={on ? "size-4 text-confirmed" : "size-4 text-unclear"} />
+        <Shield aria-hidden className={cn("size-4 max-[379px]:hidden", on ? "text-confirmed" : "text-unclear")} />
         <span className="whitespace-nowrap">PII Guard: {on ? "ON" : "OFF"}</span>
         <Switch
           checked={on}
@@ -35,7 +36,7 @@ export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
           <Button variant="ghost" className="h-9 px-2 text-body max-lg:h-10" disabled={!on} title="Hide names">
             <UserRoundX aria-hidden />
             <span className="max-xl:hidden">{names.length > 0 ? "Names hidden:" : "Hide names"}</span>
-            <span className="xl:hidden"><span className="sr-only">Hide </span>{names.length > 0 ? "Names:" : "Names"}</span>
+            <span className="max-sm:sr-only xl:hidden"><span className="sr-only">Hide </span>{names.length > 0 ? "Names:" : "Names"}</span>
             {names.length > 0 && <span>{names.length}</span>}
           </Button>
         </PopoverTrigger>

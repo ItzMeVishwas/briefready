@@ -9,7 +9,7 @@ export const RESULT: Record<Verdict, { status: Status; label?: string; mark: str
     say: ({ span }) => `Characters ${span![0] + 1} to ${span![1]} match exactly. It can go in the brief.`,
   },
   negated: {
-    status: "Unclear", label: "Exclusion flag", mark: "evidence-excluded", tone: "missing",
+    status: "Unclear", mark: "evidence-excluded", tone: "missing",
     say: () => "The words are there, but the client is ruling them out nearby. It stays out of the brief.",
   },
   vague: {

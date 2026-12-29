@@ -53,16 +53,16 @@ function OffsetMap() {
   return (
     <figure className="w-fit max-w-full">
       <p className="mb-3 text-body">In your browser</p>
-      <p className={`${line} text-foreground`}>{cut(PII_LINE, replacements.map((r) => [r.start, r.end] as const), "text-unclear")}</p>
+      <p className={`${line} text-foreground`}>{cut(PII_LINE, replacements.map((r) => [r.start, r.end] as const), "text-primary")}</p>
       <div className={line}>
         <svg aria-hidden data-offset-map viewBox={`0 0 ${width} 10`} preserveAspectRatio="none" className="my-3 h-20 lg:h-28" style={{ width: `${width}ch` }}>
           {replacements.map((r) => (
             <path
               key={r.token}
               d={`M${r.start} 0H${r.end}C${r.end} 5 ${r.maskedEnd} 5 ${r.maskedEnd} 10H${r.maskedStart}C${r.maskedStart} 5 ${r.start} 5 ${r.start} 0Z`}
-              fill="#38BDF8"
+              fill="var(--primary)"
               fillOpacity={0.14}
-              stroke="#38BDF8"
+              stroke="var(--primary)"
               vectorEffect="non-scaling-stroke"
             />
           ))}

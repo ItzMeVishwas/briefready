@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useId, useMemo, useState } from "react";
-import { StatusBadge } from "@/components/status-badge";
+import { ExclusionFlag, StatusBadge } from "@/components/status-badge";
 import { Input } from "@/components/ui/input";
 import { readClaim } from "@/lib/landing/story";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ export function LiveGate({ text }: { text: string }) {
         <div role="status" data-live-verdict={reading?.verdict} className="col-span-8 min-h-24 md:col-span-4 md:pt-7">
           {reading && result ? (
             <>
-              <StatusBadge status={result.status} label={result.label} />
+              {reading.verdict === "negated" ? <ExclusionFlag /> : <StatusBadge status={result.status} label={result.label} />}
               <p className="mt-2 max-w-[44ch] text-base leading-relaxed text-foreground">{result.say(reading, text.length)}</p>
             </>
           ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { StatusBadge } from "@/components/status-badge";
+import { ExclusionFlag, StatusBadge } from "@/components/status-badge";
 import { Input } from "@/components/ui/input";
 import { readClaim, type GateReading } from "@/lib/landing/story";
 import type { Verdict } from "@/lib/redteam/attacks";
@@ -62,7 +62,7 @@ export function ThrowClaim({ text, onThrow, className }: {
         <p role="status" data-thrown={answer?.reading.verdict} className={cn("text-body", !answer && "sr-only")}>
           {answer && result && (
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <StatusBadge status={result.status} label={result.label} />
+              {answer.reading.verdict === "negated" ? <ExclusionFlag /> : <StatusBadge status={result.status} label={result.label} />}
               {result.say(answer.reading, text.length)}
             </span>
           )}

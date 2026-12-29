@@ -20,9 +20,9 @@ export function AddRow({ label, onAdd }: { label: string; onAdd: (text: string) 
         onChange={(e) => setText(e.target.value)}
         aria-label={label}
         placeholder={label}
-        className="h-8 flex-1 border-transparent bg-recessed text-foreground dark:border-transparent dark:bg-recessed"
+        className="h-8 flex-1 border-transparent max-lg:h-11 bg-recessed text-foreground dark:border-transparent dark:bg-recessed"
       />
-      <Button type="submit" variant="ghost" size="icon" aria-label={`${label}: save`} disabled={!text.trim()}>
+      <Button type="submit" variant="ghost" size="icon" className="max-lg:size-11" aria-label={`${label}: save`} disabled={!text.trim()}>
         <Plus aria-hidden />
       </Button>
     </form>

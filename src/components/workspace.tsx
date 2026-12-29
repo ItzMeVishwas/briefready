@@ -15,6 +15,7 @@ import { formatBrief } from "@/lib/composer/brief";
 import { fingerprint, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
+import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import type { Telemetry } from "@/lib/schema";
@@ -469,5 +470,7 @@ const NO_PROOF_CHANGES = {};
 /** The age is read once, when the answer appears. */
 function ResultNote({ telemetry }: { telemetry: Telemetry }) {
   const [now] = useState(() => new Date());
+  // Built-in rules get a notice of their own in the review.
+  if (telemetry.engine === RULES_ONLY_ENGINE) return null;
   return <span data-result={telemetry.cached ? "saved" : "live"}>{resultNote(telemetry, now)}</span>;
 }

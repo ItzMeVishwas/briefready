@@ -25,6 +25,14 @@ const STOPS = [
   { name: "Brief", at: 1 },
 ];
 
+const stopAt = (at: number) => (at < 0.2 ? "Message" : at < 0.9 ? "Gate" : "Brief");
+
+/** Written straight to the slider: sixty renders a second would be wasted on one moving thumb. */
+function mark(input: HTMLInputElement, at: number) {
+  input.style.setProperty("--at", String(at));
+  input.setAttribute("aria-valuetext", stopAt(at));
+}
+
 /** The 3D gate over its still picture. The picture shows until the first frame is drawn, or for good without WebGL. */
 export function GateStage({ message, rows, invented, children }: {
   message: string;
@@ -43,12 +51,11 @@ export function GateStage({ message, rows, invented, children }: {
   const takeControls = useCallback((next: GateControls | null) => {
     controls.current = next;
   }, []);
-  // Written straight to the slider: sixty renders a second would be wasted on one moving thumb.
   const follow = useCallback((at: number) => {
     const input = slider.current;
     if (!input || input.matches(":active")) return;
     input.value = String(at);
-    input.style.setProperty("--at", String(at));
+    mark(input, at);
   }, []);
 
   return (
@@ -103,10 +110,11 @@ function Scrubber({ live, motion, slider, controls }: {
           max={1}
           step={0.005}
           defaultValue={0}
+          aria-valuetext="Message"
           aria-label="Move through the scene, from the message to the brief"
           onChange={(e) => {
             const at = Number(e.target.value);
-            e.target.style.setProperty("--at", String(at));
+            mark(e.target, at);
             controls.current?.seek(at);
           }}
           className="scrubber block h-6 w-full"

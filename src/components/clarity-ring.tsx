@@ -16,11 +16,10 @@ const LOOK: Record<ClarityState, { word: string; className: string; icon: typeof
 
 /** Seven arcs, one for each dimension. An arc fills when that part of the brief is settled. */
 export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id: DimensionId) => void }) {
-  const { parts, settled, total, percent } = clarity;
+  const { parts, settled, partly, total, percent } = clarity;
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={`Scope clarity: ${settled} of ${total} parts settled. Show details`}
         data-clarity={percent}
         className="-ml-1.5 flex h-9 items-center gap-2 rounded-lg px-1.5 font-medium text-foreground transition-colors hover:bg-recessed max-lg:h-10"
       >
@@ -45,13 +44,14 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
           })}
         </svg>
         <span className="whitespace-nowrap">
-          <AnimatedNumber value={settled} /> of {total} settled
+          <AnimatedNumber value={settled} /> of {total} settled{partly > 0 && `, ${partly} partly`}
+          <span className="sr-only">. Show scope clarity</span>
         </span>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={12} aria-label="Scope clarity" className="w-80 max-w-[calc(100vw-2rem)] gap-2 p-3">
         <p className="px-2 pt-1 leading-relaxed text-body">
-          {settled} of {total} parts of the brief are settled. A part counts when it has proof and nothing in it is
-          still Unclear, or when you write it yourself.
+          A part is settled when it has proof and nothing in it is still Unclear, or when you write it yourself.
+          {partly > 0 && " Partly means one detail is proven and another is still open."}
         </p>
         <ul>
           {parts.map((part) => {

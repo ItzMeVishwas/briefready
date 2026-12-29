@@ -32,7 +32,7 @@ export function PiiValue({ detail, hidden }: { detail: Pick<Replacement, "value"
       title={hidden ? "PII Guard is on. A review sends only this token." : "PII Guard is off. A review sends this as written."}
       className={cn(
         "rounded-sm px-1 font-sans text-[0.86em] transition-colors",
-        hidden ? "bg-selected text-on-selected" : "bg-recessed text-foreground underline decoration-unclear decoration-dotted underline-offset-4",
+        hidden ? "bg-selected text-on-selected" : "bg-recessed text-foreground underline decoration-primary decoration-dotted underline-offset-4",
       )}
     >
       {shown}

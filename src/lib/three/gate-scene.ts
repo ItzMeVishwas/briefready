@@ -208,6 +208,7 @@ export function createGateScene(
     const claimsAt = (line + 1) * lineHeight + 0.75;
     const height = claimsAt + Math.ceil(claims.length / columns) * lineHeight;
     const top = height / 2 - lineHeight / 2 - 0.2;
+    for (const label of [wrote, guessed]) label.scale.setScalar(fit(label));
     wrote.place(left, top + 0.62, 0);
     guessed.place(left, top - claimsAt + 0.55, 0);
     for (const word of words) (word.traveller?.home ?? word.home!).y += top;
@@ -349,6 +350,8 @@ export function createGateScene(
       // What is left of the message fades once its last phrase has gone.
       const left = 1 - clamp((now - lastStart + 0.8) / 1.4);
       wrote.set("uOpacity", left);
+      // Once phrases start to leave, the words around them step back, so nothing legible is crossed.
+      const dim = 1 - 0.7 * clamp((now - OPENING + 0.3) / 0.8);
       vague.set("uOpacity", waiting.length > 0 ? 1 - left : 0);
 
       // The view starts centred on the message and turned towards it, and ends almost square to the sheet.
@@ -411,7 +414,7 @@ export function createGateScene(
       words.forEach(({ label, home }, i) => {
         if (!home) return;
         label.place(home.x, home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03, 0);
-        label.set("uOpacity", left);
+        label.set("uOpacity", left * dim);
       });
 
       const lastClaim = claims.at(-1);

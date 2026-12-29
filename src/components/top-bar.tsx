@@ -26,21 +26,23 @@ interface Props {
 
 export function TopBar({ piiOn, names, telemetry, attacksStopped, loading, onAttack, onPalette, onClear }: Props) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-2 px-4 py-2 max-sm:gap-x-1 max-sm:px-3 lg:gap-x-3 lg:px-5">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-2 px-4 py-2 max-lg:gap-x-1 max-sm:px-3 lg:gap-x-3 lg:px-5">
       <h1 className="sr-only">BriefReady workspace</h1>
       <div className="mr-auto"><Brand /></div>
       {loading ? (
-        <span className="flex h-9 items-center gap-2 px-2 whitespace-nowrap text-body max-lg:h-10 max-sm:order-last max-sm:px-1 min-[1600px]:hidden">
+        <span className="flex h-9 items-center gap-2 px-2 whitespace-nowrap text-body max-lg:order-2 max-lg:h-10 max-sm:px-1 min-[1600px]:hidden">
           <LoaderCircle aria-hidden className="size-4 animate-spin text-primary" />
           Checking<span className="-ml-1 max-sm:hidden">quotes</span>
         </span>
       ) : (
-        telemetry && <div className="max-sm:order-last"><GatePill telemetry={telemetry} attacksStopped={attacksStopped} /></div>
+        telemetry && <div className="max-lg:order-2"><GatePill telemetry={telemetry} attacksStopped={attacksStopped} /></div>
       )}
-      <div className="max-sm:order-last max-sm:mr-auto max-sm:-ml-2">
+      <div className="max-lg:order-1 max-lg:mr-auto max-lg:-ml-2">
         <PiiGuard on={piiOn} names={names} />
       </div>
       <ToolsMenu onAttack={onAttack} onPalette={onPalette} onClear={onClear} />
+      {/* Below lg there are always two rows, so nothing moves when a result arrives. */}
+      <span aria-hidden className="basis-full lg:hidden" />
     </header>
   );
 }
@@ -112,15 +114,15 @@ function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; atta
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Gate results: ${engine}, ${t.verifiedQuotes} quotes verified, ${stopped} blocked or negated${attacksStopped > 0 ? `, ${attacksStopped} attacks stopped` : ""}. Show details`}
           className="measure flex min-h-9 items-center gap-2 rounded-lg px-2 text-left text-body transition-colors hover:bg-recessed hover:text-foreground max-lg:min-h-10 max-sm:px-1"
         >
           <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground max-lg:hidden" />
           <span>
-            <span className="max-xl:hidden">{engine}, </span>
-            <AnimatedNumber value={t.verifiedQuotes} /> quotes<span className="max-xl:hidden"> verified</span><span className="max-sm:hidden">, <AnimatedNumber value={stopped} /> blocked/negated</span>
+            <span className="max-sm:hidden">{engine}, </span>
+            <AnimatedNumber value={t.verifiedQuotes} /><span className="max-sm:hidden"> {t.verifiedQuotes === 1 ? "quote" : "quotes"}</span> found, <AnimatedNumber value={stopped} /> blocked<span className="max-sm:hidden">/negated</span>
+            <span className="sr-only">. Show gate results</span>
             {attacksStopped > 0 && (
-              <span data-attacks={attacksStopped} className="text-missing">
+              <span data-attacks={attacksStopped} className="text-missing max-sm:hidden">
                 {", "}<AnimatedNumber value={attacksStopped} /> {attacksStopped === 1 ? "attack" : "attacks"} stopped
               </span>
             )}

@@ -69,7 +69,7 @@ export function EditableText({ name, value, startWith = value, multiline, onSave
       onClick={() => setDraft(startWith)}
       aria-label={`Edit ${name}: ${value}`}
       className={cn(
-        "group/edit flex min-h-8 min-w-0 flex-1 items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left leading-snug text-foreground transition-colors hover:bg-recessed",
+        "group/edit flex min-h-8 min-w-0 flex-1 items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left max-lg:min-h-11 max-lg:py-3 leading-snug text-foreground transition-colors hover:bg-recessed",
         className,
       )}
     >

@@ -117,7 +117,7 @@ These features run in the browser. None of them calls an AI model.
 | Evidence map | The whole message as one strip, showing which parts are quoted. Point at it for the share. |
 | X-Ray | Dims everything in the message that no review item quotes and no vague term marks. |
 | Generic AI Diff | Typical guesses beside the verified brief. The guesses are examples written for this app, not output from another AI, and each one is checked live against the message. |
-| Readiness verdict | Whether the brief is ready to quote, how many of the seven parts are open, and a jump to the questions that close them. |
+| Readiness verdict | How many of the seven parts are settled or partly settled, "Ready to price" once all of them are, and a jump to the questions that close them. |
 | Brief citations | A quote mark beside each proven brief line. Point at it to light up the words. |
 | Proof report | One copy of the brief with every quote, its position and the checks it passed, plus the engine, the time and a SHA-256 fingerprint of the message. Personal details stay as tokens while PII Guard is on. |
 | Saved or live | Says whether an answer was made for you or saved, and how old it is. **Re-run Live** asks the AI again and skips every saved copy. |

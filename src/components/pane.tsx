@@ -25,8 +25,8 @@ export function Pane({ title, actions, toolbar, footer, children, bodyClassName,
       {!paper && <Glass />}
       {/* Above the tether layer, which sits at z-1. */}
       <div className="relative z-2 flex h-full min-h-0 flex-col">
-        <div className={cn("flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2", !actions && "max-lg:hidden")}>
-          <h2 className="mr-auto text-lg font-semibold tracking-tight max-lg:sr-only">{title}</h2>
+        <div className={cn("flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2", !actions && "max-lg:contents")}>
+          <h2 className="mr-auto text-lg font-semibold tracking-tight max-lg:sr-only lg:max-xl:text-base">{title}</h2>
           {actions}
         </div>
         {toolbar && <div className="shrink-0 border-b px-4 py-2">{toolbar}</div>}
@@ -34,7 +34,7 @@ export function Pane({ title, actions, toolbar, footer, children, bodyClassName,
           {children}
         </motion.div>
         {footer && (
-          <div className="shrink-0 rounded-b-lg border-t px-4 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-1 max-lg:mx-px max-lg:mb-px max-lg:rounded-b-[inherit] max-lg:bg-card max-sm:px-3">{footer}</div>
+          <div className="shrink-0 rounded-b-lg border-t px-4 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-1 max-lg:mx-px max-lg:mb-px max-lg:rounded-b-[inherit] max-lg:bg-card max-sm:px-3 max-[379px]:px-1.5">{footer}</div>
         )}
       </div>
     </div>

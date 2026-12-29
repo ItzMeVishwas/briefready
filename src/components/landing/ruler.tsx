@@ -21,8 +21,8 @@ export function Ruler({ text, spans, window, className }: {
   const id = spans.map((s) => s.from).join("-");
   return (
     <svg aria-hidden data-ruler viewBox={`0 0 ${text.length} ${HEIGHT}`} preserveAspectRatio="none" className={cn("block w-full overflow-visible", className)}>
-      {window && <rect x={window[0]} y={-3} width={window[1] - window[0]} height={HEIGHT + 6} fill="#38BDF8" fillOpacity={0.12} stroke="#38BDF8" strokeOpacity={0.7} vectorEffect="non-scaling-stroke" />}
-      <path d={rulerPath(text, HEIGHT)} stroke="#64748B" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
+      {window && <rect x={window[0]} y={-3} width={window[1] - window[0]} height={HEIGHT + 6} fill="var(--primary)" fillOpacity={0.12} stroke="var(--primary)" strokeOpacity={0.7} vectorEffect="non-scaling-stroke" />}
+      <path d={rulerPath(text, HEIGHT)} stroke="var(--input)" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
       {spans.map((s) => (
         <path
           key={`${id}-${s.from}`}

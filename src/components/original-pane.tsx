@@ -10,7 +10,7 @@ import type { VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
-import { gateTrace, traceText } from "@/lib/workspace/trace";
+import { gateTrace, traceSentence } from "@/lib/workspace/trace";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
@@ -70,14 +70,14 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
       }
       toolbar={<EvidenceMap segments={segments} length={text.length} highlighted={highlighted} />}
       footer={
-        <div className="grid min-h-9 items-center text-body *:[grid-area:1/1]">
+        <div className="grid min-h-10 items-center text-body *:[grid-area:1/1]">
           {/* Both lines share one cell, so the footer never changes height. */}
           <p className={cn("transition-opacity", match && "opacity-0")} aria-hidden={match ? true : undefined}>
-            Select any marked phrase to see the checks it went through
+            Select any marked phrase to see the checks it went through.
           </p>
           {match && (
-            <p data-readout className="measure text-foreground">
-              {trace ? traceText(trace) : `Characters ${match.from} to ${match.to}: ${match.matched} of ${match.length} match`}
+            <p data-readout className="leading-snug text-foreground">
+              {trace ? traceSentence(trace) : `Characters ${match.from} to ${match.to}: ${match.matched} of ${match.length} match`}
             </p>
           )}
         </div>

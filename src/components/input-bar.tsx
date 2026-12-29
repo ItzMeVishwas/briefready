@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDown, CircleAlert, Link2, LoaderCircle, RotateCw, ScanSearch } from "lucide-react";
-import { motion } from "motion/react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,12 +45,15 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
   const folded = compact && !open && !error;
   const section = useRef<HTMLElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  /** One fold button is shown on wide screens and another on narrow ones. */
+  const focusFold = () =>
+    Array.from(section.current?.querySelectorAll<HTMLElement>("[data-fold]") ?? []).find((b) => b.offsetParent)?.focus({ preventScroll: true });
   const submit = () => {
     setOpen(false);
     onSubmit();
     if (empty) box.current?.focus();
     // The box is about to fold away, so its button takes the focus.
-    else requestAnimationFrame(() => section.current?.querySelector<HTMLElement>("[data-fold]:not(:disabled)")?.focus({ preventScroll: true }));
+    else requestAnimationFrame(focusFold);
   };
   const toggle = () => {
     setOpen(folded);
@@ -74,10 +76,21 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
   useLayoutEffect(() => keepEarlyText(box.current?.value ?? ""), []);
 
   return (
-    <section ref={section} aria-label="Client message" className={cn("relative mx-3 mb-3 shrink-0 rounded-lg px-4", compact ? "py-2" : "py-3")}>
+    <section
+      ref={section}
+      aria-label="Client message"
+      onKeyDown={(e) => {
+        // Popovers opened from here send their keys up too, but close themselves.
+        if (e.key !== "Escape" || !compact || !open || !section.current?.contains(e.target as Node)) return;
+        setOpen(false);
+        requestAnimationFrame(focusFold);
+      }}
+      className={cn("relative mx-3 mb-3 shrink-0 rounded-lg px-4", compact ? "py-2" : "py-3")}
+    >
       <Glass />
       {compact && (
         <button
+          data-fold
           type="button"
           aria-expanded={!folded}
           onClick={toggle}
@@ -101,7 +114,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
         )}
         <div className={cn("relative flex items-center gap-2", folded ? "max-lg:hidden" : "mb-2.5")}>
           <span id="samples-label" className={compact ? "shrink-0 text-body max-sm:sr-only" : "sr-only"}>Samples</span>
-          <motion.div layoutScroll role="group" aria-labelledby="samples-label" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none]">
+          <div role="group" aria-labelledby="samples-label" className="flex gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
             {SAMPLES.map((s) => (
               <button
                 key={s.id}
@@ -115,7 +128,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
                 <span className="relative">{s.title}</span>
               </button>
             ))}
-          </motion.div>
+          </div>
           {compact && (
             <div className="ml-auto flex items-center gap-3 max-lg:hidden">
               {loading ? <div className="max-[1599px]:hidden">{pipeline}</div> : answer}

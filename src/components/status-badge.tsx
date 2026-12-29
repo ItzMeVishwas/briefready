@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, CircleHelp, UserPen, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, CircleHelp, UserPen, type LucideIcon } from "lucide-react";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
 import type { Status } from "@/lib/schema";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,14 @@ export function StatusBadge({ status, label = status }: { status: Status; label?
     </span>
   );
 }
+
+/** For words the client wrote in order to rule something out. Looks the same wherever it is raised. */
+export const ExclusionFlag = () => (
+  <span className={cn(badgeClass, statusClass("Missing"))}>
+    <Ban aria-hidden className="size-3.5" />
+    Exclusion flag
+  </span>
+);
 
 /** Quieter than a status badge, because an honest gap is a normal part of a brief. Still icon, word and colour. */
 export const ToBeConfirmedBadge = () => (

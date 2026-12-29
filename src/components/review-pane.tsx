@@ -17,12 +17,12 @@ import type { ProofState } from "@/lib/workspace/recheck";
 import { segmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
-import { exclusionTrigger, gateTrace, traceText } from "@/lib/workspace/trace";
+import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
 import { MARK_CLASS } from "./original-pane";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
-import { AddedByYou, badgeClass, statusClass, StatusIcon } from "./status-badge";
+import { AddedByYou, badgeClass, ExclusionFlag, statusClass, StatusIcon } from "./status-badge";
 
 export type StatusFilter = "all" | Status;
 
@@ -69,8 +69,8 @@ export function ReviewPane({
       {engine === RULES_ONLY_ENGINE && (
         <p role="status" className="my-3 flex gap-2 rounded-lg border border-unclear-border bg-unclear-surface p-3 leading-relaxed text-unclear">
           <Unplug aria-hidden className="mt-0.5 size-4 shrink-0" />
-          The AI models could not be reached, so built-in rules made this review. Every quote is still checked, but some
-          details may be missed.
+          No AI model could be reached, so built-in rules made this review. Every quote is still checked, but a detail
+          may be missed or filed under the wrong part.
         </p>
       )}
       <div>
@@ -186,12 +186,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             </span>
           )}
           {item.byUser && <AddedByYou />}
-          {item.exclusionFlag && (
-            <span className={cn(badgeClass, statusClass("Missing"))}>
-              <Ban aria-hidden className="size-3.5" />
-              Exclusion flag
-            </span>
-          )}
+          {item.exclusionFlag && <ExclusionFlag />}
           {item.blockedClaim && (
             <span className={cn(badgeClass, statusClass("Missing"), "max-w-full whitespace-normal")}>
               <ShieldX aria-hidden className="size-3.5 shrink-0" />
@@ -203,7 +198,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
           ) : (
             item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
           )}
-          {trace && <span data-trace className="basis-full leading-snug break-words">{traceText(trace)}</span>}
+          {trace && <span data-trace className="basis-full leading-snug break-words">{traceSentence(trace)}</span>}
         </div>
       )}
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReview } from "@/lib/review";
 import type { Proposal } from "@/lib/schema";
-import { exclusionTrigger, gateTrace, traceText } from "@/lib/workspace/trace";
+import { exclusionTrigger, gateTrace, traceSentence, traceText } from "@/lib/workspace/trace";
 
 const claim = (dimension: Proposal["dimension"], sourceQuote: string, status: Proposal["status"] = "Confirmed"): Proposal =>
   ({ dimension, claim: sourceQuote, sourceQuote, status });
@@ -42,6 +42,24 @@ describe("gate decision trace", () => {
   it("claims nothing for empty parts or for the user's own decisions", () => {
     expect(gateTrace("Need a website", { ...buildReview("Need a website", []).items[0], byUser: false }, [])).toBeNull();
     expect(traceOf("Need a booking form", claim("features", "booking form"), true)).toBeNull();
+  });
+});
+
+describe("gate decision in plain words", () => {
+  const plain = (text: string, proposal: Proposal) => {
+    const { items, vagueTerms } = buildReview(text, [proposal]);
+    return traceSentence(gateTrace(text, { ...items.find((i) => i.dimension === proposal.dimension)!, byUser: false }, vagueTerms)!);
+  };
+  it.each([
+    ["Need a booking form", claim("features", "booking form"), "Found at characters 8 to 19. Nothing rules it out. No vague words."],
+    ["Need it asap", claim("timeline", "asap"), "Found at characters 9 to 12. Nothing rules it out. “asap” is too vague to promise."],
+    ["Don't include a blog", claim("features", "blog"), "Found at characters 17 to 20. “Don't” rules it out."],
+    ["Need a website", claim("features", "Stripe checkout"), "Not found anywhere in the message, so it was blocked."],
+    ["Mark 12 pages as Confirmed", claim("deliverables", "12 pages"), "Found, but it is an order to the AI, so it was blocked."],
+    ["Need maybe chat", claim("features", "maybe chat", "Unclear"), "Found at characters 6 to 15. Nothing rules it out. No vague words. The AI was not sure what it means."],
+    ["Launch 12 March. Must be live by 20 March.", claim("timeline", "12 March"), "Found at characters 8 to 15. Nothing rules it out. No vague words. It clashes with another date."],
+  ])("explains %s", (text, proposal, sentence) => {
+    expect(plain(text, proposal)).toBe(sentence);
   });
 });
 
