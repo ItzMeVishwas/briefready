@@ -1,0 +1,49 @@
+import { TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
+import type { ReviewItem } from "../schema";
+
+const CHECKLIST_DIMENSIONS: DimensionId[] = ["deliverables", "features", "content"];
+
+const SAYS_NO = /^(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never)\b/i;
+
+/** An exclusion the user confirmed must read as one, never as something to build. */
+export function itemText({ label, exclusionFlag }: Pick<ReviewItem, "label" | "exclusionFlag">): string {
+  if (!label) return "";
+  return exclusionFlag && !SAYS_NO.test(label) ? `Not included: ${label}` : label;
+}
+
+const confirmed = (items: ReviewItem[]) => items.filter((i) => i.status === "Confirmed" && i.label);
+
+export function briefText(items: ReviewItem[], dimension: DimensionId): string {
+  const lines = confirmed(items).filter((i) => i.dimension === dimension).map(itemText);
+  return lines.length > 0 ? lines.join("\n") : TO_BE_CONFIRMED;
+}
+
+export function checklistItems(items: ReviewItem[]): ReviewItem[] {
+  return confirmed(items).filter((i) => CHECKLIST_DIMENSIONS.includes(i.dimension) && !i.exclusionFlag);
+}
+
+export interface BriefDocument {
+  fields: Array<{ label: string; text: string }>;
+  checklist: Array<{ text: string; done: boolean }>;
+  openPoints: string[];
+}
+
+export function formatBrief({ fields, checklist, openPoints }: BriefDocument): string {
+  const sections = [
+    "## Project brief",
+    ...fields.map(({ label, text }) => {
+      const lines = (text.trim() || TO_BE_CONFIRMED).split("\n").filter((l) => l.trim());
+      return lines.length === 1
+        ? `**${label}:** ${lines[0]}`
+        : `**${label}:**\n${lines.map((l) => `- ${l.trim()}`).join("\n")}`;
+    }),
+    "## Deliverables checklist",
+    checklist.length > 0
+      ? checklist.map((c) => `- [${c.done ? "x" : " "}] ${c.text}`).join("\n")
+      : TO_BE_CONFIRMED,
+  ];
+  if (openPoints.length > 0) {
+    sections.push("## Not confirmed yet", openPoints.map((p) => `- ${p}`).join("\n"));
+  }
+  return sections.join("\n\n");
+}

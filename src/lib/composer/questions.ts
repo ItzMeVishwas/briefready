@@ -1,0 +1,128 @@
+import type { DimensionId } from "../dimensions";
+import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
+
+export const PRIORITIES = ["P1", "P2", "P3"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  P1: "P1 \u2022 Scope",
+  P2: "P2 \u2022 Timeline",
+  P3: "P3 \u2022 Polish",
+};
+
+export interface Question {
+  id: string;
+  priority: Priority;
+  text: string;
+}
+
+const PRIORITY: Record<DimensionId, Priority> = {
+  deliverables: "P1", features: "P1", content: "P1", responsibilities: "P1", constraints: "P1",
+  timeline: "P2",
+  done: "P3",
+};
+
+const WHEN_MISSING: Record<DimensionId, string> = {
+  deliverables: "Which pages or deliverables do you need?",
+  features: "What should people be able to do on it, beyond reading the content?",
+  content: "Which text, photos and logo files do you already have, and what still needs to be made?",
+  timeline: "What date do you need this live, and is that date fixed?",
+  responsibilities: "Who on your side will supply material, answer questions and approve the work?",
+  constraints: "What budget range should we plan within, and are there tools or platforms we must use?",
+  done: "How will you decide the project is finished, and who signs it off?",
+};
+
+const quoteList = (values: string[]) => {
+  const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
+  return unique.length < 2 ? unique.join("") : `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}`;
+};
+
+/** Builds one focused question per open topic, highest priority first. Fully deterministic. */
+export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): Question[] {
+  const questions: Question[] = [];
+  const ask = (id: string, priority: Priority, text: string) => questions.push({ id, priority, text });
+  const quotes = (list: ReviewItem[]) => quoteList(list.flatMap((i) => (i.sourceQuote ? [i.sourceQuote] : [])));
+  const unclear = items.filter((i) => i.status === "Unclear" && i.sourceQuote);
+  const isVague = (item: ReviewItem, ...categories: VagueCategory[]) =>
+    vagueTerms.some(
+      (t) => categories.includes(t.category) && item.span && item.span[0] < t.end && item.span[1] > t.start,
+    );
+  const vagueWords = (...categories: VagueCategory[]) =>
+    quoteList(
+      vagueTerms
+        .filter((t) => categories.includes(t.category))
+        .filter((t) => unclear.some((i) => !i.exclusionFlag && i.span && i.span[0] < t.end && i.span[1] > t.start))
+        .map((t) => t.term),
+    );
+
+  const excluded = unclear.filter((i) => i.exclusionFlag);
+  if (excluded.length > 0) {
+    ask("exclusions", "P1", `Please confirm whether each of these is in or out of this project: ${quotes(excluded)}.`);
+  }
+
+  const has = (d: DimensionId) => items.some((i) => i.dimension === d && i.status !== "Missing" && !i.exclusionFlag);
+  const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
+  if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
+  else if (deliverables.length > 0 && !deliverables.some((i) => /\bpages?\b/i.test(i.label ?? ""))) {
+    ask("deliverables-pages", "P1", `Which pages should ${quotes(deliverables) || "it"} include?`);
+  }
+
+  const scopeWords = vagueWords("scope");
+  if (scopeWords) ask("scope-vague", "P1", `You described this as ${scopeWords}. What should we leave out to keep it that way?`);
+
+  for (const d of ["features", "content", "responsibilities"] as const) {
+    if (!has(d)) ask(`${d}-missing`, "P1", WHEN_MISSING[d]);
+  }
+
+  const budgetWords = vagueWords("budget");
+  if (budgetWords) ask("budget-vague", "P1", `You asked for ${budgetWords}. What budget range does that mean?`);
+  else if (!has("constraints") || !items.some((i) => i.dimension === "constraints" && i.status === "Confirmed")) {
+    ask("constraints-missing", "P1", WHEN_MISSING.constraints);
+  }
+
+  // Anything the reviewer left Unclear that no other question already covers.
+  for (const item of unclear) {
+    if (item.exclusionFlag || item.dimension === "timeline") continue;
+    if (isVague(item, "style", "scope", "budget", "urgency", "soft-date")) continue;
+    ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. What exactly do you need there?`);
+  }
+
+  const openDates = unclear.filter((i) => i.dimension === "timeline" && !i.exclusionFlag);
+  if (openDates.length > 0) {
+    ask("timeline-unclear", "P2", `You wrote ${quotes(openDates)}. What exact launch date should we plan for, and is it fixed?`);
+  } else if (!has("timeline")) {
+    ask("timeline-missing", "P2", WHEN_MISSING.timeline);
+  }
+
+  const styleWords = vagueWords("style");
+  if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three sites that get this right?`);
+  if (!items.some((i) => i.dimension === "done" && i.status === "Confirmed")) ask("done-missing", "P3", WHEN_MISSING.done);
+
+  return questions.sort((a, b) => a.priority.localeCompare(b.priority));
+}
+
+export type QuestionFormat = "email" | "chat";
+
+export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
+  const usable = questions.filter((q) => q.text.trim());
+  if (usable.length === 0) return "";
+
+  let n = 0;
+  const groups = PRIORITIES.flatMap((priority) => {
+    const own = usable.filter((q) => q.priority === priority);
+    if (own.length === 0) return [];
+    const lines = own.map((q) => `${++n}. ${q.text.trim()}`).join("\n");
+    return [{ priority, lines }];
+  });
+
+  if (format === "chat") {
+    return `Hi! Quick questions before we start:\n\n${groups.map((g) => g.lines).join("\n")}\n\nShort answers are fine. Thanks!`;
+  }
+  return [
+    "Subject: Questions about your project before we start",
+    "Hi,",
+    "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
+    ...groups.map((g) => `${PRIORITY_LABEL[g.priority]}\n${g.lines}`),
+    "Short answers are fine. Once we have these, we will send you a brief to approve.",
+    "Best regards,\n[Your name]",
+  ].join("\n\n");
+}

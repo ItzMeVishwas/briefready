@@ -1,0 +1,117 @@
+"use client";
+
+import { ShieldCheck, ShieldOff, UserRoundX, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import { maskPII, type PiiKind } from "@/lib/pii/masker";
+import { dispatch } from "@/lib/workspace/store";
+
+export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
+  const [name, setName] = useState("");
+  const add = (event: FormEvent) => {
+    event.preventDefault();
+    dispatch({ type: "addName", name });
+    setName("");
+  };
+  const Shield = on ? ShieldCheck : ShieldOff;
+
+  return (
+    <div className="flex items-center gap-1">
+      <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-foreground">
+        <Shield aria-hidden className={on ? "size-4 text-confirmed" : "size-4 text-unclear"} />
+        <span className="whitespace-nowrap">PII Guard: {on ? "ON" : "OFF"}</span>
+        <Switch
+          checked={on}
+          onCheckedChange={(checked) => dispatch({ type: "pii", on: checked })}
+          aria-label="PII Guard"
+        />
+      </label>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" className="h-9 px-2 text-body" disabled={!on}>
+            <UserRoundX aria-hidden />
+            {names.length > 0 ? `Names hidden: ${names.length}` : "Hide names"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" aria-label="Names to hide" className="w-80 max-w-[calc(100vw-2rem)] gap-3 p-4">
+          <p className="leading-relaxed text-body">
+            Emails and phone numbers are hidden automatically. Add client or company names you also want to keep in
+            this browser.
+          </p>
+          <form onSubmit={add} className="flex gap-2">
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-label="Name to hide"
+              placeholder="Asha Rao"
+              className="h-9 flex-1"
+            />
+            <Button type="submit" className="h-9 px-3" disabled={name.trim().length < 2}>
+              Hide name
+            </Button>
+          </form>
+          {names.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Hidden names">
+              {names.map((n) => (
+                <li key={n} className="flex max-w-full items-center rounded-md border border-border bg-card pl-2 text-foreground">
+                  <span className="truncate">{n}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Stop hiding ${n}`}
+                    onClick={() => dispatch({ type: "removeName", name: n })}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+const KIND_LABEL: Record<PiiKind, [string, string]> = {
+  EMAIL: ["email", "emails"],
+  PHONE: ["phone number", "phone numbers"],
+  NAME: ["name", "names"],
+};
+
+/** Says what will be hidden before anything is sent, and shows the exact text that leaves the browser. */
+export function PiiPreview({ text, on, names }: { text: string; on: boolean; names: string[] }) {
+  const { masked, replacements } = maskPII(text, names);
+  if (replacements.length === 0) return null;
+
+  const summary = (Object.keys(KIND_LABEL) as PiiKind[])
+    .flatMap((kind) => {
+      const count = new Set(replacements.filter((r) => r.kind === kind).map((r) => r.token)).size;
+      return count > 0 ? [`${count} ${KIND_LABEL[kind][count === 1 ? 0 : 1]}`] : [];
+    })
+    .join(", ");
+
+  if (!on) {
+    return (
+      <p className="flex items-center gap-1.5 text-unclear">
+        <ShieldOff aria-hidden className="size-4 shrink-0" />
+        PII Guard is off. {summary} will be sent as written.
+      </p>
+    );
+  }
+  return (
+    <Popover>
+      <p className="flex flex-wrap items-center gap-x-1.5 text-confirmed">
+        <ShieldCheck aria-hidden className="size-4 shrink-0" />
+        Hidden before sending: {summary}.
+        <PopoverTrigger className="rounded-sm py-1 text-primary underline underline-offset-4">See what is sent</PopoverTrigger>
+      </p>
+      <PopoverContent align="start" aria-label="Text that will be sent" className="max-h-72 w-96 max-w-[calc(100vw-2rem)] overflow-y-auto p-4">
+        <p className="font-client text-base leading-relaxed break-words whitespace-pre-wrap">{masked}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}

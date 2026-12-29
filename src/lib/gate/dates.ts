@@ -1,0 +1,59 @@
+import type { Span } from "../schema";
+import { sentenceEnd, sentenceStart } from "./sentences";
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
+const MONTH_FIRST = new RegExp(`\\b${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, "i");
+const DAY_FIRST = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}(?![a-z])`, "i");
+const NUMERIC = /\b\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}\b/;
+const WEEKDAY = /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i;
+
+/** A comparable key for the explicit date in a phrase, or null if it has none. */
+export function dateKey(phrase: string): { kind: string; value: string } | null {
+  const monthFirst = phrase.match(MONTH_FIRST);
+  if (monthFirst) return monthDay(monthFirst[1], monthFirst[2]);
+  const dayFirst = phrase.match(DAY_FIRST);
+  if (dayFirst) return monthDay(dayFirst[2], dayFirst[1]);
+  const numeric = phrase.match(NUMERIC);
+  if (numeric) return { kind: "numeric", value: numeric[0].replace(/[/.]/g, "-") };
+  const weekday = phrase.match(WEEKDAY);
+  if (weekday) return { kind: "weekday", value: weekday[1].toLowerCase() };
+  return null;
+}
+
+function monthDay(month: string, day: string) {
+  return { kind: "month-day", value: `${MONTHS.indexOf(month.toLowerCase())}-${Number(day)}` };
+}
+
+const MILESTONE =
+  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|call|event)\b/i;
+
+/** True when the words around a date describe an interim step, not the launch. */
+export function isMilestone(text: string, [start, end]: Span): boolean {
+  const before = text.slice(0, start).split(/[,;.!?\n]|\band\b|\bthen\b/i).pop() ?? "";
+  const after = text.slice(end).split(/[,;.!?\n]|\band\b|\bthen\b/i)[0];
+  return MILESTONE.test(before + text.slice(start, end) + after);
+}
+
+const LAUNCH = /\b(?:launch(?:ed|es|ing)?|live|ready|deadline|finish(?:ed)?|done|complete[d]?|publish(?:ed)?|release[d]?|deliver(?:ed)?|due)\b/i;
+
+/**
+ * Every launch date in the message, if they disagree. Read from the message itself,
+ * because a model may report only one of them. Weekdays are left out: "open Monday to Friday" is not a clash.
+ */
+export function findClashingLaunchDates(text: string): Span[] {
+  const found = [MONTH_FIRST, DAY_FIRST, NUMERIC].flatMap((pattern) =>
+    Array.from(text.matchAll(new RegExp(pattern.source, "gi")), (m) => {
+      const span: Span = [m.index, m.index + m[0].length];
+      return { span, key: dateKey(m[0])! };
+    }),
+  );
+  const launches = found.filter(
+    ({ span }) =>
+      !isMilestone(text, span) && LAUNCH.test(text.slice(sentenceStart(text, span[0]), sentenceEnd(text, span[1]))),
+  );
+  return launches
+    .filter((a) => launches.some((b) => a.key.kind === b.key.kind && a.key.value !== b.key.value))
+    .map(({ span }) => span)
+    .sort((a, b) => a[0] - b[0]);
+}

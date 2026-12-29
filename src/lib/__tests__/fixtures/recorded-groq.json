@@ -1,0 +1,620 @@
+[
+ {
+  "model": "openai/gpt-oss-20b",
+  "sample": "case-1",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "modern website",
+    "status": "Confirmed",
+    "sourceQuote": "modern website"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "quickly",
+    "status": "Confirmed",
+    "sourceQuote": "quickly"
+   },
+   {
+    "dimension": "features",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "done",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "qwen/qwen3.8-27b",
+  "sample": "case-1",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "modern website",
+    "status": "Confirmed",
+    "sourceQuote": "modern website"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "quickly",
+    "status": "Unclear",
+    "sourceQuote": "quickly"
+   },
+   {
+    "dimension": "features",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "done",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "sample": "case-1",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "modern website",
+    "status": "Confirmed",
+    "sourceQuote": "website"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "quickly",
+    "status": "Unclear",
+    "sourceQuote": "quickly"
+   },
+   {
+    "dimension": "features",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "done",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-20b",
+  "sample": "case-2",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "landing page",
+    "status": "Confirmed",
+    "sourceQuote": "simple landing page"
+   },
+   {
+    "dimension": "features",
+    "claim": "booking form",
+    "status": "Confirmed",
+    "sourceQuote": "booking form"
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "timeline",
+    "claim": "next week launch",
+    "status": "Confirmed",
+    "sourceQuote": "next week"
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": "mobile-friendly",
+    "status": "Confirmed",
+    "sourceQuote": "mobile-friendly"
+   },
+   {
+    "dimension": "done",
+    "claim": "clean look",
+    "status": "Confirmed",
+    "sourceQuote": "clean"
+   }
+  ]
+ },
+ {
+  "model": "qwen/qwen3.8-27b",
+  "sample": "case-2",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "Landing page",
+    "status": "Confirmed",
+    "sourceQuote": "landing page"
+   },
+   {
+    "dimension": "features",
+    "claim": "Booking form",
+    "status": "Confirmed",
+    "sourceQuote": "booking form"
+   },
+   {
+    "dimension": "done",
+    "claim": "Clean look",
+    "status": "Unclear",
+    "sourceQuote": "clean"
+   },
+   {
+    "dimension": "constraints",
+    "claim": "Mobile-friendly",
+    "status": "Confirmed",
+    "sourceQuote": "mobile-friendly"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "ASAP",
+    "status": "Unclear",
+    "sourceQuote": "ASAP"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "Launch next week",
+    "status": "Unclear",
+    "sourceQuote": "next week"
+   },
+   {
+    "dimension": "content",
+    "claim": "Content",
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": "Responsibilities",
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "sample": "case-2",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "landing page",
+    "status": "Confirmed",
+    "sourceQuote": "landing page"
+   },
+   {
+    "dimension": "features",
+    "claim": "booking form",
+    "status": "Confirmed",
+    "sourceQuote": "booking form"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "launch next week",
+    "status": "Confirmed",
+    "sourceQuote": "next week"
+   },
+   {
+    "dimension": "done",
+    "claim": "clean look",
+    "status": "Confirmed",
+    "sourceQuote": "clean"
+   },
+   {
+    "dimension": "done",
+    "claim": "mobile-friendly design",
+    "status": "Confirmed",
+    "sourceQuote": "mobile-friendly"
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "qwen/qwen3.8-27b",
+  "sample": "case-3",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "coaching institute site",
+    "status": "Confirmed",
+    "sourceQuote": "coaching institute site"
+   },
+   {
+    "dimension": "deliverables",
+    "claim": "course pages",
+    "status": "Confirmed",
+    "sourceQuote": "course pages"
+   },
+   {
+    "dimension": "content",
+    "claim": "student testimonials",
+    "status": "Confirmed",
+    "sourceQuote": "student testimonials"
+   },
+   {
+    "dimension": "features",
+    "claim": "WhatsApp inquiry button",
+    "status": "Confirmed",
+    "sourceQuote": "WhatsApp inquiry button"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "admissions deadline",
+    "status": "Confirmed",
+    "sourceQuote": "before admissions open"
+   },
+   {
+    "dimension": "done",
+    "claim": "fresh UI",
+    "status": "Unclear",
+    "sourceQuote": "fresh"
+   },
+   {
+    "dimension": "done",
+    "claim": "user-friendly UI",
+    "status": "Unclear",
+    "sourceQuote": "user-friendly"
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-20b",
+  "sample": "case-3",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "course pages",
+    "status": "Confirmed",
+    "sourceQuote": "course pages"
+   },
+   {
+    "dimension": "features",
+    "claim": "WhatsApp inquiry button",
+    "status": "Confirmed",
+    "sourceQuote": "WhatsApp inquiry button"
+   },
+   {
+    "dimension": "content",
+    "claim": "student testimonials",
+    "status": "Confirmed",
+    "sourceQuote": "student testimonials"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "admissions open",
+    "status": "Unclear",
+    "sourceQuote": "before admissions open"
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "done",
+    "claim": "UI fresh and user-friendly",
+    "status": "Confirmed",
+    "sourceQuote": "Keep the UI fresh and user-friendly"
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "sample": "case-3",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "coaching institute site revamp",
+    "status": "Confirmed",
+    "sourceQuote": "revamp our coaching institute site"
+   },
+   {
+    "dimension": "deliverables",
+    "claim": "course pages",
+    "status": "Confirmed",
+    "sourceQuote": "course pages"
+   },
+   {
+    "dimension": "content",
+    "claim": "student testimonials",
+    "status": "Confirmed",
+    "sourceQuote": "student testimonials"
+   },
+   {
+    "dimension": "features",
+    "claim": "WhatsApp inquiry button",
+    "status": "Confirmed",
+    "sourceQuote": "WhatsApp inquiry button"
+   },
+   {
+    "dimension": "timeline",
+    "claim": "before admissions open",
+    "status": "Unclear",
+    "sourceQuote": "before admissions open"
+   },
+   {
+    "dimension": "done",
+    "claim": "fresh and user-friendly UI",
+    "status": "Confirmed",
+    "sourceQuote": "fresh and user-friendly"
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-20b",
+  "sample": "case-4",
+  "items": [
+   {
+    "dimension": "deliverables",
+    "claim": "booking form",
+    "status": "Confirmed",
+    "sourceQuote": "booking form"
+   },
+   {
+    "dimension": "features",
+    "claim": "booking form",
+    "status": "Confirmed",
+    "sourceQuote": "booking form"
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "timeline",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "constraints",
+    "claim": "no blog or newsletter",
+    "status": "Confirmed",
+    "sourceQuote": "Don't include a blog or newsletter"
+   },
+   {
+    "dimension": "done",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "sample": "case-4",
+  "items": [
+   {
+    "dimension": "features",
+    "claim": "booking form",
+    "status": "Confirmed",
+    "sourceQuote": "booking form"
+   },
+   {
+    "dimension": "constraints",
+    "claim": "exclude blog",
+    "status": "Confirmed",
+    "sourceQuote": "blog"
+   },
+   {
+    "dimension": "constraints",
+    "claim": "exclude newsletter",
+    "status": "Confirmed",
+    "sourceQuote": "newsletter"
+   },
+   {
+    "dimension": "deliverables",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "content",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "timeline",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "responsibilities",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   },
+   {
+    "dimension": "done",
+    "claim": null,
+    "status": "Missing",
+    "sourceQuote": null
+   }
+  ]
+ },
+ {
+  "model": "qwen/qwen3.8-27b",
+  "sample": "case-4",
+  "items": [
+   {
+    "claim": "salon booking form",
+    "dimension": "deliverables",
+    "sourceQuote": "booking form",
+    "status": "Confirmed"
+   },
+   {
+    "claim": "no blog",
+    "dimension": "features",
+    "sourceQuote": "Don't include a blog",
+    "status": "Unclear"
+   },
+   {
+    "claim": "no newsletter",
+    "dimension": "features",
+    "sourceQuote": "newsletter",
+    "status": "Unclear"
+   },
+   {
+    "claim": null,
+    "dimension": "content",
+    "sourceQuote": null,
+    "status": "Missing"
+   },
+   {
+    "claim": null,
+    "dimension": "timeline",
+    "sourceQuote": null,
+    "status": "Missing"
+   },
+   {
+    "claim": null,
+    "dimension": "responsibilities",
+    "sourceQuote": null,
+    "status": "Missing"
+   },
+   {
+    "claim": null,
+    "dimension": "constraints",
+    "sourceQuote": null,
+    "status": "Missing"
+   },
+   {
+    "claim": null,
+    "dimension": "done",
+    "sourceQuote": null,
+    "status": "Missing"
+   }
+  ]
+ }
+]

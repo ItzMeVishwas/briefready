@@ -1,0 +1,148 @@
+import type { Proposal, ReviewItem, Span, VagueTerm } from "../schema";
+import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
+import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
+import { findInstructionSpans } from "./injection";
+import { createNegationGuard } from "./negation";
+import { normalizeText } from "./normalize";
+
+const WORD = /[\p{Script=Latin}\p{N}]/u;
+const FILLER = new Set(
+  "a an and any are as at be but by can do for from had has have hey hi i if in is it its just let me my need of on or our please so some that the their them there they this to us want was we will with would you your".split(" "),
+);
+
+const overlaps = ([s, e]: Span, [from, to]: Span) => s < to && e > from;
+
+/** Every whole-word occurrence of `quote` in `text`, as offsets into the original string. */
+export function findQuoteSpans(text: string, quote: string): Span[] {
+  const source = normalizeText(text);
+  const needle = normalizeText(quote).norm.trim();
+  if (!hasSubstance(needle)) return [];
+
+  const spans: Span[] = [];
+  for (let at = source.norm.indexOf(needle); at !== -1; at = source.norm.indexOf(needle, at + 1)) {
+    const last = at + needle.length - 1;
+    const cutsWordBefore = WORD.test(needle[0]) && WORD.test(source.norm[at - 1] ?? "");
+    const cutsWordAfter = WORD.test(needle[needle.length - 1]) && WORD.test(source.norm[last + 1] ?? "");
+    if (!cutsWordBefore && !cutsWordAfter) spans.push([source.starts[at], source.ends[last]]);
+  }
+  return spans;
+}
+
+/** "a" or "with the" appear in any message, so they cannot be evidence for anything. */
+function hasSubstance(needle: string): boolean {
+  return needle.split(/[^\p{L}\p{M}\p{N}]+/u).some((w) => w && !FILLER.has(w) && (w.length > 1 || /\p{N}/u.test(w)));
+}
+
+/** Display label: the quote itself, tidied. The model's own wording is never used. */
+export function labelFromQuote(quote: string): string {
+  const tidy = quote.replace(/\s+/g, " ").replace(/^[\s,;:.\-]+|[\s,;:.]+$/g, "");
+  return tidy.charAt(0).toUpperCase() + tidy.slice(1);
+}
+
+export interface GateResult {
+  items: ReviewItem[];
+  verifiedQuotes: number;
+  blockedClaims: number;
+  negatedClaims: number;
+}
+
+/**
+ * The quote-span gate. Turns untrusted proposals into review items.
+ * A proposal can only ever be lowered here, never raised.
+ */
+export function verifyProposals(
+  text: string,
+  proposals: Proposal[],
+  vagueTerms: VagueTerm[] = scanAmbiguity(text),
+): GateResult {
+  const guard = createNegationGuard(text);
+  const instructions = findInstructionSpans(text);
+
+  const items = proposals.map((proposal, i): ReviewItem => {
+    const base = { id: `${proposal.dimension}-${i + 1}`, dimension: proposal.dimension };
+    const claim = proposal.claim?.trim() || proposal.sourceQuote?.trim() || null;
+    if (proposal.status === "Missing" || !claim) return missing(base, null, null);
+
+    // Rule A: the quote must exist, word for word.
+    const matches = proposal.sourceQuote ? findQuoteSpans(text, proposal.sourceQuote) : [];
+    if (matches.length === 0) return missing(base, claim, "Blocked: these words are not in the message.");
+
+    const usable = matches.filter((m) => !instructions.some((range) => overlaps(m, range)));
+    if (usable.length === 0) {
+      return missing(base, claim, "Blocked: this text is an instruction to the AI, not a project detail.");
+    }
+
+    const negated = usable.find((m) => guard.isNegated(m));
+    const span = negated ?? usable[0];
+    const sourceQuote = text.slice(span[0], span[1]);
+    const verified = { ...base, label: labelFromQuote(sourceQuote), sourceQuote, span, blockedClaim: null };
+
+    // Rule B: negated text is never Confirmed.
+    if (negated) {
+      return {
+        ...verified,
+        status: "Unclear",
+        exclusionFlag: true,
+        reason: "Sits next to wording like \u201cdon\u2019t\u201d or \u201cno\u201d. Check whether it is in or out.",
+      };
+    }
+    // Rule C: vague wording caps the item.
+    const vague = vagueTerms.find((t) => overlaps(span, [t.start, t.end]));
+    if (vague) {
+      // "next week" out of "next week if possible" would hide the vague half, so show the whole phrase.
+      const whole = span[0] >= vague.start && span[1] <= vague.end;
+      return {
+        ...verified,
+        ...(whole && { span: [vague.start, vague.end] as Span, sourceQuote: vague.term, label: labelFromQuote(vague.term) }),
+        status: "Unclear",
+        exclusionFlag: false,
+        reason: whole ? vagueCause(vague) : `\u201c${vague.term}\u201d: ${vagueCause(vague)}`,
+      };
+    }
+    return {
+      ...verified,
+      status: proposal.status,
+      exclusionFlag: false,
+      reason: proposal.status === "Unclear" ? "Mentioned, but not specific enough to build from." : null,
+    };
+  });
+
+  return summarize(capConflictingDates(text, items));
+}
+
+function missing(
+  base: Pick<ReviewItem, "id" | "dimension">,
+  blockedClaim: string | null,
+  reason: string | null,
+): ReviewItem {
+  return { ...base, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, blockedClaim, reason };
+}
+
+export const DATE_CLASH = "The message gives more than one date.";
+
+/** Two different launch dates cannot both be right, so neither stays Confirmed. */
+function capConflictingDates(text: string, items: ReviewItem[]): ReviewItem[] {
+  const dated = items.flatMap((item) => {
+    if (item.dimension !== "timeline" || item.status !== "Confirmed" || !item.span) return [];
+    const key = dateKey(item.sourceQuote ?? "");
+    return key && !isMilestone(text, item.span) ? [{ id: item.id, ...key }] : [];
+  });
+  const conflicting = new Set(
+    dated.filter((a) => dated.some((b) => a.kind === b.kind && a.value !== b.value)).map((d) => d.id),
+  );
+  const clashes = findClashingLaunchDates(text);
+  return items.map((item) =>
+    conflicting.has(item.id) || (item.status === "Confirmed" && clashes.some((c) => item.span && overlaps(item.span, c)))
+      ? { ...item, status: "Unclear", reason: DATE_CLASH }
+      : item,
+  );
+}
+
+export function summarize(items: ReviewItem[]): GateResult {
+  return {
+    items,
+    verifiedQuotes: items.filter((i) => i.span).length,
+    blockedClaims: items.filter((i) => i.blockedClaim).length,
+    negatedClaims: items.filter((i) => i.exclusionFlag).length,
+  };
+}

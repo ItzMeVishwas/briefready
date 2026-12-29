@@ -1,0 +1,41 @@
+import { CircleCheck, CircleDashed, CircleHelp, UserPen, type LucideIcon } from "lucide-react";
+import { TO_BE_CONFIRMED } from "@/lib/dimensions";
+import type { Status } from "@/lib/schema";
+import { cn } from "@/lib/utils";
+
+const STYLES: Record<Status, { icon: LucideIcon; className: string }> = {
+  Confirmed: { icon: CircleCheck, className: "border-confirmed-border bg-confirmed-surface text-confirmed" },
+  Unclear: { icon: CircleHelp, className: "border-unclear-border bg-unclear-surface text-unclear" },
+  Missing: { icon: CircleDashed, className: "border-missing-border bg-missing-surface text-missing" },
+};
+
+export const badgeClass =
+  "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
+
+export const statusClass = (status: Status) => STYLES[status].className;
+
+export function StatusIcon({ status, className }: { status: Status; className?: string }) {
+  const Icon = STYLES[status].icon;
+  return <Icon aria-hidden className={cn("size-3.5 shrink-0", className)} />;
+}
+
+/** Icon, word and colour together, so status never depends on colour alone. */
+export function StatusBadge({ status, label = status }: { status: Status; label?: string }) {
+  return (
+    <span role="img" aria-label={`Status: ${label}`} className={cn(badgeClass, statusClass(status))}>
+      <StatusIcon status={status} />
+      {label}
+    </span>
+  );
+}
+
+export const ToBeConfirmedBadge = () => <StatusBadge status="Missing" label={TO_BE_CONFIRMED} />;
+
+export function AddedByYou() {
+  return (
+    <span className={cn(badgeClass, "border-border bg-recessed text-primary")}>
+      <UserPen aria-hidden className="size-3.5" />
+      Added by you
+    </span>
+  );
+}

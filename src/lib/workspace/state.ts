@@ -1,0 +1,257 @@
+import { z } from "zod";
+import { briefText, checklistItems, itemText, type BriefDocument } from "../composer/brief";
+import { composeQuestions, PRIORITIES, type Priority, type QuestionFormat } from "../composer/questions";
+import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
+import { reviewResponseSchema, STATUSES, type ReviewItem, type ReviewResponse, type Status } from "../schema";
+
+/**
+ * The review itself is never changed. User decisions are stored beside it and
+ * combined on read, so every edit can be traced and undone.
+ */
+const stateSchema = z.object({
+  draft: z.string(),
+  piiOn: z.boolean(),
+  names: z.array(z.string()),
+  format: z.enum(["email", "chat"]),
+  reviewed: z.object({ text: z.string(), response: reviewResponseSchema }).nullable(),
+  overrides: z.record(
+    z.string(),
+    z.object({ status: z.enum(STATUSES), label: z.string().optional(), excluded: z.boolean().optional() }),
+  ),
+  briefEdits: z.partialRecord(z.enum(DIMENSION_IDS), z.string()),
+  checklist: z.object({
+    edits: z.record(z.string(), z.string()),
+    done: z.array(z.string()),
+    removed: z.array(z.string()),
+    added: z.array(z.object({ id: z.string(), text: z.string() })),
+  }),
+  questions: z.object({
+    edits: z.record(z.string(), z.object({ priority: z.enum(PRIORITIES), text: z.string() })),
+    removed: z.array(z.string()),
+    added: z.array(z.object({ id: z.string(), priority: z.enum(PRIORITIES), text: z.string() })),
+  }),
+  nextId: z.number(),
+});
+export type WorkspaceState = z.infer<typeof stateSchema>;
+
+const NO_EDITS = {
+  overrides: {},
+  briefEdits: {},
+  checklist: { edits: {}, done: [], removed: [], added: [] },
+  questions: { edits: {}, removed: [], added: [] },
+  nextId: 1,
+} satisfies Partial<WorkspaceState>;
+
+export const initialState: WorkspaceState = {
+  draft: "", piiOn: true, names: [], format: "email", reviewed: null, ...NO_EDITS,
+};
+
+export type Action =
+  | { type: "draft"; text: string }
+  | { type: "pii"; on: boolean }
+  | { type: "addName"; name: string }
+  | { type: "removeName"; name: string }
+  | { type: "format"; format: QuestionFormat }
+  | { type: "reviewed"; text: string; response: ReviewResponse }
+  | { type: "override"; id: string; status: Status; label?: string; excluded?: boolean }
+  | { type: "undoOverride"; id: string }
+  | { type: "editBrief"; id: DimensionId; text: string }
+  | { type: "toggleCheck"; id: string }
+  | { type: "editCheck"; id: string; text: string }
+  | { type: "removeCheck"; id: string }
+  | { type: "addCheck"; text: string }
+  | { type: "editQuestion"; id: string; text: string }
+  | { type: "removeQuestion"; id: string }
+  | { type: "addQuestion"; priority: Priority; text: string }
+  | { type: "clear" };
+
+const omit = <T>(record: Record<string, T>, key: string) =>
+  Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
+
+export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
+  const { checklist, questions } = state;
+  switch (action.type) {
+    case "draft":
+      return { ...state, draft: action.text };
+    case "pii":
+      return { ...state, piiOn: action.on };
+    case "addName": {
+      const name = action.name.trim();
+      const known = state.names.some((n) => n.toLowerCase() === name.toLowerCase());
+      return name.length < 2 || known ? state : { ...state, names: [...state.names, name] };
+    }
+    case "removeName":
+      return { ...state, names: state.names.filter((n) => n !== action.name) };
+    case "format":
+      return { ...state, format: action.format };
+    case "reviewed":
+      return { ...state, ...NO_EDITS, reviewed: { text: action.text, response: action.response } };
+    case "override": {
+      const item = state.reviewed?.response.items.find((i) => i.id === action.id);
+      if (!item) return state;
+      const label = action.label?.trim();
+      if (action.status !== "Missing" && !item.label && !label) return state;
+      const unchanged = action.status === item.status && !label && action.excluded === undefined;
+      if (unchanged) return { ...state, overrides: omit(state.overrides, action.id) };
+      const override = {
+        status: action.status,
+        ...(label && { label }),
+        ...(action.excluded !== undefined && { excluded: action.excluded }),
+      };
+      return { ...state, overrides: { ...state.overrides, [action.id]: override } };
+    }
+    case "undoOverride":
+      return { ...state, overrides: omit(state.overrides, action.id) };
+    case "editBrief": {
+      const text = action.text.trim();
+      const same = !text || text === briefText(effectiveItems(state), action.id);
+      return {
+        ...state,
+        briefEdits: same ? omit(state.briefEdits as Record<string, string>, action.id) : { ...state.briefEdits, [action.id]: text },
+      };
+    }
+    case "toggleCheck": {
+      const done = checklist.done.includes(action.id)
+        ? checklist.done.filter((id) => id !== action.id)
+        : [...checklist.done, action.id];
+      return { ...state, checklist: { ...checklist, done } };
+    }
+    case "editCheck": {
+      const text = action.text.trim();
+      const current = checklistRows(state).find((r) => r.id === action.id);
+      if (!text || !current || current.text === text) return state;
+      return { ...state, checklist: { ...checklist, edits: { ...checklist.edits, [action.id]: text } } };
+    }
+    case "removeCheck":
+      return { ...state, checklist: { ...checklist, removed: [...checklist.removed, action.id] } };
+    case "addCheck": {
+      const text = action.text.trim();
+      if (!text) return state;
+      const added = [...checklist.added, { id: `user-${state.nextId}`, text }];
+      return { ...state, nextId: state.nextId + 1, checklist: { ...checklist, added } };
+    }
+    case "editQuestion": {
+      const text = action.text.trim();
+      const current = questionRows(state).find((q) => q.id === action.id);
+      if (!text || !current || current.text === text) return state;
+      const edits = { ...questions.edits, [action.id]: { priority: current.priority, text } };
+      return { ...state, questions: { ...questions, edits } };
+    }
+    case "removeQuestion":
+      return { ...state, questions: { ...questions, removed: [...questions.removed, action.id] } };
+    case "addQuestion": {
+      const text = action.text.trim();
+      if (!text) return state;
+      const added = [...questions.added, { id: `user-${state.nextId}`, priority: action.priority, text }];
+      return { ...state, nextId: state.nextId + 1, questions: { ...questions, added } };
+    }
+    case "clear":
+      return initialState;
+  }
+}
+
+export type EffectiveItem = ReviewItem & { byUser: boolean };
+
+/** Review items with the user's status decisions applied. */
+export function effectiveItems(state: WorkspaceState): EffectiveItem[] {
+  return (state.reviewed?.response.items ?? []).map((item) => {
+    const override = state.overrides[item.id];
+    if (!override) return { ...item, byUser: false };
+    if (override.status === "Missing") {
+      return { ...item, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, reason: null, byUser: true };
+    }
+    return {
+      ...item,
+      status: override.status,
+      label: override.label ?? item.label,
+      exclusionFlag: override.excluded ?? item.exclusionFlag,
+      blockedClaim: null,
+      reason: null,
+      byUser: true,
+    };
+  });
+}
+
+export interface BriefRow {
+  id: DimensionId;
+  label: string;
+  text: string;
+  unresolved: boolean;
+  byUser: boolean;
+}
+
+export function briefRows(state: WorkspaceState): BriefRow[] {
+  const items = effectiveItems(state);
+  return DIMENSIONS.map(({ id, label }) => {
+    const edit = state.briefEdits[id];
+    const text = edit ?? briefText(items, id);
+    const fromUser = items.some((i) => i.dimension === id && i.status === "Confirmed" && i.byUser);
+    return { id, label, text, unresolved: text === TO_BE_CONFIRMED, byUser: edit !== undefined || fromUser };
+  });
+}
+
+export interface ChecklistRow {
+  id: string;
+  text: string;
+  done: boolean;
+  byUser: boolean;
+}
+
+export function checklistRows(state: WorkspaceState): ChecklistRow[] {
+  const { edits, done, removed, added } = state.checklist;
+  const derived = checklistItems(effectiveItems(state)) as EffectiveItem[];
+  return [
+    ...derived.map((i) => ({ id: i.id, text: edits[i.id] ?? itemText(i), byUser: i.byUser || i.id in edits })),
+    ...added.map((a) => ({ id: a.id, text: edits[a.id] ?? a.text, byUser: true })),
+  ]
+    .filter((r) => !removed.includes(r.id))
+    .map((r) => ({ id: r.id, text: r.text, done: done.includes(r.id), byUser: r.byUser }));
+}
+
+export interface QuestionRow {
+  id: string;
+  priority: Priority;
+  text: string;
+  byUser: boolean;
+}
+
+export function questionRows(state: WorkspaceState): QuestionRow[] {
+  if (!state.reviewed) return [];
+  const { edits, removed, added } = state.questions;
+  const derived = composeQuestions(effectiveItems(state), state.reviewed.response.vagueTerms);
+  const known = new Set([...derived, ...added].map((q) => q.id));
+  const rewritten = Object.entries(edits)
+    .filter(([id]) => !known.has(id))
+    .map(([id, q]) => ({ id, ...q }));
+  return [
+    ...derived.map((q) => ({ ...q, byUser: false })),
+    ...[...rewritten, ...added].map((q) => ({ ...q, byUser: true })),
+  ]
+    .map((q) => (edits[q.id] ? { ...q, text: edits[q.id].text, byUser: true } : q))
+    .filter((q) => !removed.includes(q.id))
+    .sort((a, b) => a.priority.localeCompare(b.priority));
+}
+
+export function briefDocument(state: WorkspaceState): BriefDocument {
+  return {
+    fields: briefRows(state).map(({ label, text }) => ({ label, text })),
+    checklist: checklistRows(state).map(({ text, done }) => ({ text, done })),
+    openPoints: effectiveItems(state)
+      .filter((i) => i.status === "Unclear")
+      .map((i) => {
+        const where = DIMENSIONS.find((d) => d.id === i.dimension)!.label;
+        const what = i.sourceQuote ? `"${i.sourceQuote.replace(/\s+/g, " ")}"` : i.label;
+        return `${what} (${where})${i.exclusionFlag ? ": may be something to leave out" : ""}`;
+      }),
+  };
+}
+
+/** Reads a saved session. Anything unreadable or out of date is ignored. */
+export function parseSaved(json: string | null): WorkspaceState | null {
+  if (!json) return null;
+  try {
+    return stateSchema.parse(JSON.parse(json));
+  } catch {
+    return null;
+  }
+}

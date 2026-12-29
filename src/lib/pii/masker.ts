@@ -1,0 +1,122 @@
+import type { ReviewResponse, Span } from "../schema";
+import { labelFromQuote } from "../gate/verifier";
+
+export type PiiKind = "EMAIL" | "PHONE" | "NAME";
+
+/** One masked value: where it sat in the original, and where its token sits in the masked text. */
+export interface Replacement {
+  kind: PiiKind;
+  token: string;
+  value: string;
+  start: number;
+  end: number;
+  maskedStart: number;
+  maskedEnd: number;
+}
+
+export interface MaskResult {
+  masked: string;
+  replacements: Replacement[];
+}
+
+const EMAIL = /[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+
+const SEP = "[ .\\-\\u00a0]?";
+const PHONE = new RegExp(
+  "(?<![\\p{L}\\p{N}])(?:" +
+    [
+      `(?:\\+|00)\\d{1,3}${SEP}(?:\\(?\\d{1,5}\\)?${SEP}){1,4}\\d{2,5}`, // international
+      `(?:0|91${SEP})?[6-9]\\d{4}${SEP}\\d{5}`, // Indian mobile, 5+5
+      `(?:1${SEP})?\\(?\\d{3}\\)?${SEP}\\d{3}${SEP}\\d{4}`, // US, and 3+3+4 grouping
+      `0\\d{2,4}${SEP}\\d{3,4}${SEP}\\d{3,4}`, // local numbers with a trunk 0
+    ].join("|") +
+    ")(?![\\p{L}\\p{N}])",
+  "gu",
+);
+
+export function maskPII(text: string, names: string[]): MaskResult {
+  const found: Array<Pick<Replacement, "kind" | "value" | "start" | "end">> = [];
+  const collect = (kind: PiiKind, regex: RegExp) => {
+    for (const m of text.matchAll(regex)) {
+      const start = m.index;
+      const end = start + m[0].length;
+      const digits = m[0].replace(/\D/g, "").length;
+      if (kind === "PHONE" && (digits < 8 || digits > 15)) continue;
+      if (!found.some((f) => start < f.end && end > f.start)) found.push({ kind, value: m[0], start, end });
+    }
+  };
+
+  collect("EMAIL", EMAIL);
+  collect("PHONE", PHONE);
+  const usable = names.map((n) => n.trim()).filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  for (const name of usable) {
+    const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    collect("NAME", new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, "giu"));
+  }
+  found.sort((a, b) => a.start - b.start);
+
+  const tokens = new Map<string, string>();
+  const counters: Record<PiiKind, number> = { EMAIL: 0, PHONE: 0, NAME: 0 };
+  const tokenFor = (kind: PiiKind, value: string) => {
+    const key = `${kind}:${value.toLowerCase().replace(/\s+/g, " ")}`;
+    let token = tokens.get(key);
+    while (!token) {
+      const next = `[${kind}_${++counters[kind]}]`;
+      if (!text.includes(next)) token = next; // skip tokens the client typed literally
+    }
+    tokens.set(key, token);
+    return token;
+  };
+
+  let masked = "";
+  let cursor = 0;
+  const replacements = found.map((f): Replacement => {
+    const token = tokenFor(f.kind, f.value);
+    masked += text.slice(cursor, f.start);
+    const maskedStart = masked.length;
+    masked += token;
+    cursor = f.end;
+    return { ...f, token, maskedStart, maskedEnd: masked.length };
+  });
+  return { masked: masked + text.slice(cursor), replacements };
+}
+
+/** Maps a span in the masked text to the original. A span touching a token covers its whole value. */
+export function unmaskSpan([start, end]: Span, replacements: Replacement[]): Span {
+  const shift = (pos: number) => {
+    const before = replacements.findLast((r) => r.maskedEnd <= pos);
+    return before ? pos - before.maskedEnd + before.end : pos;
+  };
+  const startsIn = replacements.find((r) => start >= r.maskedStart && start < r.maskedEnd);
+  const endsIn = replacements.find((r) => end > r.maskedStart && end <= r.maskedEnd);
+  return [startsIn ? startsIn.start : shift(start), endsIn ? endsIn.end : shift(end)];
+}
+
+export function unmaskText(value: string, replacements: Replacement[]): string {
+  return value.replace(/\[(?:EMAIL|PHONE|NAME)_\d+\]/g, (token) =>
+    replacements.find((r) => r.token === token)?.value ?? token,
+  );
+}
+
+/** Rewrites a server review of the masked text so every offset and quote refers to the original. */
+export function restoreReview(review: ReviewResponse, original: string, replacements: Replacement[]): ReviewResponse {
+  if (replacements.length === 0) return review;
+  return {
+    ...review,
+    items: review.items.map((item) => {
+      const span = item.span && unmaskSpan(item.span, replacements);
+      const sourceQuote = span && original.slice(span[0], span[1]);
+      return {
+        ...item,
+        span,
+        sourceQuote,
+        label: sourceQuote && labelFromQuote(sourceQuote),
+        blockedClaim: item.blockedClaim && unmaskText(item.blockedClaim, replacements),
+      };
+    }),
+    vagueTerms: review.vagueTerms.map((t) => {
+      const [start, end] = unmaskSpan([t.start, t.end], replacements);
+      return { ...t, start, end, term: original.slice(start, end) };
+    }),
+  };
+}
