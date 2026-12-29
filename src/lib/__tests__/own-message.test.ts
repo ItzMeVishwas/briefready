@@ -57,3 +57,32 @@ describe("built-in rules on an everyday message", () => {
     expect(found).toContainEqual(["features", "Confirmed", "online ordering"]);
   });
 });
+
+describe("more everyday messages", () => {
+  it.each(["We run a small bakery", "I own a small family business", "We are a small team"])("does not read %s as a vague size for the work", (text) => {
+    expect(scanAmbiguity(text)).toEqual([]);
+  });
+  it.each(["Need a small website", "Just a small landing page", "Something small to start", "Keep it small"])("still questions the size in %s", (text) => {
+    expect(scanAmbiguity(text).map((t) => t.term)).toContain("small");
+  });
+  it("does not ask which pages a logo has, or what people do on a brochure", () => {
+    const asked = says("Please make a logo and a brochure for our clinic.");
+    expect(asked).not.toMatch(/Which pages should|be able to do on it/);
+  });
+  it("still asks both about a site ordered with a logo, naming only the site", () => {
+    const asked = says("Need a logo and a website.");
+    expect(asked).toContain('Which pages should "website" include?');
+    expect(asked).toContain("be able to do on it");
+  });
+  it("keeps the words that make an amount a ceiling", () => {
+    expect(find("We can't spend more than $800.")).toContainEqual(["constraints", "Confirmed", "can't spend more than $800"]);
+    expect(find("No more than $800 please.")).toContainEqual(["constraints", "Confirmed", "No more than $800"]);
+  });
+  it.each(["We'll supply the photos", "We’ll supply the photos"])("hears a promise in %s", (text) => {
+    expect(find(text).filter(([d]) => d === "responsibilities")).toEqual([["responsibilities", "Confirmed", text]]);
+  });
+  it("finds a log in written as two words, and photos without the verb before them", () => {
+    expect(find("Members should log in")).toContainEqual(["features", "Confirmed", "log in"]);
+    expect(find("I want to upload photos")).toContainEqual(["content", "Confirmed", "photos"]);
+  });
+});

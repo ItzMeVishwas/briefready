@@ -10,6 +10,9 @@ interface Entry {
 const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
 const PERIOD = "(?:week|month|quarter|year)";
 
+/** "We run a small bakery" describes the client, not the size of the work. */
+const ORGANISATION = "(?:business|company|team|firm|studio|agency|startup|start-up|bakery|cafe|café|restaurant|salon|clinic|gym|hotel|school|shop|store|boutique|charity|ngo|family|town|village)(?! (?:site|website|page|app|portal))";
+
 const LEXICON: Entry[] = [
   {
     category: "style",
@@ -29,7 +32,7 @@ const LEXICON: Entry[] = [
     category: "scope",
     risk: "Size is undefined. Risk: features get added later because \u201csimple\u201d never said what is left out.",
     patterns: [
-      "simple", "basic", "standard", "flexible", "small", "a few", "a couple of", "some kind of",
+      "simple", "basic", "standard", "flexible", `small(?! (?:[\\p{L}-]+ )?${ORGANISATION})`, "a few", "a couple of", "some kind of",
       "etc", "and so on", "and more", "something like",
     ],
   },

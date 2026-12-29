@@ -46,6 +46,9 @@ const AMOUNT = new RegExp(
 const FINISH_LINE =
   /\b(?:(?:done|finished|completed?|successful|success is|happy|accepted) (?:when|once|if|after)|(?:approved|accepted) by|approval (?:by|from)|sign(?:s|ed)?\b.{0,8}\boff|(?:when|once|after|until) .{1,60}\b(?:approve|accept)s?)\b/i;
 
+/** Things with no pages and nothing to click. */
+const PRINTED = /^(?:the |an? )?(?:[\w-]+ )?(?:logo|brochure|flyer|poster|banner|business cards?|menu card)s?$/i;
+
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
   return unique.length < 2 ? unique.join("") : `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}`;
@@ -84,15 +87,18 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const has = (d: DimensionId) => items.some((i) => i.dimension === d && i.status !== "Missing" && !i.exclusionFlag);
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
-  else if (deliverables.length > 0 && !deliverables.some((i) => /\bpages?\b/i.test(i.label ?? ""))) {
-    ask("deliverables-pages", "P1", `Which pages should ${quotes(deliverables) || "it"} include?`);
+  // A logo has no pages, and nobody clicks on a brochure.
+  const usable = deliverables.filter((i) => !PRINTED.test((i.label ?? i.sourceQuote ?? "").trim()));
+  const onlyPrinted = deliverables.length > 0 && usable.length === 0;
+  if (usable.length > 0 && !deliverables.some((i) => /\bpages?\b/i.test(i.label ?? ""))) {
+    ask("deliverables-pages", "P1", `Which pages should ${quotes(usable) || "it"} include?`);
   }
 
   const scopeWords = vagueWords("scope");
   if (scopeWords) ask("scope-vague", "P1", `You described this as ${scopeWords}. What should we leave out to keep it that way?`);
 
   for (const d of ["features", "content", "responsibilities"] as const) {
-    if (!has(d)) ask(`${d}-missing`, "P1", WHEN_MISSING[d]);
+    if (!has(d) && !(d === "features" && onlyPrinted)) ask(`${d}-missing`, "P1", WHEN_MISSING[d]);
   }
 
   const budgetWords = vagueWords("budget");
