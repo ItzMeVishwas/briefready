@@ -13,15 +13,25 @@ export interface StageScene {
   scene: Scene;
   camera: Camera;
   resize: (width: number, height: number) => void;
-  /** Moves the scene to a time in seconds. `scroll` is how far the stage has left the top, 0 to 1. */
-  update: (time: number, pointer: Pointer, scroll: number) => void;
+  /**
+   * Moves the scene to a time in seconds. `scroll` is how far the stage has left the top, 0 to 1.
+   * Returns whether the scene still has something to play.
+   */
+  update: (time: number, pointer: Pointer, scroll: number) => boolean;
   dispose?: () => void;
 }
 
+export type Motion = "playing" | "paused" | "done";
+
 interface StageOptions {
-  /** Keep drawing. Without it, a frame is drawn only when the size or the pointer changes. */
-  loop: boolean;
   onStatus: (status: StageStatus) => void;
+  onMotion?: (motion: Motion) => void;
+}
+
+export interface Stage {
+  /** Plays or pauses. Playing a finished scene starts it again. */
+  toggle: () => void;
+  dispose: () => void;
 }
 
 const MAX_PIXEL_RATIO = 2;
@@ -29,12 +39,13 @@ const MAX_PIXEL_RATIO = 2;
 const SLOW_FRAME_MS = 34;
 
 /**
- * Runs a scene in a canvas of its own and returns the function that removes every trace of it.
+ * Runs a scene in a canvas of its own. `dispose` removes every trace of it. Once the scene has played,
+ * a frame is drawn only when the size, the scroll position or the pointer changes.
  *
  * Next.js hides a page rather than unmounting it, and runs effects again when it returns. A canvas
  * whose context was released can never draw again, so each run makes a new one.
  */
-export function mountStage(host: HTMLElement, build: () => StageScene, { loop, onStatus }: StageOptions): () => void {
+export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion }: StageOptions): Stage {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
@@ -48,7 +59,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { loop, o
     renderer = new WebGLRenderer({ canvas, context, ...attributes });
   } catch {
     onStatus("unavailable");
-    return () => {};
+    return { toggle: () => {}, dispose: () => {} };
   }
 
   const stage = build();
@@ -61,6 +72,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { loop, o
   let frame = 0;
   let last = 0;
   let time = 0;
+  let motion: Motion = "playing";
   let onScreen = true;
   let drawn = false;
   let slow = 0;
@@ -71,20 +83,31 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { loop, o
     const gap = last ? now - last : 16;
     last = now;
     // A long gap means the page was paused, so the scene picks up where it stopped.
-    time += Math.min(gap, 50) / 1000;
-    pointer.x += (goal.x - pointer.x) * 0.07;
-    pointer.y += (goal.y - pointer.y) * 0.07;
+    if (motion === "playing") time += Math.min(gap, 50) / 1000;
+    const follow = 1 - Math.exp(-Math.min(gap, 50) / 220);
+    pointer.x += (goal.x - pointer.x) * follow;
+    pointer.y += (goal.y - pointer.y) * follow;
     const box = host.getBoundingClientRect();
-    stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))));
+    const more = stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))));
+    if (motion === "playing" && !more) setMotion("done");
     renderer.render(stage.scene, stage.camera);
     if (!drawn) {
       drawn = true;
       onStatus("ready");
     }
-    if (loop) easeOff(gap);
+    if (motion === "playing") easeOff(gap);
     const settling = Math.abs(goal.x - pointer.x) + Math.abs(goal.y - pointer.y) > 0.004;
-    if (loop || settling) schedule();
+    if (motion === "playing" || settling) schedule();
     else last = 0;
+  };
+  const setMotion = (next: Motion) => {
+    motion = next;
+    onMotion?.(next);
+  };
+  const toggle = () => {
+    if (motion === "done") time = 0;
+    setMotion(motion === "playing" ? "paused" : "playing");
+    schedule();
   };
   /** On a weak graphics card, trades sharpness for a steady frame rate. */
   const easeOff = (gap: number) => {
@@ -140,16 +163,18 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { loop, o
   };
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pointermove", onPointer, { passive: true });
+  window.addEventListener("scroll", schedule, { passive: true });
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 
-  return () => {
+  const dispose = () => {
     pause();
     onScreen = false;
     resized.disconnect();
     seen.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("pointermove", onPointer);
+    window.removeEventListener("scroll", schedule);
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);
     stage.dispose?.();
@@ -158,10 +183,11 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { loop, o
     renderer.forceContextLoss();
     canvas.remove();
   };
+  return { toggle, dispose };
 }
 
 /** Frees every geometry, material and texture under an object, including textures held in uniforms. */
-export function disposeTree(root: Object3D) {
+function disposeTree(root: Object3D) {
   root.traverse((object) => {
     const { geometry, material } = object as Object3D & { geometry?: { dispose: () => void }; material?: Material | Material[] };
     geometry?.dispose();

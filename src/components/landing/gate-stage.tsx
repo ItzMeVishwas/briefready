@@ -21,13 +21,13 @@ export function GateStage({ message, rows, invented, children }: {
   const shown = calm ? "static" : status;
   const live = shown === "ready";
   return (
-    <div data-webgl={shown} className="relative min-h-[24rem] flex-1 max-sm:mt-6 max-sm:min-h-[30rem]">
+    <div data-webgl={shown} className="relative min-h-[24rem] flex-1 max-sm:mt-6 max-sm:min-h-[34rem]">
       {calm === false && (
-        <div className={cn("absolute inset-0 transition-opacity duration-700", live ? "opacity-100" : "opacity-0")}>
+        <div className={cn("absolute inset-0 transition-opacity duration-700", live ? "opacity-100" : "invisible opacity-0")}>
           <GateScene message={message} rows={rows} invented={invented} onStatus={setStatus} />
         </div>
       )}
-      <div className={cn("h-full transition-opacity duration-500 sm:absolute sm:inset-0", live && "opacity-0")}>{children}</div>
+      <div className={cn("h-full transition-opacity duration-500 sm:absolute sm:inset-0", live && "pointer-events-none opacity-0")}>{children}</div>
     </div>
   );
 }

@@ -48,7 +48,7 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
-export interface SlabSize {
+interface SlabSize {
   width: number;
   height: number;
   depth: number;

@@ -21,7 +21,7 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={`Scope clarity: ${settled} of ${total} settled, ${percent}%. Show details`}
+        aria-label={`Scope clarity: ${settled} of ${total} parts settled. Show details`}
         data-clarity={percent}
         className="flex h-9 items-center gap-2 rounded-lg px-1.5 text-foreground transition-colors hover:bg-recessed max-lg:h-10"
       >
@@ -46,7 +46,7 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
           })}
         </svg>
         <span className="text-[0.8125rem] whitespace-nowrap">
-          <AnimatedNumber value={percent} />% <span className="text-body max-xl:sr-only">settled</span>
+          <AnimatedNumber value={settled} /> of {total}<span className="text-body max-lg:hidden"> settled</span>
         </span>
       </PopoverTrigger>
       <PopoverContent align="center" collisionPadding={12} aria-label="Scope clarity" className="w-80 max-w-[calc(100vw-2rem)] gap-2 p-3">

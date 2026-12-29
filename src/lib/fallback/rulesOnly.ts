@@ -44,6 +44,11 @@ const RULES: Record<DimensionId, string[]> = {
   ],
 };
 
+const LIMIT = new RegExp(`^(?:${RULES.constraints.join("|")})$`, "iu");
+
+/** Whether a quote is nothing but a budget, platform or technical limit, such as "mobile-friendly". */
+export const isLimit = (quote: string) => LIMIT.test(quote.trim());
+
 export function rulesOnly(text: string): Proposal[] {
   const normalized = normalizeText(text);
   return (Object.keys(RULES) as DimensionId[]).flatMap((dimension) => {

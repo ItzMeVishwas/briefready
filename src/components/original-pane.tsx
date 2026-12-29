@@ -131,7 +131,7 @@ function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; l
           );
         })}
       </div>
-      <span aria-hidden className="measure whitespace-nowrap text-body">{share}% cited</span>
+      <span aria-hidden className="measure whitespace-nowrap text-body">{share}% quoted</span>
     </div>
   );
 }

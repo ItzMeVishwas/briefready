@@ -6,7 +6,7 @@ const PX = 96;
 export const rgb = (hex: string) =>
   new Vector3(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
 
-export interface LabelStyle {
+interface LabelStyle {
   font: string;
   weight?: number;
   /** Height of the line of text, in scene units. */

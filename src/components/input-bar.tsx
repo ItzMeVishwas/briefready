@@ -2,11 +2,11 @@
 
 import { ChevronDown, CircleAlert, Link2, LoaderCircle, ScanSearch } from "lucide-react";
 import { motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_INPUT_CHARS } from "@/lib/dimensions";
-import { SAMPLES } from "@/lib/samples";
+import { SAMPLES, type Sample } from "@/lib/samples";
 import { cn } from "@/lib/utils";
 import type { ProofCheck } from "@/lib/workspace/recheck";
 import { Glass } from "./glass";
@@ -26,11 +26,12 @@ interface Props {
   error: string | null;
   onChange: (text: string) => void;
   onSubmit: () => void;
-  /** Runs the salon sample, for someone who arrives without a message. */
-  onDemo: () => void;
+  onCancel: () => void;
+  /** Fills the box with a sample and reviews it. */
+  onSample: (sample: Sample) => void;
 }
 
-export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loading, error, onChange, onSubmit, onDemo }: Props) {
+export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loading, error, onChange, onSubmit, onCancel, onSample }: Props) {
   /** On a small screen the box folds away after a review, so the results start near the top. */
   const [open, setOpen] = useState(false);
   const stale = proof !== null && proof.state !== "same";
@@ -75,7 +76,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
                 type="button"
                 title={s.description}
                 aria-pressed={draft === s.text}
-                onClick={() => onChange(s.text)}
+                onClick={() => onSample(s)}
                 className="relative h-8 shrink-0 rounded-[7px] border border-input px-3 text-foreground transition-[background-color,scale] duration-200 ease-spring hover:bg-recessed active:scale-[0.96] max-lg:h-10"
               >
                 {draft === s.text && <ActivePill id="sample-pill" className="-inset-px" />}
@@ -125,7 +126,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
           {!compact && !draft && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 text-body">
               No message to hand?
-              <Button onClick={onDemo} className="h-10 px-4 font-semibold max-lg:h-11">
+              <Button onClick={() => onSample(SAMPLES[1])} className="h-10 px-4 font-semibold max-lg:h-11">
                 <ScanSearch aria-hidden />
                 Watch It Review a Salon Request
               </Button>
@@ -147,7 +148,25 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
           {stale && !loading && <ProofLine proof={proof} />}
         </div>
       </div>
+      {loading && <div className="relative"><SlowNotice onCancel={onCancel} /></div>}
     </section>
+  );
+}
+
+const SLOW_MS = 4000;
+
+/** Appears only when a review takes longer than usual. */
+function SlowNotice({ onCancel }: { onCancel: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return slow && (
+    <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-body">
+      The AI is slow right now. A backup takes over within 20 seconds.
+      <Button variant="ghost" onClick={onCancel} className="h-8 px-2 text-primary max-lg:h-10">Cancel</Button>
+    </p>
   );
 }
 

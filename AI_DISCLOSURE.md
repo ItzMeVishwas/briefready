@@ -21,6 +21,8 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 - **Interface upgrade, also specified by Vishwas Cheedalla:** the glass visual system, evidence tethers, scan animation and review stages, the PII scramble, "Try to Break the Gate", X-Ray, "See What Generic AI Would Invent", the message preview, the clarity ring and the command palette.
 - **Produced by Claude Code from that specification:** the application code, tests, interface copy and this documentation.
 - **Added by Claude Code beyond the specification:** blocking of text aimed at the AI, the clashing-date rule, exclusion headings over bullet lists, building the brief from quotes only, the in-browser fallback, the live proof check, the evidence map, the character readout and the way to bring back edits that a new review replaced.
+- **Landing page and redesign:** Vishwas Cheedalla specified the landing page, its sections, the `/workspace` route, the single accent colour, the libraries and the audit steps, and asked Claude Code to make the design decisions. Claude Code designed and wrote the 3D gate scene, the live gate, the readiness verdict, the brief citations and the page copy. "See What Generic AI Would Invent" is now labelled "Generic AI Diff".
+- **Also used in this step:** the Impeccable and unslop design review skills, GSAP's official skills, and a separate Claude review agent that critiqued the result.
 
 ## Example content
 

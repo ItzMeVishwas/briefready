@@ -75,7 +75,7 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
       <p className="mt-2 border-t pt-4 leading-relaxed text-foreground">
         {open === 0
           ? "Every field is settled, so there is nothing left to guess."
-          : `${open} of ${rows.length} fields wait for the client’s answer instead of a guess.`}
+          : `${open} ${open === 1 ? "line stays" : "lines stay"} “To be confirmed” instead of a guess.`}
       </p>
     </>
   );

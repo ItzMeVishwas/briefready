@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /** The gate, seen from the side: loose lines on the left, one clean line out on the right. */
-export function BrandMark({ className }: { className?: string }) {
+function BrandMark({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" className={className}>
       <path d="M2 5.500h4M1.500 10h4.500M3.500 14.500H6" opacity={0.55} />

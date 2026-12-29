@@ -27,6 +27,7 @@ export function createDepthScene(): StageScene {
         slab.rotation.y = -0.62 + i * 0.05;
         slab.light.set(pointer.x, pointer.y);
       });
+      return false;
     },
   };
 }

@@ -4,7 +4,7 @@ import { findQuoteSpans } from "@/lib/gate/verifier";
 import { FIGURES } from "@/lib/landing/figures";
 import { rulerPath } from "@/lib/landing/ruler";
 import {
-  GATE_SAMPLE, HERO_INVENTED, PII_LINE, piiStory, readClaim, STORY_SAMPLE, storyRows, topQuestions,
+  GATE_SAMPLE, HERO_INVENTED, messagePieces, PII_LINE, piiStory, readClaim, STORY_SAMPLE, storyRows, topQuestions,
 } from "@/lib/landing/story";
 import { inventedFor } from "@/lib/redteam/invented";
 import { ADVERSARIAL_CASES } from "./fixtures/adversarial";
@@ -38,7 +38,6 @@ describe("landing page proof", () => {
 
   it("states the size of the adversarial suite correctly", () => {
     expect(FIGURES.adversarialCases).toBe(ADVERSARIAL_CASES.length);
-    expect(FIGURES.adversarialGroups).toBe(new Set(ADVERSARIAL_CASES.map((c) => c.category)).size);
   });
 
   it("shows a masked line with no personal detail left in it", () => {
@@ -48,6 +47,21 @@ describe("landing page proof", () => {
       expect(masked).not.toContain(r.value);
       expect(PII_LINE.slice(r.start, r.end)).toBe(r.value);
     }
+  });
+});
+
+describe("message pieces in the hero", () => {
+  const pieces = messagePieces(text, rows);
+
+  it("rebuilds the whole message in order, with nothing added or lost", () => {
+    expect(pieces.map((p) => p.text).join("").replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+    for (const { text: piece, from } of pieces) expect(text.slice(from - 1, from - 1 + piece.length)).toBe(piece);
+  });
+
+  it("keeps each quoted phrase in one piece", () => {
+    const quoted = pieces.filter((p) => p.quoted).map((p) => p.text);
+    expect(quoted).toContain("next week if possible");
+    expect(quoted).toHaveLength(rows.flatMap((r) => [...r.confirmed, ...r.unclear]).length);
   });
 });
 

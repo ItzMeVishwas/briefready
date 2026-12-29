@@ -83,6 +83,11 @@
   * {
     @apply border-border;
   }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
   /* Drawn by hand where the browser allows it, so there are no arrow buttons on Windows. */
   @supports not selector(::-webkit-scrollbar) {
     * {
@@ -128,13 +133,13 @@
   }
 }
 
-/* An obsidian surface. Nearly opaque, so the depth lines behind it never reach the text. */
+/* An obsidian surface. Solid, so nothing behind it ever reaches the text. */
 @utility slab {
   position: absolute;
   inset: 0;
   border: 1px solid var(--border);
   border-radius: inherit;
-  background: rgb(15 23 42 / 0.94);
+  background: var(--card);
 }
 
 /* The landing page grid: twelve columns, one gutter, one margin. */

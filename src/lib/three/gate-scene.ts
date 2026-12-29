@@ -11,6 +11,7 @@ import type { StageScene } from "./stage";
  * The hero scene. A real message floats on the left. Its phrases lift out, pass through slabs of
  * dark glass, and dock on one of seven rails, one for each part of a brief. Claims the client never
  * made hit the glass, are struck out, and fall. Parts with no proof end as "To be confirmed".
+ * It plays once and rests on the finished brief.
  */
 
 const RAW = rgb("#CBD5E1");
@@ -25,7 +26,7 @@ const FOV = 26;
  * for their names, so there the rails are further apart and each name sits above its phrases.
  */
 const WIDE = { width: 16.4, height: 7.4, yaw: -0.32, railGap: 0.86, shift: 0.2, values: 2.75, nameSize: 1, lineHeight: 0.74 };
-const NARROW = { width: 9.8, height: 10.6, yaw: -0.2, railGap: 1.3, shift: 0.33, values: 0, nameSize: 1.25, lineHeight: 0.6 };
+const NARROW = { width: 11.2, height: 13.4, yaw: -0.15, railGap: 1.42, shift: 0.34, values: 0, nameSize: 1.25, lineHeight: 0.62 };
 const TEXT_SIZE = 0.46;
 const WORD_SPACE = 0.06;
 const SLAB_DEPTH = 2.9;
@@ -33,12 +34,11 @@ const SLAB_DEPTH = 2.9;
 const GLASS_REACH = 1.05;
 const RAIL_START = 1.35;
 
-const STEP = 0.95;
-const TRAVEL = 2.7;
-const HOLD = 5;
-const FADE = 0.7;
-/** The scene opens part way in, so the first look already shows both sides of the gate. */
-const HEAD_START = 4.4;
+/** Time to read the message before its first phrase moves. */
+const OPENING = 0.9;
+const STEP = 0.75;
+const TRAVEL = 2.4;
+const SETTLE = 0.8;
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -116,12 +116,14 @@ export function createGateScene(
 
   const used = rows.map(() => 0);
   const travellers = queue.map(({ text, kind, rail }, i): Traveller => {
-    const label = add(new Label(text, { font: fonts.client, size: TEXT_SIZE }, RAW, CLEAR, TONES[kind]), 10);
+    // The serif belongs to the client. A guess is set in the interface font, so it never looks like a quote.
+    const style = kind === "invented" ? { font: fonts.ui, size: 0.38 } : { font: fonts.client, size: TEXT_SIZE };
+    const label = add(new Label(text, style, RAW, CLEAR, TONES[kind]), 10);
     label.set("uUnderline", 1);
     if (kind === "unclear") label.set("uDashes", label.width * 5);
     const offset = used[rail];
     if (kind !== "invented") used[rail] += label.width + 0.22;
-    return { label, kind, rail, offset, start: i * STEP, home: { x: 0, y: 0, tilt: 0 } };
+    return { label, kind, rail, offset, start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0 } };
   });
 
   /** The message in reading order. Quoted phrases are the travellers above, so only their places are kept. */
@@ -134,8 +136,12 @@ export function createGateScene(
     return { label, home: { x: 0, y: 0 } };
   });
   const claims = travellers.filter((t) => t.kind === "invented");
+  const heading = (text: string) => add(new Label(text, { font: fonts.ui, weight: 600, size: 0.26 }, SKY, SKY, SKY), 5);
+  const wrote = heading("The client wrote");
+  const guessed = heading("An AI would guess");
 
-  const cycle = queue.length * STEP + TRAVEL + HOLD + FADE;
+  const landed = OPENING + (queue.length - 1) * STEP + TRAVEL;
+  const end = landed + SETTLE;
   let valueStart = 0;
   let edge = 0;
 
@@ -155,15 +161,18 @@ export function createGateScene(
       x += word.label.width + WORD_SPACE;
     });
     const columns = right - left > 4.6 ? 2 : 1;
-    const height = (line + 1) * lineHeight + 0.5 + Math.ceil(claims.length / columns) * lineHeight;
-    const top = height / 2 - lineHeight / 2;
+    const claimsAt = (line + 1) * lineHeight + 0.75;
+    const height = claimsAt + Math.ceil(claims.length / columns) * lineHeight;
+    const top = height / 2 - lineHeight / 2 - 0.2;
+    wrote.place(left, top + 0.62, 0);
+    guessed.place(left, top - claimsAt + 0.55, 0);
     for (const word of words) (word.traveller?.home ?? word.home!).y += top;
     claims.forEach((claim, i) => {
       const column = i % columns;
       claim.home = {
         x: left + column * Math.max(2.6, (right - left) * 0.5),
-        y: top - (line + 1) * lineHeight - 0.35 - Math.floor(i / columns) * lineHeight,
-        tilt: i % 2 ? -0.05 : 0.05,
+        y: top - claimsAt - Math.floor(i / columns) * lineHeight,
+        tilt: i % 2 ? -0.03 : 0.03,
       };
     });
   }
@@ -189,13 +198,13 @@ export function createGateScene(
       const stretch = view.railGap / WIDE.railGap;
       slabs.forEach((slab) => slab.scale.setY(stretch));
 
-      const end = half * 1.1 + shift;
+      const reach = half * 1.1 + shift;
       const near = new Color("#475569");
       const far = new Color("#080D1A");
       const points: number[] = [];
       const colors: number[] = [];
       rows.forEach((_, rail) => {
-        points.push(1, railY(rail) - 0.34, 0, end, railY(rail) - 0.34, 0);
+        points.push(1, railY(rail) - 0.34, 0, reach, railY(rail) - 0.34, 0);
         colors.push(...near.toArray(), ...far.toArray());
       });
       rails.geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
@@ -208,10 +217,7 @@ export function createGateScene(
     },
 
     update(time, pointer, scroll) {
-      const now = (time + HEAD_START) % cycle;
-      const leaving = clamp((now - (cycle - FADE)) / FADE);
-      const arriving = time < 1 ? 1 : clamp(now / FADE);
-      const present = Math.min(arriving, 1 - leaving);
+      const now = Math.min(time, end);
 
       world.rotation.y = view.yaw + pointer.x * 0.07 - scroll * 0.3;
       world.rotation.x = pointer.y * 0.03 + scroll * 0.05;
@@ -231,9 +237,8 @@ export function createGateScene(
       travellers.forEach(({ label, kind, rail, offset, home, start }, i) => {
         const progress = clamp((now - start) / TRAVEL);
         const lift = ease(clamp(progress * 2.4));
-        const homeY = home.y + Math.sin(time * 0.6 + i * 1.7) * 0.03;
-        const y = mix(homeY, railY(rail), lift);
-        let opacity = present;
+        const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
+        let opacity = 1;
 
         if (kind === "invented") {
           // Stopped with its last letters in the glass, then struck out, then dropped.
@@ -243,29 +248,32 @@ export function createGateScene(
           const x = mix(home.x, stop, ease(clamp(progress * 1.7))) - 0.16 * Math.sin(struck * Math.PI);
           label.set("uReject", struck);
           label.rotation.z = home.tilt * (1 - lift) - drop * 0.16;
-          opacity *= (0.6 + 0.4 * lift) * (1 - drop);
-          label.place(x, y - drop * drop * 1.6, 0);
-          if (struck > 0 && struck < 1) light(railY(rail), Math.sin(struck * Math.PI), TONES.invented);
+          opacity = 1 - drop;
+          label.place(x, homeY - drop * drop * 1.6, 0);
+          if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), TONES.invented);
         } else {
           const x = mix(home.x, valueStart + offset, ease(progress));
           label.rotation.z = home.tilt * (1 - lift);
-          label.place(x, y, 0);
+          label.place(x, mix(homeY, railY(rail), lift), 0);
           if (x < 0.1 && x + label.width > -0.1) light(railY(rail), 0.9, SKY);
           // A name beside the phrases steps back while one crosses it.
           const over = view.values ? Math.min(x + label.width - RAIL_START, RAIL_START + names[rail].width - x) : 0;
           clear[rail] = Math.min(clear[rail], 1 - clamp(over * 2.5));
         }
-        label.set("uTime", time);
+        label.set("uTime", now);
         label.set("uOpacity", opacity);
       });
       names.forEach((label, rail) => label.set("uOpacity", clear[rail]));
 
       words.forEach(({ label, home }, i) => {
-        if (home) label.place(home.x, home.y + Math.sin(time * 0.6 + i * 1.7) * 0.03, 0);
+        if (home) label.place(home.x, home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03, 0);
       });
 
-      const settled = clamp((now - queue.length * STEP - TRAVEL * 0.4) / 0.8);
-      gaps.forEach((label) => label?.set("uOpacity", present * settled));
+      const lastClaim = claims.at(-1);
+      guessed.set("uOpacity", lastClaim ? 1 - clamp((now - lastClaim.start - TRAVEL * 0.6) / 0.6) : 0);
+      const settled = clamp((now - landed) / SETTLE);
+      gaps.forEach((label) => label?.set("uOpacity", settled));
+      return now < end;
     },
   };
 }

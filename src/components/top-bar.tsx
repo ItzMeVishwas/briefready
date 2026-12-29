@@ -122,13 +122,13 @@ function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; atta
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Gate results: ${engine}, ${t.verifiedQuotes} verified, ${stopped} blocked or negated${attacksStopped > 0 ? `, ${attacksStopped} attacks stopped` : ""}. Show details`}
+          aria-label={`Gate results: ${engine}, ${t.verifiedQuotes} quotes verified, ${stopped} blocked or negated${attacksStopped > 0 ? `, ${attacksStopped} attacks stopped` : ""}. Show details`}
           className="measure flex min-h-9 items-center gap-2 rounded-lg px-2 text-left text-body transition-colors hover:bg-recessed hover:text-foreground max-lg:min-h-10"
         >
           <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span>
             <span className="max-xl:hidden">{engine} • </span>
-            <AnimatedNumber value={t.verifiedQuotes} /> verified<span className="max-sm:hidden"> • <AnimatedNumber value={stopped} /> blocked/negated</span>
+            <AnimatedNumber value={t.verifiedQuotes} /> quotes<span className="max-sm:hidden"> verified</span><span className="max-sm:hidden"> • <AnimatedNumber value={stopped} /> blocked/negated</span>
             {attacksStopped > 0 && (
               <span data-attacks={attacksStopped} className="text-missing">
                 {" "}• <AnimatedNumber value={attacksStopped} /> {attacksStopped === 1 ? "attack" : "attacks"} stopped

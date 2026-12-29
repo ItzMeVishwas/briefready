@@ -80,7 +80,7 @@ export const HERO_INVENTED = ["Five pages", "Online payments", "Budget of $2,500
 
 /** A made-up line with personal details, and what leaves the browser when PII Guard is on. */
 export const PII_LINE = "Ask Asha, 98765 43210";
-export const PII_NAMES = ["Asha"];
+const PII_NAMES = ["Asha"];
 export const piiStory = () => maskPII(PII_LINE, PII_NAMES);
 
 export interface GateReading {

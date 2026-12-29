@@ -11,7 +11,7 @@ const BACKDROP =
   "fixed inset-0 z-40 bg-[#050811]/75 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-120";
 const SURFACE = "fixed z-50 text-sm text-body outline-none ease-settle data-open:animate-in data-closed:animate-out data-closed:duration-120";
 
-export const PLACEMENT = {
+const PLACEMENT = {
   center:
     "top-1/2 left-1/2 max-h-[min(46rem,calc(100dvh-2rem))] w-[min(60rem,calc(100vw-1.5rem))] -translate-1/2 rounded-lg duration-260 data-open:fade-in-0 data-open:zoom-in-96 data-closed:fade-out-0",
   side:
@@ -34,7 +34,7 @@ export const returnFocus = {
   },
 };
 
-/** A frosted surface over the workspace. Radix handles Escape and the focus trap. */
+/** A solid surface over the workspace. Radix handles Escape and the focus trap. */
 export function Overlay({ open, onClose, title, description, placement, children }: {
   open: boolean;
   onClose: () => void;

@@ -44,7 +44,8 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
         layer.style.visibility = "hidden";
         return;
       }
-      const start = anchorY(words, messagePane);
+      // From just under the words, so the line runs between two lines of text and never looks like a strikethrough.
+      const start = anchorY({ top: words.bottom, bottom: words.bottom + 6 }, messagePane);
       const end = anchorY(proof, reviewPane);
       const from = { x: words.right + 5 - origin.left, y: start.y - origin.top };
       const to = { x: item.left - 5 - origin.left, y: end.y - origin.top };

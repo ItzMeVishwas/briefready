@@ -1,4 +1,5 @@
 import { DIMENSION_IDS, type DimensionId } from "./dimensions";
+import { isLimit } from "./fallback/rulesOnly";
 import { findClashingLaunchDates } from "./gate/dates";
 import { DATE_CLASH, labelFromQuote, summarize, verifyProposals } from "./gate/verifier";
 import { scanAmbiguity, vagueCause } from "./scanner/ambiguity";
@@ -21,7 +22,7 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 /** Runs proposals through the gate, then guarantees all 7 dimensions and every vague term are covered. */
 export function buildReview(text: string, proposals: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
-  const gated = dedupe(verifyProposals(text, proposals, vagueTerms).items);
+  const gated = dedupe(verifyProposals(text, proposals, vagueTerms).items.map(refile));
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
   const uncovered = [
@@ -38,6 +39,11 @@ export function buildReview(text: string, proposals: Proposal[]): ReviewCore {
   }).map((item, i) => ({ ...item, id: `item-${i + 1}` }));
 
   return { ...summarize(items), vagueTerms };
+}
+
+/** Models sometimes file a limit as the finish line, which would hide the question about who signs off. */
+function refile(item: ReviewItem): ReviewItem {
+  return item.dimension === "done" && item.sourceQuote && isLimit(item.sourceQuote) ? { ...item, dimension: "constraints" } : item;
 }
 
 function unclearItem(text: string, dimension: DimensionId, span: Span, reason: string) {
