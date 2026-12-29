@@ -61,7 +61,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
 | B. Negation | A cue such as "don't", "no", "without", "remove" or "not sure" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. Only plain wording frees a phrase: "a gallery but no blog" flags the blog alone. After a comma, as in "a gallery, no blog", both are flagged and you are asked. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
-| D. Not a request | An open question, an idea or a condition ("do we need a blog?", "either a gallery or a map", "if the budget allows, add a chat") is capped at `Unclear`. So is something only mentioned, such as what a competitor has or what the last agency built. |
+| D. Not a request | An open question, an idea or a condition ("do we need a blog?", "either a gallery or a map", "if the budget allows, add a chat") is capped at `Unclear`. So are some things that are only mentioned, such as what a competitor has or what the last agency built. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
@@ -165,7 +165,7 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
-- The negation guard is a set of word rules, not language understanding. It has a list of about 50 ways to say no, and a new way of saying no that is not on the list can still slip through.
+- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. An independent review on 30 December 2026 wrote 25 new messages to break it. Of 15 things that were refused, undecided or only mentioned, 13 still came out `Confirmed`, for example "The blog can go." Of 10 ordinary requests, 2 were held back. The messages were deliberately hard, so this is not the rate for typical ones.
 - It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".

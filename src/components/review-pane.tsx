@@ -283,7 +283,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
           { status: "Confirmed", text: "Confirmed: leave it out", means: "The client does not want it", excluded: true },
           { status: "Confirmed", text: "Confirmed: include it", means: "The client does want it", excluded: false },
         ] as const)
-      : ([{ status: "Confirmed", text: "Confirmed", means: "Certain, so it goes in the brief" }] as const)),
+      : ([{ status: "Confirmed", text: "Confirmed", means: "The client wrote this. Check that they want it" }] as const)),
     { status: "Unclear", text: "Unclear", means: "Mentioned, but too vague to promise" },
     { status: "Missing", text: "Missing", means: "Nothing in the message proves it" },
   ];
