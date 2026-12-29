@@ -17,7 +17,7 @@ import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import { scopeClarity } from "@/lib/workspace/clarity";
 import { recheckEvidence } from "@/lib/workspace/recheck";
-import { leaveSampleLink } from "@/lib/workspace/sample-link";
+import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
 import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
 import { currentState, dispatch, useWorkspace } from "@/lib/workspace/store";
@@ -50,6 +50,13 @@ const TABS: Array<{ id: Tab; label: string }> = [
 /** One at a time, so overlays can never stack. */
 type OverlayId = "palette" | "gate" | "invented";
 
+/** What took the user's work away, and the button that brings it back. */
+const REPLACED = {
+  review: { text: "This review replaced your edits.", button: "Bring Them Back" },
+  sample: { text: "The sample replaced your message.", button: "Bring It Back" },
+  clear: { text: "Session cleared.", button: "Bring It Back" },
+};
+
 /** How long the last two stages stay lit in turn. The results are already on screen by then. */
 const SETTLE_MS = 420;
 
@@ -76,7 +83,7 @@ export function Workspace() {
   const [overlay, setOverlay] = useState<OverlayId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** The work that a new review or a cleared session took away, until the user brings it back or moves on. */
-  const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: "review" | "clear" } | null>(null);
+  const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef<AbortController | null>(null);
   const panes = useRef<HTMLDivElement>(null);
@@ -130,7 +137,8 @@ export function Workspace() {
     setReveal(null);
   };
 
-  const review = async (text = state.draft) => {
+  /** `unsent` is the state from before a sample took the place of the user's own text. */
+  const review = async (text = state.draft, unsent?: WorkspaceState) => {
     inFlight.current?.abort();
     const request = new AbortController();
     inFlight.current = request;
@@ -139,14 +147,15 @@ export function Workspace() {
     setPending({ text, guarded });
     setSettling(false);
     setError(null);
-    setReplaced(null);
+    setReplaced(unsent ? { state: unsent, by: "sample" } : null);
     resetSelection();
     setTab("message");
     try {
       const response = await requestReview(text, { piiOn: guarded, names: state.names }, undefined, request.signal);
       if (request.signal.aborted) return;
       const before = currentState();
-      setReplaced(hasEdits(before) ? { state: before, by: "review" } : null);
+      // The box goes back too, so the message and its proof match again.
+      if (!unsent) setReplaced(hasEdits(before) ? { state: { ...before, draft: before.reviewed?.text ?? "" }, by: "review" } : null);
       dispatch({ type: "reviewed", text, response, guarded });
       setFilter("all");
       setRun((n) => n + 1);
@@ -161,31 +170,33 @@ export function Workspace() {
   };
 
   const reviewSample = ({ text }: Sample) => {
+    const before = currentState();
     dispatch({ type: "draft", text });
-    void review(text);
-  };
-
-  const bringBack = () => {
-    if (!replaced?.state.reviewed) return;
-    // The box goes back too, so the message and its proof match again.
-    dispatch({ type: "restore", state: { ...replaced.state, draft: replaced.state.reviewed.text } });
-    setReplaced(null);
-    resetSelection();
-    setFilter("all");
-    setSettling(false);
-    setTab("brief");
+    void review(text, hasUnsentDraft(before) ? before : undefined);
   };
 
   const cancel = () => {
     inFlight.current?.abort();
     inFlight.current = null;
     setPending(null);
+    if (currentState().reviewed) setTab("review");
+  };
+
+  const bringBack = () => {
+    if (!replaced) return;
+    cancel();
+    dispatch({ type: "restore", state: replaced.state });
+    setReplaced(null);
+    resetSelection();
+    setFilter("all");
+    setSettling(false);
+    setTab(replaced.state.reviewed ? "brief" : "message");
   };
 
   const clear = () => {
     // Kept in this tab's memory only. The saved copy is gone at once.
     const before = currentState();
-    setReplaced(before.reviewed ? { state: before, by: "clear" } : null);
+    setReplaced(before.reviewed || before.draft.trim() ? { state: before, by: "clear" } : null);
     cancel();
     setSettling(false);
     setError(null);
@@ -402,8 +413,8 @@ export function Workspace() {
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="fixed inset-x-3 bottom-18 z-30 mx-auto flex w-fit items-center gap-1 rounded-lg border border-input bg-popover py-1.5 pr-1.5 pl-4 text-foreground shadow-xl shadow-black/50"
             >
-              {replaced.by === "clear" ? "Session cleared." : "This review replaced your edits."}
-              <Button variant="ghost" onClick={bringBack} className="h-9 px-2 text-primary max-lg:h-11">{replaced.by === "clear" ? "Bring It Back" : "Bring Them Back"}</Button>
+              {REPLACED[replaced.by].text}
+              <Button variant="ghost" onClick={bringBack} className="h-9 px-2 text-primary max-lg:h-11">{REPLACED[replaced.by].button}</Button>
               <Button variant="ghost" size="icon" aria-label="Dismiss" onClick={() => setReplaced(null)} className="max-lg:size-11">
                 <X aria-hidden />
               </Button>

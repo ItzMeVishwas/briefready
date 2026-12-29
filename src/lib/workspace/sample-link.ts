@@ -14,6 +14,11 @@ export function sampleToRun(id: string | null | undefined, state: WorkspaceState
   return sample && state.reviewed?.text !== sample.text ? sample : null;
 }
 
+/** Whether the box holds the user's own text that has not been reviewed, which a sample would overwrite. */
+export function hasUnsentDraft({ draft, reviewed }: WorkspaceState): boolean {
+  return draft.trim() !== "" && draft !== reviewed?.text && !SAMPLES.some((s) => s.text === draft);
+}
+
 /** Drops the sample from the address once the user works on something else, so a reload keeps their work. */
 export function leaveSampleLink(text: string | null) {
   const id = new URLSearchParams(window.location.search).get(SAMPLE_PARAM);

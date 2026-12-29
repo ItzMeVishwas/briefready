@@ -61,6 +61,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
+| Questions | One proven fact never hides another gap. Budget is asked until an amount is proven, and sign-off until a finish line is. |
 
 Brief and checklist text is taken from the verified quote, never from the model's paraphrase.
 

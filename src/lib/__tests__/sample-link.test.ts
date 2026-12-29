@@ -3,7 +3,7 @@ import { rulesOnly } from "@/lib/fallback/rulesOnly";
 import { buildReview } from "@/lib/review";
 import { SAMPLES } from "@/lib/samples";
 import type { ReviewResponse } from "@/lib/schema";
-import { sampleHref, sampleToRun } from "@/lib/workspace/sample-link";
+import { hasUnsentDraft, sampleHref, sampleToRun } from "@/lib/workspace/sample-link";
 import { initialState, reduce, type WorkspaceState } from "@/lib/workspace/state";
 
 function reviewed(text: string): WorkspaceState {
@@ -30,5 +30,13 @@ describe("sample links", () => {
 
   it("still runs when the saved review is of another message", () => {
     expect(sampleToRun("case-2", reviewed("Need a logo."))).toBe(SAMPLES[1]);
+  });
+});
+
+describe("text a sample would overwrite", () => {
+  it("is the user's own unreviewed message, never a sample or an empty box", () => {
+    expect(hasUnsentDraft({ ...initialState, draft: "Need a logo" })).toBe(true);
+    expect(hasUnsentDraft({ ...initialState, draft: SAMPLES[0].text })).toBe(false);
+    expect(hasUnsentDraft({ ...initialState, draft: "  " })).toBe(false);
   });
 });

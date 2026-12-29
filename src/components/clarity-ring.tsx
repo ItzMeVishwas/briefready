@@ -46,7 +46,7 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
           })}
         </svg>
         <span className="text-[0.8125rem] whitespace-nowrap">
-          <AnimatedNumber value={settled} /> of {total}<span className="text-body max-lg:hidden"> settled</span>
+          <AnimatedNumber value={settled} /> of {total}<span className="text-body max-xl:hidden"> settled</span>
         </span>
       </PopoverTrigger>
       <PopoverContent align="center" collisionPadding={12} aria-label="Scope clarity" className="w-80 max-w-[calc(100vw-2rem)] gap-2 p-3">

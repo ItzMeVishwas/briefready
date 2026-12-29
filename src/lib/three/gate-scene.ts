@@ -33,6 +33,8 @@ const SLAB_DEPTH = 2.9;
 /** Where the front glass covers the plane the text travels in, seen at the angle above. */
 const GLASS_REACH = 1.05;
 const RAIL_START = 1.35;
+/** Space above and below the message for its label, which perspective makes a little larger. */
+const LABEL_ROOM = 2;
 
 /** Time to read the message before its first phrase moves. */
 const OPENING = 0.9;
@@ -145,7 +147,7 @@ export function createGateScene(
   let valueStart = 0;
   let edge = 0;
 
-  /** Sets the message in lines between the left edge and the glass, with the made-up claims below it. */
+  /** Sets the message in lines between the left edge and the glass, with the made-up claims below it. Returns its height. */
   function compose(left: number, right: number) {
     const { lineHeight } = view;
     let x = left;
@@ -168,13 +170,16 @@ export function createGateScene(
     guessed.place(left, top - claimsAt + 0.55, 0);
     for (const word of words) (word.traveller?.home ?? word.home!).y += top;
     claims.forEach((claim, i) => {
-      const column = i % columns;
+      // The right-hand claim leaves first, so none slides over its neighbour.
+      const place = i % columns;
+      const column = i - place + columns <= claims.length ? columns - 1 - place : place;
       claim.home = {
         x: left + column * Math.max(2.6, (right - left) * 0.5),
         y: top - claimsAt - Math.floor(i / columns) * lineHeight,
         tilt: i % 2 ? -0.03 : 0.03,
       };
     });
+    return height;
   }
 
   return {
@@ -183,18 +188,32 @@ export function createGateScene(
     resize(width, height) {
       const aspect = width / height;
       view = aspect < 1.3 ? NARROW : WIDE;
-      const tall = Math.max(view.height, view.width / aspect);
+      const spread = (tall: number) => {
+        const half = (tall / 2) * aspect;
+        // The gate stands left of centre, so the finished brief gets the room.
+        const shift = half * view.shift;
+        return { half, shift, left: -(half - shift) * 0.98 };
+      };
+      const right = -GLASS_REACH - 0.2;
+      let tall = Math.max(view.height, view.width / aspect);
+      // On a short screen the message wraps into more lines, so step back until its label fits too.
+      tall = Math.max(tall, compose(spread(tall).left, right) + LABEL_ROOM);
+      valueStart = RAIL_START + view.values;
+      // The brief stays on screen once it is finished, so its longest line has to fit as well.
+      const longest = valueStart + Math.max(...used);
+      const lineEnd = () => {
+        const { half, shift } = spread(tall);
+        const nearness = (longest * Math.sin(-view.yaw)) / (tall / 2 / Math.tan((FOV * Math.PI) / 360));
+        return (longest * Math.cos(view.yaw) - shift) / (1 - nearness) / half;
+      };
+      while (lineEnd() > 0.95) tall *= 1.03;
+      const { half, shift, left } = spread(tall);
       distance = tall / 2 / Math.tan((FOV * Math.PI) / 360);
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      const half = (tall / 2) * aspect;
-      // The gate stands left of centre, so the finished brief gets the room.
-      const shift = half * view.shift;
       world.position.x = -shift;
-      const left = -(half - shift) * 0.98;
       edge = left;
-      compose(left, -GLASS_REACH - 0.2);
-      valueStart = RAIL_START + view.values;
+      compose(left, right);
       const stretch = view.railGap / WIDE.railGap;
       slabs.forEach((slab) => slab.scale.setY(stretch));
 

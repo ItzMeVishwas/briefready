@@ -31,13 +31,17 @@ const WHEN_MISSING: Record<DimensionId, string> = {
   done: "How will you decide the project is finished, and who signs it off?",
 };
 
+const PLATFORM = /\b(?:wordpress|shopify|wix|webflow|squarespace|react|next\.?js)\b/i;
+const AMOUNT = /(?:rs\.?|inr|usd|eur|gbp|[₹$€£]) ?\d|budget\D{0,20}\d|\d ?(?:rupees|dollars|euros|pounds|usd|inr|eur|gbp)\b/i;
+const FINISH_LINE = /\b(?:finish|done|complete|success|approv|accept|sign(?:s|ed|ing)?\b.{0,8}\boff|happy (?:when|once|if))/i;
+
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
   return unique.length < 2 ? unique.join("") : `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}`;
 };
 
 /** Builds one focused question per open topic, highest priority first. Fully deterministic. */
-export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): Question[] {
+export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>, vagueTerms: VagueTerm[]): Question[] {
   const questions: Question[] = [];
   const ask = (id: string, priority: Priority, text: string) => questions.push({ id, priority, text });
   const quotes = (list: ReviewItem[]) => quoteList(list.flatMap((i) => (i.sourceQuote ? [i.sourceQuote] : [])));
@@ -59,6 +63,9 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
     ask("exclusions", "P1", `Please confirm whether each of these is in or out of this project: ${quotes(excluded)}.`);
   }
 
+  /** Whether a confirmed quote in this dimension really answers the question. The user's own decision always does. */
+  const answered = (d: DimensionId, answer: RegExp) =>
+    items.some((i) => i.dimension === d && i.status === "Confirmed" && (i.byUser || answer.test(i.sourceQuote ?? "")));
   const has = (d: DimensionId) => items.some((i) => i.dimension === d && i.status !== "Missing" && !i.exclusionFlag);
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
@@ -75,8 +82,9 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
 
   const budgetWords = vagueWords("budget");
   if (budgetWords) ask("budget-vague", "P1", `You asked for ${budgetWords}. What budget range does that mean?`);
-  else if (!has("constraints") || !items.some((i) => i.dimension === "constraints" && i.status === "Confirmed")) {
-    ask("constraints-missing", "P1", WHEN_MISSING.constraints);
+  else if (!answered("constraints", AMOUNT)) {
+    const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : WHEN_MISSING.constraints;
+    ask("constraints-missing", "P1", text);
   }
 
   // Anything the reviewer left Unclear that no other question already covers.
@@ -95,7 +103,7 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
 
   const styleWords = vagueWords("style");
   if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three sites that get this right?`);
-  if (!items.some((i) => i.dimension === "done" && i.status === "Confirmed")) ask("done-missing", "P3", WHEN_MISSING.done);
+  if (!answered("done", FINISH_LINE)) ask("done-missing", "P3", WHEN_MISSING.done);
 
   return questions.sort((a, b) => a.priority.localeCompare(b.priority));
 }
