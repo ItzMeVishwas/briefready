@@ -59,7 +59,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | Rule | What happens |
 |---|---|
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
-| B. Negation | A cue such as "don't", "no" or "without" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. |
+| B. Negation | A cue such as "don't", "no", "without", "remove" or "not sure" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. Only plain wording frees a phrase: "a gallery but no blog" flags the blog alone. After a comma, as in "a gallery, no blog", both are flagged and you are asked. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
@@ -110,7 +110,7 @@ These features run in the browser. None of them calls an AI model.
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
 | Try to Break the Gate | Attacks run through the same gate code as real reviews. Stopped attacks are counted in the results pill, apart from the review's own numbers. |
-| Gate decision trace | Point at a quote and the line under the message shows every check and its result, such as `Match 40–51 · Negation: clear · Vagueness: clear → Confirmed`. |
+| Gate decision trace | Point at a quote and the line under the message says what each check found, such as "Found at characters 40 to 51. Nothing rules it out. No vague words." The proof report keeps the compact form. |
 | Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
 | Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |
 | Live proof check | Edit the message after a review and every quote is checked again against your new text. |

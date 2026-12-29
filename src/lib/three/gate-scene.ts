@@ -34,7 +34,7 @@ const FOV = 26;
  * How much of the scene has to fit, for each shape of stage. A phone has no room beside the rails
  * for their names, so there the rails are further apart and each name sits above its phrases.
  */
-const WIDE = { width: 16.4, height: 8.9, yaw: -0.26, railGap: 0.86, shift: 0.08, pan: 0.16, values: 2.75, nameSize: 1, lineHeight: 0.74 };
+const WIDE = { width: 16.4, height: 9.1, yaw: -0.26, railGap: 0.86, shift: 0.08, pan: 0.16, values: 2.75, nameSize: 1, lineHeight: 0.74 };
 const NARROW = { width: 11.2, height: 13.8, yaw: -0.13, railGap: 1.42, shift: 0.34, pan: 0.26, values: 0, nameSize: 1.25, lineHeight: 0.62 };
 const TEXT_SIZE = 0.46;
 const WORD_SPACE = 0.06;
@@ -265,7 +265,7 @@ export function createGateScene(
     const drop = clamp((after - 1.5) / 0.8);
     label.set("uReject", clamp(after / 0.28));
     label.rotation.z = after > 0 ? 0.05 * Math.sin(clamp(after / 0.5) * Math.PI) - drop * 0.2 : 0;
-    label.place((after > 0 ? stop : mix(from, stop, clamp(clock / hit) ** 2)) + bounce, y - drop * drop * 1.4, 0);
+    label.place(after > 0 ? Math.max(edge, stop + bounce) : mix(from, stop, clamp(clock / hit) ** 2), y - drop * drop * 1.4, 0);
     label.set("uOpacity", Math.min(clamp(clock * 8), 1 - drop));
     if (after > 0 && after < 1.1) {
       const flare = Math.exp(-after * 3.4);
@@ -345,7 +345,8 @@ export function createGateScene(
       sheet.slide(out);
       sheet.light.set(pointer.x, pointer.y);
       const written = clamp((out - 0.55) / 0.4);
-      rails.material.opacity = written;
+      // The lines run the full width, so they wait until the sheet is all the way out.
+      rails.material.opacity = clamp((out - 0.94) / 0.06);
       yours.set("uOpacity", written);
       // What is left of the message fades once its last phrase has gone.
       const left = 1 - clamp((now - lastStart + 0.8) / 1.4);
@@ -357,8 +358,8 @@ export function createGateScene(
       // The view starts centred on the message and turned towards it, and ends almost square to the sheet.
       const arrived = ease(clamp((now - TURN_FROM) / TURN));
       world.position.x = rest + pan * (1 - arrived);
-      world.rotation.y = view.yaw * mix(1.5, 1, arrived) + pointer.x * 0.08 - scroll * 0.3;
-      world.rotation.x = pointer.y * 0.03 + scroll * 0.05;
+      world.rotation.y = view.yaw * mix(1.5, 1, arrived) + pointer.x * 0.05 - scroll * 0.3;
+      world.rotation.x = pointer.y * 0.02 + scroll * 0.05;
       camera.position.set(0, 0, distance - scroll * 0.8);
       slabs.forEach((slab) => slab.light.set(pointer.x, pointer.y));
       gate.contacts.forEach((contact) => contact.setY(0));
@@ -376,7 +377,8 @@ export function createGateScene(
         const progress = clamp((now - start) / TRAVEL);
         const lift = ease(clamp(progress * 2.4));
         const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
-        let opacity = 1;
+        // A phrase still waiting its turn is as quiet as the words around it, so the one on the move stands out.
+        let opacity = mix(Math.max(0.4, dim), 1, clamp(progress * 8));
         label.scale.setScalar(mix(home.scale, 1, lift));
 
         if (kind === "invented") {
@@ -387,15 +389,18 @@ export function createGateScene(
           const x = mix(home.x, stop, ease(clamp(progress * 1.7))) - 0.16 * Math.sin(struck * Math.PI);
           label.set("uReject", struck);
           label.rotation.z = home.tilt * (1 - lift) - drop * 0.16;
-          opacity = 1 - drop;
+          opacity *= 1 - drop;
           label.place(x, homeY - drop * drop * 1.6, 0);
           if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), TONES.invented);
         } else if (kind === "unclear") {
           const at = ease(clamp(progress * 1.5));
           label.set("uHeld", clamp((at - 0.6) / 0.4));
-          label.scale.setScalar(mix(home.scale, held.scale, at));
+          label.scale.setScalar(at < 0.5 ? home.scale : held.scale);
           label.rotation.z = home.tilt * (1 - lift);
-          label.place(mix(home.x, held.x, at), mix(homeY, held.y, at), 0);
+          // It fades out where it was and arrives at the glass from close by, so it never slides across other words.
+          const leaving = at < 0.5;
+          label.place(leaving ? home.x + at * 0.6 : held.x - (1 - at) * 1.4, leaving ? homeY : held.y, 0);
+          opacity *= leaving ? 1 - clamp(at / 0.3) : clamp((at - 0.6) / 0.25);
           if (at > 0.6 && progress < 1) light(held.y, Math.sin(((at - 0.6) / 0.4) * Math.PI * 0.5) * (1 - progress) * 2, TONES.unclear);
         } else {
           const x = mix(home.x, valueStart + offset, ease(progress));

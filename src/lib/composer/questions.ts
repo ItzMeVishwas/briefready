@@ -74,7 +74,11 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 
   const excluded = unclear.filter((i) => i.exclusionFlag);
   if (excluded.length > 0) {
-    ask("exclusions", "P1", `Please confirm whether each of these is in or out of this project: ${quotes(excluded)}.`);
+    const things = quotes(excluded);
+    const several = things.includes('" and "');
+    ask("exclusions", "P1", several
+      ? `Please confirm whether each of these is in or out of this project: ${things}.`
+      : `Please confirm whether ${things} is in or out of this project.`);
   }
 
   /** Whether something confirmed here really answers the question: the right kind of quote, or a detail the user wrote. */

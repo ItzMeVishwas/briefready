@@ -118,7 +118,7 @@ function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; atta
         >
           <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground max-lg:hidden" />
           <span>
-            <span className="max-sm:hidden">{engine}, </span>
+            <span className="max-sm:block max-sm:leading-tight">{engine}<span className="max-sm:hidden">, </span></span>
             <AnimatedNumber value={t.verifiedQuotes} /><span className="max-sm:hidden"> {t.verifiedQuotes === 1 ? "quote" : "quotes"}</span> found, <AnimatedNumber value={stopped} /> blocked<span className="max-sm:hidden">/negated</span>
             <span className="sr-only">. Show gate results</span>
             {attacksStopped > 0 && (

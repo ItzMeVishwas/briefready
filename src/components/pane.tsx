@@ -34,7 +34,7 @@ export function Pane({ title, actions, toolbar, footer, children, bodyClassName,
           {children}
         </motion.div>
         {footer && (
-          <div className="shrink-0 rounded-b-lg border-t px-4 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-1 max-lg:mx-px max-lg:mb-px max-lg:rounded-b-[inherit] max-lg:bg-card max-sm:px-3 max-[379px]:px-1.5">{footer}</div>
+          <div className="shrink-0 rounded-b-lg border-t px-4 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-1 max-lg:mx-px max-lg:mb-px max-lg:rounded-b-[inherit] max-lg:bg-card max-sm:px-3 max-[379px]:px-1">{footer}</div>
         )}
       </div>
     </div>

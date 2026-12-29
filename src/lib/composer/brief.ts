@@ -1,4 +1,5 @@
 import { TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
+import { SUPPLIES } from "../fallback/rulesOnly";
 import type { ReviewItem } from "../schema";
 
 const CHECKLIST_DIMENSIONS: DimensionId[] = ["deliverables", "features", "content"];
@@ -19,7 +20,11 @@ export function briefText(items: ReviewItem[], dimension: DimensionId): string {
 }
 
 export function checklistItems(items: ReviewItem[]): ReviewItem[] {
-  return confirmed(items).filter((i) => CHECKLIST_DIMENSIONS.includes(i.dimension) && !i.exclusionFlag);
+  // Photos the client has promised to send are theirs to do, not work to tick off.
+  const promised = items.filter((i) => i.dimension === "responsibilities" && i.span && SUPPLIES.test(i.sourceQuote ?? ""));
+  const isSupplied = ({ dimension, span }: ReviewItem) =>
+    dimension === "content" && span !== null && promised.some((p) => p.span![0] <= span[0] && p.span![1] >= span[1]);
+  return confirmed(items).filter((i) => CHECKLIST_DIMENSIONS.includes(i.dimension) && !i.exclusionFlag && !isSupplied(i));
 }
 
 export interface BriefDocument {

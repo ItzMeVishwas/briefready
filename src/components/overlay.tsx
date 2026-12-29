@@ -60,7 +60,8 @@ export function Overlay({ open, onClose, title, description, placement, children
               </Button>
             </Dialog.Close>
           </div>
-          <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+          {/* Focusable, so it can be scrolled with the arrow keys when nothing inside takes focus. */}
+          <div tabIndex={0} role="group" aria-label={title} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

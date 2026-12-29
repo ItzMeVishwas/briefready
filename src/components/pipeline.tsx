@@ -21,7 +21,7 @@ export function Pipeline({ done, running, piiOn, vertical, className }: {
 }) {
   const stages = [
     piiOn ? "PII Masked Locally" : "PII Guard Off",
-    "7 Dimensions Extracted",
+    running && done === 1 ? "Extracting 7 Dimensions" : "7 Dimensions Extracted",
     running && done === 2 ? "Quote-Span Gate Verifying" : "Quote-Span Gate",
     "Verified Result",
   ];
