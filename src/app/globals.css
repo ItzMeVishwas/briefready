@@ -39,11 +39,17 @@
   --color-missing: #f87171;
   --color-missing-surface: #310b0e;
   --color-missing-border: #7f1d1d;
+  --color-selected: #1e2656;
+  --color-on-selected: #c7d2fe;
 
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 10px;
+  --radius-xl: 14px;
+
+  /* A damped spring: quick to respond, one small overshoot. */
+  --ease-spring: linear(0, 0.18 7%, 0.62 17%, 0.94 27%, 1.05 36%, 1.06 43%, 1.02 57%, 0.996 72%, 1);
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
@@ -74,8 +80,29 @@
 @layer base {
   * {
     @apply border-border;
-    scrollbar-color: #334155 transparent;
-    scrollbar-width: thin;
+  }
+  /* Drawn by hand where the browser allows it, so there are no arrow buttons on Windows. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: rgb(129 140 248 / 0.45) transparent;
+      scrollbar-width: thin;
+    }
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: rgb(129 140 248 / 0.5) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(165 180 252 / 0.85);
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
   html {
     @apply font-sans;
@@ -99,45 +126,202 @@
   }
 }
 
+/*
+ * Obsidian glass. Bottom to top: rim, travelling light, dark fill. The light sits under the
+ * fill, so it shows as a bright edge and only a faint wash on the surface behind text.
+ */
+@utility glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(203 213 225 / 0.42), rgb(71 85 105 / 0.42) 72px, rgb(51 65 85 / 0.5));
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.8);
+}
+@utility glass-light {
+  position: absolute;
+  top: -260px;
+  left: -260px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(closest-side, rgb(165 180 252 / 0.95), rgb(56 189 248 / 0.4) 42%, transparent);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  [data-lit] > & {
+    opacity: 1;
+  }
+}
+@utility glass-fill {
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: rgb(15 23 42 / 0.86);
+  backdrop-filter: blur(24px) saturate(1.3);
+}
+
+@utility aurora {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+  animation: drift 52s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(10%, 8%, 0) scale(1.18);
+  }
+}
+@utility grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .85 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 /* Marks in the client's message. Each kind has its own line style, so colour is never the only cue. */
 @utility evidence {
   border-radius: 2px;
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
+  background: var(--mark-bg);
+  text-decoration: underline 2px var(--mark-line);
   text-underline-offset: 4px;
   box-decoration-break: clone;
-  transition: background-color 150ms ease-out;
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
 }
 @utility evidence-confirmed {
-  background: #052e24;
-  text-decoration-color: #34d399;
+  --mark-bg: #052e24;
+  --mark-on: #065f46;
+  --mark-line: #34d399;
 }
 @utility evidence-vague {
-  background: #2e1f05;
-  text-decoration-color: #fbbf24;
+  --mark-bg: #2e1f05;
+  --mark-on: #78350f;
+  --mark-line: #fbbf24;
   text-decoration-style: wavy;
   text-decoration-thickness: 1px;
 }
 @utility evidence-unclear {
-  background: #2e1f05;
-  text-decoration-color: #fbbf24;
+  --mark-bg: #2e1f05;
+  --mark-on: #78350f;
+  --mark-line: #fbbf24;
   text-decoration-style: dashed;
 }
 @utility evidence-excluded {
-  background: #2e1f05;
+  --mark-bg: #310b0e;
+  --mark-on: #7f1d1d;
+  --mark-line: #f87171;
   text-decoration-line: line-through;
   text-decoration-thickness: 1px;
-  text-decoration-color: #fbbf24;
 }
 @utility evidence-active {
-  background: #3730a3;
-  box-shadow: 0 0 0 2px #6366f1;
+  background: var(--mark-on);
+  box-shadow: 0 0 0 2px var(--mark-line);
+  /* No tether on stacked layouts, so the mark itself pulses. */
+  @media (width < 64rem) {
+    animation: mark-pulse 700ms ease-out 2;
+  }
+}
+@utility evidence-lit {
+  animation: mark-light 420ms var(--ease-settle) backwards;
+}
+@keyframes mark-light {
+  from {
+    background-color: transparent;
+    text-decoration-color: transparent;
+  }
+  45% {
+    background-color: var(--mark-on);
+  }
+}
+@keyframes mark-pulse {
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--mark-line) 35%, transparent);
+  }
 }
 
+/* X-Ray: ordinary words step back, evidence lights up. */
+[data-xray] {
+  .filler {
+    opacity: 0.25;
+  }
+  .evidence {
+    background: var(--mark-on);
+    box-shadow: 0 2px 22px color-mix(in srgb, var(--mark-line) 45%, transparent);
+  }
+  .evidence-active {
+    box-shadow: 0 0 0 2px var(--mark-line), 0 2px 22px color-mix(in srgb, var(--mark-line) 60%, transparent);
+  }
+}
+.filler {
+  transition: opacity 280ms var(--ease-settle);
+}
+@media (prefers-contrast: more) {
+  [data-xray] .filler {
+    opacity: 0.6;
+  }
+}
+
+/* The sweep over the message while a review runs. */
+@utility scanline {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(56 189 248 / 0.2), rgb(99 102 241 / 0.07) 90px, transparent 170px);
+  border-bottom: 2px solid #38bdf8;
+  animation: sweep 1.7s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform;
+}
+@keyframes sweep {
+  from {
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* The tether carries its meaning in its movement: proof flows, doubt marches, exclusions pulse. */
+.tether-confirmed {
+  animation: tether-flow 1.5s linear infinite;
+}
+.tether-unclear {
+  animation: tether-march 900ms linear infinite;
+}
+.tether-excluded {
+  animation: tether-pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes tether-flow {
+  from {
+    stroke-dashoffset: 108;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tether-march {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+@keyframes tether-pulse {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* Loops stop completely. State changes still happen, without travel. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .aurora, .tether-confirmed, .tether-unclear, .tether-excluded {
+    animation: none !important;
+  }
+  .scanline {
+    animation: none !important;
+    transform: translate3d(0, -45%, 0);
   }
 }

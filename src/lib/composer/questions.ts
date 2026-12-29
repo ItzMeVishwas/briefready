@@ -102,27 +102,61 @@ export function composeQuestions(items: ReviewItem[], vagueTerms: VagueTerm[]): 
 
 export type QuestionFormat = "email" | "chat";
 
-export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
+export interface ClientMessage<Q> {
+  /** Null for chat, which has no subject line. */
+  subject: string | null;
+  opening: string[];
+  groups: Array<{ priority: Priority; questions: Array<Q & { n: number }> }>;
+  closing: string[];
+}
+
+/** The message as parts, so the preview and the copied text can never disagree. */
+export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
+  questions: Q[],
+  format: QuestionFormat,
+): ClientMessage<Q> | null {
   const usable = questions.filter((q) => q.text.trim());
-  if (usable.length === 0) return "";
+  if (usable.length === 0) return null;
 
   let n = 0;
   const groups = PRIORITIES.flatMap((priority) => {
     const own = usable.filter((q) => q.priority === priority);
-    if (own.length === 0) return [];
-    const lines = own.map((q) => `${++n}. ${q.text.trim()}`).join("\n");
-    return [{ priority, lines }];
+    return own.length === 0 ? [] : [{ priority, questions: own.map((q) => ({ ...q, text: q.text.trim(), n: ++n })) }];
   });
 
   if (format === "chat") {
-    return `Hi! Quick questions before we start:\n\n${groups.map((g) => g.lines).join("\n")}\n\nShort answers are fine. Thanks!`;
+    return {
+      subject: null,
+      opening: ["Hi! Quick questions before we start:"],
+      groups,
+      closing: ["Short answers are fine. Thanks!"],
+    };
   }
+  return {
+    subject: "Questions about your project before we start",
+    opening: [
+      "Hi,",
+      "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
+    ],
+    groups,
+    closing: [
+      "Short answers are fine. Once we have these, we will send you a brief to approve.",
+      "Best regards,\n[Your name]",
+    ],
+  };
+}
+
+export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
+  const message = composeMessage(questions, format);
+  if (!message) return "";
+  const { subject, opening, groups, closing } = message;
+  const lines = groups.map((g) => ({ ...g, text: g.questions.map((q) => `${q.n}. ${q.text}`).join("\n") }));
   return [
-    "Subject: Questions about your project before we start",
-    "Hi,",
-    "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
-    ...groups.map((g) => `${PRIORITY_LABEL[g.priority]}\n${g.lines}`),
-    "Short answers are fine. Once we have these, we will send you a brief to approve.",
-    "Best regards,\n[Your name]",
+    ...(subject ? [`Subject: ${subject}`] : []),
+    ...opening,
+    ...(format === "chat"
+      ? [lines.map((g) => g.text).join("\n")]
+      : lines.map((g) => `${PRIORITY_LABEL[g.priority]}\n${g.text}`)),
+    ...closing,
   ].join("\n\n");
 }

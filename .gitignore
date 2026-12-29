@@ -44,3 +44,6 @@ next-env.d.ts
 
 # browser test output
 /.playwright-mcp/
+
+# local tool logs
+youtube_uploader_mcp.log

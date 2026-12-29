@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronRight, X } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { GitCompareArrows, X } from "lucide-react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBrief } from "@/lib/composer/brief";
@@ -12,44 +12,45 @@ import { dispatch } from "@/lib/workspace/store";
 import { AddRow } from "./add-row";
 import { CopyButton } from "./copy-button";
 import { EditableText } from "./editable-text";
+import { MessagePreview } from "./message-preview";
 import { Pane } from "./pane";
+import { Segmented } from "./segmented";
 import { AddedByYou, ToBeConfirmedBadge } from "./status-badge";
 
-const FORMATS: Array<{ id: QuestionFormat; label: string }> = [
-  { id: "email", label: "Email" },
-  { id: "chat", label: "Chat" },
+const FORMATS: ReadonlyArray<{ id: QuestionFormat; content: string }> = [
+  { id: "email", content: "Email" },
+  { id: "chat", content: "Chat" },
 ];
 
-export function BriefPane({ state }: { state: WorkspaceState }) {
+export function BriefPane({ state, onCompare }: { state: WorkspaceState; onCompare: () => void }) {
   const brief = useMemo(() => briefRows(state), [state]);
   const checklist = useMemo(() => checklistRows(state), [state]);
   const questions = useMemo(() => questionRows(state), [state]);
-  const message = formatQuestions(questions, state.format);
+  const picked = useMemo(() => questions.filter((q) => q.included), [questions]);
+  const message = formatQuestions(picked, state.format);
+  const preview = useRef<HTMLDivElement>(null);
+
+  const changeFormat = (format: QuestionFormat) => {
+    dispatch({ type: "format", format });
+    // The switch sits in the fixed footer, so bring what it changes into view.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => preview.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }));
+  };
 
   return (
     <Pane
       title="Draft brief"
+      actions={
+        <Button variant="outline" onClick={onCompare} className="h-8 bg-background/60 max-lg:h-10 dark:bg-background/60">
+          <GitCompareArrows aria-hidden className="text-missing" />
+          See What Generic AI Would Invent
+        </Button>
+      }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 max-sm:gap-1.5">
           <CopyButton label="Copy Brief" getText={() => formatBrief(briefDocument(state))} />
-          <div className="flex items-center gap-2">
-            <div role="radiogroup" aria-label="Question format" className="flex rounded-lg border border-input p-0.5">
-              {FORMATS.map((f) => (
-                <label key={f.id} className="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="question-format"
-                    value={f.id}
-                    checked={state.format === f.id}
-                    onChange={() => dispatch({ type: "format", format: f.id })}
-                    className="peer sr-only"
-                  />
-                  <span className="flex h-7 items-center rounded-md px-2.5 text-body transition-colors max-sm:px-2 peer-checked:bg-accent peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring max-lg:h-9">
-                    {f.label}
-                  </span>
-                </label>
-              ))}
-            </div>
+          <div className="flex items-center gap-2 max-sm:gap-1.5">
+            <Segmented name="question-format" label="Question format" options={FORMATS} value={state.format} onChange={changeFormat} />
             <CopyButton label="Copy Questions" getText={() => message} disabled={!message} />
           </div>
         </div>
@@ -110,7 +111,13 @@ export function BriefPane({ state }: { state: WorkspaceState }) {
             <h4 className="font-medium text-primary">{PRIORITY_LABEL[priority]}</h4>
             <ul>
               {questions.filter((q) => q.priority === priority).map((q) => (
-                <li key={q.id} className="-ml-2 flex items-start gap-2 py-0.5">
+                <li key={q.id} className={cn("flex items-start gap-1 py-0.5 transition-opacity", !q.included && "opacity-65")}>
+                  <Checkbox
+                    checked={q.included}
+                    onCheckedChange={() => dispatch({ type: "toggleQuestion", id: q.id })}
+                    aria-label={`Include in the message: ${q.text}`}
+                    className="mt-2 mr-1"
+                  />
                   <ListRow
                     name={`question: ${q.text}`}
                     text={q.text}
@@ -124,15 +131,13 @@ export function BriefPane({ state }: { state: WorkspaceState }) {
             <AddRow label={`Add a ${PRIORITY_LABEL[priority].split(" ").pop()!.toLowerCase()} question`} onAdd={(text) => dispatch({ type: "addQuestion", priority, text })} />
           </div>
         ))}
-        {message && (
-          <details className="group mt-4">
-            <summary className="flex w-fit list-none items-center gap-1 rounded-sm py-1 text-primary">
-              <ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" />
-              Preview {state.format === "email" ? "email" : "chat message"}
-            </summary>
-            <p className="mt-2 rounded-lg bg-recessed p-3 leading-relaxed break-words whitespace-pre-wrap text-foreground">{message}</p>
-          </details>
-        )}
+        <div ref={preview} className="mt-5 scroll-my-4">
+          <h4 className="mb-2 font-medium text-foreground">
+            What the client will get{" "}
+            <span className="font-normal text-body tabular-nums">({picked.length} of {questions.length} questions)</span>
+          </h4>
+          <MessagePreview questions={picked} format={state.format} />
+        </div>
       </Section>
     </Pane>
   );
