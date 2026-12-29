@@ -30,9 +30,9 @@ export function TopBar({ piiOn, names, telemetry, attacksStopped, loading, onAtt
       <h1 className="sr-only">BriefReady workspace</h1>
       <div className="mr-auto"><Brand /></div>
       {loading ? (
-        <span className="flex h-9 items-center gap-2 px-2 text-body min-[1400px]:hidden">
+        <span className="flex h-9 items-center gap-2 px-2 whitespace-nowrap text-body max-lg:h-10 max-sm:order-last max-sm:px-1 min-[1600px]:hidden">
           <LoaderCircle aria-hidden className="size-4 animate-spin text-primary" />
-          Checking quotes…
+          Checking<span className="-ml-1 max-sm:hidden">quotes</span>
         </span>
       ) : (
         telemetry && <div className="max-sm:order-last"><GatePill telemetry={telemetry} attacksStopped={attacksStopped} /></div>
@@ -56,7 +56,7 @@ function ToolsMenu({ onAttack, onPalette, onClear }: Pick<Props, "onAttack" | "o
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button ref={trigger} variant="outline" className="h-9 bg-transparent px-3 text-body max-lg:h-10 max-sm:px-2.5 dark:bg-transparent">
-          <FlaskConical aria-hidden className="max-sm:hidden" />
+          <FlaskConical aria-hidden className="max-lg:hidden" />
           Lab &amp; Tools
         </Button>
       </DropdownMenuTrigger>
@@ -115,7 +115,7 @@ function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; atta
           aria-label={`Gate results: ${engine}, ${t.verifiedQuotes} quotes verified, ${stopped} blocked or negated${attacksStopped > 0 ? `, ${attacksStopped} attacks stopped` : ""}. Show details`}
           className="measure flex min-h-9 items-center gap-2 rounded-lg px-2 text-left text-body transition-colors hover:bg-recessed hover:text-foreground max-lg:min-h-10 max-sm:px-1"
         >
-          <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground max-sm:hidden" />
+          <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground max-lg:hidden" />
           <span>
             <span className="max-xl:hidden">{engine}, </span>
             <AnimatedNumber value={t.verifiedQuotes} /> quotes<span className="max-xl:hidden"> verified</span><span className="max-sm:hidden">, <AnimatedNumber value={stopped} /> blocked/negated</span>

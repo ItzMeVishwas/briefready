@@ -29,16 +29,19 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
 
   return (
     <>
-      <div className="mb-1 grid grid-cols-2 gap-5 font-semibold max-sm:hidden">
-        <h3 className="text-missing">A generic AI brief</h3>
-        <h3>BriefReady</h3>
-      </div>
-      <dl>
-        {rows.map((row, i) => (
-          <div key={row.id} className="border-t py-3 max-sm:first:border-t-0 max-sm:first:pt-0">
-            <dt className="mb-1.5 font-medium text-foreground">{row.label}</dt>
-            <div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1 max-sm:gap-3">
-              <dd className="min-w-0">
+      <div className="relative">
+        {/* One sheet behind the right-hand column. On a phone each answer gets its own. */}
+        <span aria-hidden className="paper sheet absolute inset-y-0 right-0 left-1/2 rounded-[3px] max-sm:hidden" />
+        <div className="relative grid grid-cols-2 py-3 text-base font-semibold max-sm:hidden">
+          <h3>A generic AI brief</h3>
+          <h3 className="paper pl-5 text-foreground!">BriefReady</h3>
+        </div>
+        <dl className="relative">
+          {rows.map((row, i) => (
+            <div key={row.id} className="grid sm:grid-cols-2 max-sm:border-t max-sm:py-4 max-sm:first:border-t-0 max-sm:first:pt-0">
+              <dt className="sr-only">{row.label}</dt>
+              <dd className="min-w-0 py-3 pr-5 max-sm:pt-0 max-sm:pr-0 sm:border-t">
+                <span aria-hidden className="mb-1 block text-muted-foreground">{row.label}</span>
                 <span className="text-[0.8125rem] text-body sm:sr-only max-sm:block">A generic AI brief<span className="sr-only">: </span></span>
                 <span className="relative leading-relaxed text-missing">
                   <motion.s
@@ -53,11 +56,12 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
                 {invented[row.id] && (
                   <span className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-body">
                     <SearchX aria-hidden className="size-3.5 shrink-0 text-missing" />
-                    Invented — 0 source proof
+                    Not in the message
                   </span>
                 )}
               </dd>
-              <dd className="flex min-w-0 flex-col items-start gap-1.5">
+              <dd className="paper flex min-w-0 flex-col items-start gap-1.5 border-border px-5 py-3 max-sm:rounded-[3px] max-sm:sheet sm:border-t">
+                <span aria-hidden className="-mb-0.5 text-muted-foreground max-sm:hidden">{row.label}</span>
                 <span className="text-[0.8125rem] text-body sm:sr-only max-sm:-mb-1.5">BriefReady<span className="sr-only">: </span></span>
                 {row.unresolved ? (
                   <ToBeConfirmedBadge />
@@ -69,10 +73,10 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
                 )}
               </dd>
             </div>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-2 border-t pt-4 leading-relaxed text-foreground">
+          ))}
+        </dl>
+      </div>
+      <p className="mt-4 leading-relaxed text-foreground">
         {open === 0
           ? "Every field is settled, so there is nothing left to guess."
           : `${open} ${open === 1 ? "line stays" : "lines stay"} “To be confirmed” instead of a guess.`}

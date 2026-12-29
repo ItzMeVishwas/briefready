@@ -73,11 +73,16 @@ const COMPILED = LEXICON.map((entry) => ({
   regex: new RegExp(`(?<![\\p{L}\\p{N}])(?:${entry.patterns.join("|")})(?![\\p{L}\\p{N}])`, "u"),
 }));
 
+/** "No rush" and "not urgent" say the opposite of urgent, so they are no reason to ask for a sooner date. */
+const NOT_URGENT = /(?:\b(?:no|not|never|without)|n['\u2019]?t)\s+(?:(?:an?|any|in|need|to|really|super|very|that|so|too)\s+)*$/i;
+
 /** Finds vague wording with exact offsets. When matches overlap, the longest phrase wins. */
 export function scanAmbiguity(text: string): VagueTerm[] {
   const normalized = normalizeText(text);
   const found = COMPILED.flatMap(({ regex, category, risk }) =>
-    matchSpans(normalized, regex).map(([start, end]) => ({ start, end, category, risk })),
+    matchSpans(normalized, regex)
+      .filter(([start]) => category !== "urgency" || !NOT_URGENT.test(text.slice(0, start)))
+      .map(([start, end]) => ({ start, end, category, risk })),
   ).sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
 
   const kept: typeof found = [];

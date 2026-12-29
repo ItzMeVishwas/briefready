@@ -179,7 +179,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
       </Section>
 
       <section className="mt-8 border-t pt-4">
-        <h3 className="text-[0.9375rem] font-semibold">Proof report</h3>
+        <h3 className="text-base font-semibold">Proof report</h3>
         <p className="mt-1 mb-3 leading-relaxed">
           The brief with every quote, its position and the checks it passed, so someone else can verify it.
         </p>
@@ -229,7 +229,7 @@ function Section({ title, sectionRef, onUndo, children }: {
   return (
     <section ref={sectionRef} className="mt-6 max-lg:scroll-mt-16">
       <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
-        <h3 className="text-[0.9375rem] font-semibold">{title}</h3>
+        <h3 className="text-base font-semibold">{title}</h3>
         {onUndo && (
           <Button variant="ghost" onClick={onUndo} aria-label={`Undo the last removal from ${title}`} className="-mr-2 h-8 px-2 text-primary max-lg:h-10">
             <Undo2 aria-hidden />

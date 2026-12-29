@@ -68,6 +68,12 @@ describe("proof report", () => {
   it("leaves the fingerprint out when the browser cannot make one", () => {
     expect(proofReport(reviewed(TEXT, PROPOSALS), null)).not.toContain("SHA-256");
   });
+  it("counts one quote as one", () => {
+    const state = reviewed(TEXT, PROPOSALS);
+    const single = { ...telemetry, verifiedQuotes: 1, blockedClaims: 1, negatedClaims: 0 };
+    const report = proofReport({ ...state, reviewed: { ...state.reviewed!, response: { ...state.reviewed!.response, telemetry: single } } }, "x");
+    expect(report).toContain("1 quote found in the message, 1 claim blocked or flagged as an exclusion\n");
+  });
   it("is empty before a review", () => {
     expect(proofReport(initialState, "x")).toBe("");
   });

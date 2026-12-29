@@ -12,6 +12,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
   const { text, response: { telemetry: t, vagueTerms } } = state.reviewed;
   const hide = hider(state);
   const items = effectiveItems(state);
+  const stopped = t.blockedClaims + t.negatedClaims;
 
   const line = (item: EffectiveItem): string => {
     const trace = gateTrace(text, item, vagueTerms);
@@ -30,7 +31,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
     hash && `- SHA-256 of the message${state.piiOn && hide(text) !== tidy(text) ? ", with personal details replaced" : ""}: \`${hash}\``,
     `- Engine: ${t.engine}`,
     t.reviewedAt && `- Answered: ${t.reviewedAt.slice(0, 16).replace("T", " ")} UTC`,
-    `- Result: ${t.verifiedQuotes} quotes found in the message, ${t.blockedClaims + t.negatedClaims} claims blocked or flagged as exclusions`,
+    `- Result: ${t.verifiedQuotes} ${t.verifiedQuotes === 1 ? "quote" : "quotes"} found in the message, ${stopped === 1 ? "1 claim blocked or flagged as an exclusion" : `${stopped} claims blocked or flagged as exclusions`}`,
   ];
 
   return [

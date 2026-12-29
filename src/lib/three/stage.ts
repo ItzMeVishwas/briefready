@@ -136,6 +136,8 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
       time = target;
     }
     if (motion !== "paused") setMotion("paused");
+    // A jump is over before the next frame looks for a change, so it is reported here.
+    if (!glide) onProgress?.(stage.duration ? time / stage.duration : 0);
     schedule();
   };
   /** On a weak graphics card, trades sharpness for a steady frame rate. */

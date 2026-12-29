@@ -11,9 +11,10 @@ import type { StageScene } from "./stage";
 
 /**
  * The hero scene. A real message floats in the dark. A sheet of paper slides out of a slab of glass, and
- * the message's phrases pass through the glass onto it, turning to ink letter by letter. Each lands on one of
- * seven lines, one for each part of a brief. Claims the client never made hit the glass, are struck out, and
- * fall. Parts with no proof end as "To be confirmed". It plays once, can be scrubbed, and rests on the
+ * confirmed phrases pass through the glass onto it, turning to ink letter by letter. Each lands on one of seven
+ * lines, one for each part of a brief. Vague phrases are held in front of the glass: like everywhere else in the
+ * product, they never reach the brief. Claims the client never made hit the glass, are struck out, and fall.
+ * Parts with nothing confirmed end as "To be confirmed". It plays once, can be scrubbed, and rests on the
  * finished brief. The last line of the sheet is for claims the visitor throws at it.
  */
 
@@ -22,8 +23,8 @@ const INK = rgb("#0B1322");
 const SOFT_INK = rgb("#3D4B61");
 const MUTED = rgb("#94A3B8");
 const SKY = rgb("#38BDF8");
-/** Confirmed and unclear are only ever seen on paper. Invented is seen in the dark, before the glass. */
-const TONES = { confirmed: rgb("#07845F"), unclear: rgb("#B45309"), invented: rgb("#FB7185") };
+/** Only confirmed is ever seen on paper. The others are seen in the dark, before the glass. */
+const TONES = { confirmed: rgb("#07845F"), unclear: rgb("#FBBF24"), invented: rgb("#FB7185") };
 const SKY_INK = rgb("#07527C");
 const WHITE = rgb("#F1F5F9");
 const MISSING_INK = rgb("#8F1036");
@@ -33,7 +34,7 @@ const FOV = 26;
  * How much of the scene has to fit, for each shape of stage. A phone has no room beside the rails
  * for their names, so there the rails are further apart and each name sits above its phrases.
  */
-const WIDE = { width: 16.4, height: 8.9, yaw: -0.26, railGap: 0.86, shift: 0.2, pan: 0.2, values: 2.75, nameSize: 1, lineHeight: 0.74 };
+const WIDE = { width: 16.4, height: 8.9, yaw: -0.26, railGap: 0.86, shift: 0.08, pan: 0.16, values: 2.75, nameSize: 1, lineHeight: 0.74 };
 const NARROW = { width: 11.2, height: 13.8, yaw: -0.13, railGap: 1.42, shift: 0.34, pan: 0.26, values: 0, nameSize: 1.25, lineHeight: 0.62 };
 const TEXT_SIZE = 0.46;
 const WORD_SPACE = 0.06;
@@ -47,9 +48,11 @@ const LINES = 8;
 const LABEL_ROOM = 2;
 
 /** Time to read the message before its first phrase moves. */
-const OPENING = 1.1;
-/** The sheet comes out of the glass first, so the phrases have something to land on. */
-const SHEET_FROM = 0.35;
+const OPENING = 1.3;
+/** The view turns towards the sheet as it comes out, before the first phrase lands on it. */
+const TURN_FROM = 0.5;
+const TURN = 2;
+const SHEET_FROM = 1.1;
 const SHEET_OUT = 1.5;
 const STEP = 0.75;
 const TRAVEL = 2.4;
@@ -71,6 +74,8 @@ interface Traveller {
   rail: number;
   /** Distance from the start of the rail, after any phrase already on it. */
   offset: number;
+  /** Where a vague phrase waits in front of the glass. */
+  held: { x: number; y: number; scale: number };
   /** A phrase wider than its column starts smaller, so it never begins inside the glass. */
   home: { x: number; y: number; tilt: number; scale: number };
   start: number;
@@ -129,8 +134,7 @@ export function createGateScene(
   const names = rows.map((row) => add(new Label(row.label, { font: fonts.ui, weight: 500, size: 0.27 }, SOFT_INK, SOFT_INK, SOFT_INK), 2));
   const yours = add(new Label("Your claim", { font: fonts.ui, weight: 600, size: 0.27 }, SKY_INK, SKY_INK, SKY_INK), 2);
   const gaps = rows.map((row) =>
-    // A vague phrase already marks its rail as open.
-    row.confirmed.length + row.unclear.length > 0
+    row.confirmed.length > 0
       ? null
       : add(new Label(TO_BE_CONFIRMED, { font: fonts.ui, weight: 500, size: 0.32 }, MISSING_INK, MISSING_INK, MISSING_INK), 2),
   );
@@ -155,8 +159,8 @@ export function createGateScene(
     label.set("uUnderline", 1);
     if (kind === "unclear") label.set("uDashes", label.width * 5);
     const offset = used[rail];
-    if (kind !== "invented") used[rail] += label.width + 0.22;
-    return { label, kind, rail, offset, start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0, scale: 1 } };
+    if (kind === "confirmed") used[rail] += label.width + 0.22;
+    return { label, kind, rail, offset, start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0, scale: 1 }, held: { x: 0, y: 0, scale: 1 } };
   });
 
   /** The message in reading order. Quoted phrases are the travellers above, so only their places are kept. */
@@ -168,10 +172,13 @@ export function createGateScene(
     return { label, home: { x: 0, y: 0 } };
   });
   const claims = travellers.filter((t) => t.kind === "invented");
+  const waiting = travellers.filter((t) => t.kind === "unclear");
   const heading = (text: string) => add(new Label(text, { font: fonts.ui, weight: 600, size: 0.3 }, SKY, SKY, SKY), 5);
   const wrote = heading("The client wrote");
   const guessed = heading("An AI would guess");
+  const vague = heading("Too vague to promise");
 
+  const lastStart = OPENING + (queue.length - 1) * STEP;
   const landed = OPENING + (queue.length - 1) * STEP + TRAVEL;
   const end = landed + SETTLE;
   let valueStart = 0;
@@ -197,7 +204,7 @@ export function createGateScene(
       else word.home = place;
       x += word.label.width + WORD_SPACE;
     });
-    const columns = right - left > 4.6 ? 2 : 1;
+    const columns = right - left > 6.4 ? 2 : 1;
     const claimsAt = (line + 1) * lineHeight + 0.75;
     const height = claimsAt + Math.ceil(claims.length / columns) * lineHeight;
     const top = height / 2 - lineHeight / 2 - 0.2;
@@ -215,13 +222,20 @@ export function createGateScene(
         scale: columns === 1 ? fit(claim.label) : 1,
       };
     });
+    // Vague phrases queue in front of the glass, clear of the lines the confirmed ones travel along.
+    waiting.forEach((phrase, i) => {
+      const scale = fit(phrase.label);
+      phrase.held = { x: right - phrase.label.width * scale, y: railY(3) + ((waiting.length - 1) / 2 - i) * view.lineHeight, scale };
+    });
+    vague.scale.setScalar(fit(vague));
+    vague.place(right - vague.width * vague.scale.x, railY(3) + ((waiting.length - 1) / 2) * view.lineHeight + 0.66, 0);
     return height;
   }
 
   /** Acts out one thrown claim. Returns whether it is still moving. */
   function fly({ label, verdict, clock }: Thrown, light: (y: number, strength: number, tone: typeof SKY) => void): boolean {
     const y = railY(LINES - 1) - 0.06;
-    const passes = verdict === "passed" || verdict === "vague";
+    const passes = verdict === "passed";
     const room = passes ? sheetWidth - 0.42 - valueStart : -GLASS_REACH + 0.3 - edge;
     const small = Math.min(1, room / label.width);
     label.scale.setScalar(small);
@@ -234,6 +248,13 @@ export function createGateScene(
       label.place(x, y, 0);
       if (x < 0.1 && x + width > -0.1) light(y, 1, SKY);
       return clock < 1.5;
+    }
+    if (verdict === "vague") {
+      const at = clamp(clock / 1.1);
+      label.set("uHeld", clamp((clock - 0.7) / 0.4));
+      label.place(mix(from, -GLASS_REACH - 0.2 - width, easeOut(at)), y, 0);
+      if (at > 0.5) light(y, 1.4 - at, TONES.unclear);
+      return at < 1;
     }
     const hit = 0.42;
     const stop = -GLASS_REACH - width + 0.35;
@@ -283,7 +304,7 @@ export function createGateScene(
       tall = Math.max(tall, compose(spread(tall).left, right) + LABEL_ROOM);
       valueStart = RAIL_START + view.values;
       // The brief stays on screen once it is finished, so its longest line has to fit as well.
-      const longest = valueStart + Math.max(...used);
+      const longest = valueStart + Math.max(3, ...used);
       const lineEnd = () => {
         const { half, shift } = spread(tall);
         const nearness = (longest * Math.sin(-view.yaw)) / (tall / 2 / Math.tan((FOV * Math.PI) / 360));
@@ -325,9 +346,13 @@ export function createGateScene(
       const written = clamp((out - 0.55) / 0.4);
       rails.material.opacity = written;
       yours.set("uOpacity", written);
+      // What is left of the message fades once its last phrase has gone.
+      const left = 1 - clamp((now - lastStart + 0.8) / 1.4);
+      wrote.set("uOpacity", left);
+      vague.set("uOpacity", waiting.length > 0 ? 1 - left : 0);
 
       // The view starts centred on the message and turned towards it, and ends almost square to the sheet.
-      const arrived = ease(clamp(now / (end * 0.5)));
+      const arrived = ease(clamp((now - TURN_FROM) / TURN));
       world.position.x = rest + pan * (1 - arrived);
       world.rotation.y = view.yaw * mix(1.5, 1, arrived) + pointer.x * 0.08 - scroll * 0.3;
       world.rotation.x = pointer.y * 0.03 + scroll * 0.05;
@@ -344,7 +369,7 @@ export function createGateScene(
       };
 
       const clear = rows.map(() => 1);
-      travellers.forEach(({ label, kind, rail, offset, home, start }, i) => {
+      travellers.forEach(({ label, kind, rail, offset, home, held, start }, i) => {
         const progress = clamp((now - start) / TRAVEL);
         const lift = ease(clamp(progress * 2.4));
         const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
@@ -362,6 +387,13 @@ export function createGateScene(
           opacity = 1 - drop;
           label.place(x, homeY - drop * drop * 1.6, 0);
           if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), TONES.invented);
+        } else if (kind === "unclear") {
+          const at = ease(clamp(progress * 1.5));
+          label.set("uHeld", clamp((at - 0.6) / 0.4));
+          label.scale.setScalar(mix(home.scale, held.scale, at));
+          label.rotation.z = home.tilt * (1 - lift);
+          label.place(mix(home.x, held.x, at), mix(homeY, held.y, at), 0);
+          if (at > 0.6 && progress < 1) light(held.y, Math.sin(((at - 0.6) / 0.4) * Math.PI * 0.5) * (1 - progress) * 2, TONES.unclear);
         } else {
           const x = mix(home.x, valueStart + offset, ease(progress));
           label.rotation.z = home.tilt * (1 - lift);
@@ -377,7 +409,9 @@ export function createGateScene(
       names.forEach((label, rail) => label.set("uOpacity", clear[rail] * written));
 
       words.forEach(({ label, home }, i) => {
-        if (home) label.place(home.x, home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03, 0);
+        if (!home) return;
+        label.place(home.x, home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03, 0);
+        label.set("uOpacity", left);
       });
 
       const lastClaim = claims.at(-1);

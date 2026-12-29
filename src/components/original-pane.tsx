@@ -142,7 +142,7 @@ export function ScanningPane({ text, names, piiOn, done }: { text: string; names
   const details = useMemo(() => maskPII(text, names).replacements, [text, names]);
   return (
     <Pane title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
-      <Pipeline vertical running done={done} piiOn={piiOn} className="mb-5 min-[1400px]:hidden" />
+      <Pipeline vertical running done={done} piiOn={piiOn} className="mb-5 min-[1600px]:hidden" />
       <p className={cn(messageClass(text), "text-body")}>
         <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />
       </p>

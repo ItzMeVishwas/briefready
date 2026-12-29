@@ -26,9 +26,11 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Final audit:** Vishwas Cheedalla wrote the audit checklist and asked for the gate decision trace, the exclusion trigger, the impact tags, the self-test steps and Undo Remove. Claude Code tested the running app against it, fixed what failed and wrote the tests.
 
+- **Round 2 polish:** Vishwas Cheedalla asked for a research memo and an upgrade within set limits. Claude Code chose and built the paper and glass design, the hero that visitors can scrub and throw claims at, the proof report, the saved or live label with Re-run Live, the shared sample answers, and the second look by the built-in rules. A separate Claude review agent scored the result once (30/40 for design, 15/20 technical), before the fixes that followed.
+
 ## Example content
 
-The guesses in "See What Generic AI Would Invent" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
+The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
 
 ## Test data
 

@@ -4,14 +4,14 @@ import { sentenceEnd, sentenceStart } from "./sentences";
 
 export const NEGATION_WINDOW = 35;
 
-/** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget"). */
+/** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
     [
-      "(?:don'?t|do not)(?! forget)",
+      "(?:don'?t|do not)(?! forget| rush)",
       "doesn'?t", "does not", "won'?t", "will not",
-      "no(?! (?:later|more|less|fewer|longer) than| problem|-code)",
-      "not(?! (?:only|just|later than|more than|less than))",
+      "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
+      "not(?! (?:only|just|later than|more than|less than|urgent|in a (?:rush|hurry)))",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never", "except", "out of scope", "leave out", "instead of", "rather than", "neither", "nor",
     ].join("|") +

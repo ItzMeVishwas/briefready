@@ -194,7 +194,7 @@
 }
 /* A sheet lit from its top edge, lying on the obsidian. */
 @utility sheet {
-  background: linear-gradient(178deg, #f0f4f9, #e6ebf2 34%, #e3e9f1);
+  background: #e6ebf2 linear-gradient(178deg, #f0f4f9, #e6ebf2 34%, #e3e9f1);
   box-shadow:
     0 1px 0 #ffffff inset,
     0 18px 40px -12px rgb(2 6 16 / 0.7);

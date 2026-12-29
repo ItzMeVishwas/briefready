@@ -27,7 +27,7 @@ const VERTEX = /* glsl */ `
 
 /**
  * Draws a phrase differently on each side of the gate, letter by letter. Left of the glass it is
- * loose, dim text. Inside the glass it bends and splits. Right of it, it is sharp and underlined
+ * loose, dim text, or lit in its verdict's colour when it is held there. Inside the glass it bends and splits. Right of it, it is sharp and underlined
  * in the colour of its verdict.
  */
 const FRAGMENT = /* glsl */ `
@@ -38,6 +38,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uOpacity;
   uniform float uDashes;
   uniform float uReject;
+  uniform float uHeld;
   uniform float uUnderline;
   uniform vec3 uRaw;
   uniform vec3 uClear;
@@ -60,9 +61,10 @@ const FRAGMENT = /* glsl */ `
 
     vec3 color = mix(uRaw, uClear, through);
     color = mix(color, vec3(0.22, 0.74, 0.97) * (0.55 + 0.45 * rays) + 0.18, inside);
-    float alpha = letter * mix(0.72, 1.0, max(through, inside));
+    color = mix(color, uTone, uHeld);
+    float alpha = letter * mix(0.72, 1.0, max(uHeld, max(through, inside)));
 
-    float under = step(0.055, vUv.y) * step(vUv.y, 0.1) * step(0.02, vUv.x) * step(vUv.x, 0.98) * through * uUnderline * (1.0 - uReject);
+    float under = step(0.055, vUv.y) * step(vUv.y, 0.1) * step(0.02, vUv.x) * step(vUv.x, 0.98) * max(through, uHeld) * uUnderline * (1.0 - uReject);
     if (uDashes > 0.0) under *= step(fract(vUv.x * uDashes), 0.6);
     color = mix(color, uTone, under * (1.0 - letter));
     alpha = max(alpha, under);
@@ -110,7 +112,7 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
         uniforms: {
           uMap: { value: map }, uX: { value: 0 }, uWidth: { value: width },
           uGateIn: { value: -0.6 }, uGateOut: { value: 0.6 }, uTime: { value: 0 }, uOpacity: { value: 1 },
-          uDashes: { value: 0 }, uReject: { value: 0 }, uUnderline: { value: 0 },
+          uDashes: { value: 0 }, uReject: { value: 0 }, uHeld: { value: 0 }, uUnderline: { value: 0 },
           uRaw: { value: raw }, uClear: { value: clear }, uTone: { value: tone },
         },
       }),
@@ -118,7 +120,7 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
     this.width = width;
   }
 
-  set(name: "uTime" | "uOpacity" | "uDashes" | "uReject" | "uUnderline" | "uGateIn" | "uGateOut", value: number) {
+  set(name: "uTime" | "uOpacity" | "uDashes" | "uReject" | "uHeld" | "uUnderline" | "uGateIn" | "uGateOut", value: number) {
     this.material.uniforms[name].value = value;
   }
 

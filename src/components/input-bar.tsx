@@ -90,7 +90,9 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
           </span>
         </button>
       )}
-      {folded && answer && <div className="relative lg:hidden">{answer}</div>}
+      {folded && (answer || loading) && (
+        <div className="relative flex min-h-10 items-center text-body lg:hidden">{answer ?? "Reviewing the message"}</div>
+      )}
       <div>
         {!compact && (
           <p className="relative mb-3 text-[0.9375rem] text-foreground">
@@ -116,7 +118,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
           </motion.div>
           {compact && (
             <div className="ml-auto flex items-center gap-3 max-lg:hidden">
-              {loading ? <div className="max-[1399px]:hidden">{pipeline}</div> : answer}
+              {loading ? <div className="max-[1599px]:hidden">{pipeline}</div> : answer}
               <Button data-fold variant="outline" aria-expanded={!folded} onClick={toggle} className="h-8 bg-transparent px-3 dark:bg-transparent">
                 {folded ? "Change Message" : "Close"}
                 <ChevronDown aria-hidden className={cn("transition-transform", !folded && "rotate-180")} />

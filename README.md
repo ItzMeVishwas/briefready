@@ -8,10 +8,10 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 
 ## Try it in 30 seconds
 
-1. On the landing page, select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
-2. Point at any quote in the review. A line of light runs to the client's exact words. The small line under each quote shows every check it went through.
+1. On the landing page, type something the client never said into **Try to get something past the gate** and select **Throw It**. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
+2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
-4. In the message box, delete a phrase that was quoted. The review shows at once which proof is gone.
+4. Select **Change Message** (**Edit** on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.
 5. Untick a question, switch between **Email** and **Chat**, then use **Copy Questions** or **Copy Brief**.
 
 Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
@@ -20,12 +20,15 @@ Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page. The 3D hero shows the salon message passing through the gate. The live gate further down runs the real check on every keystroke. |
+| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief on paper. You can scrub it back and forth, and throw your own claim at it. The live gate further down runs the real check on every keystroke. |
 | `/workspace` | The product: message, seven-part review, brief and client reply. The session is kept in this browser only. |
 | `/workspace?sample=case-1` to `case-4` | Opens the workspace and reviews that sample at once. |
 | `/api/review` | Stateless review endpoint. |
+| `/api/review/sample/case-1` to `case-4` | The same review for an untouched sample. The answer can be kept by the network and shared by visitors, so demos do not use up the AI quota. |
 
 Every quote, position and question on the landing page is worked out by the same code that runs a review, using the built-in rules. Only the invented guesses are written by hand, and a test checks that none of them has proof in the message.
+
+The interface has two materials. Dark glass is where claims are checked. Paper holds only finished output: the brief, the questions and the message to the client.
 
 The 3D scenes use plain Three.js in `src/lib/three/`. They pause when hidden, free their graphics memory when you leave the page, and give way to a still picture when WebGL is missing or reduced motion is on.
 
@@ -61,6 +64,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
+| Second look | The built-in rules read every message as well. They add exclusions a model skipped or paraphrased, and rescue a plain fact from a quote that was held back only for a vague word beside it. All of it goes through the same gate. This matters most for the backup models, which miss more. |
 | Questions | One proven fact never hides another gap. Budget is asked until an amount is proven, and sign-off until a finish line is. |
 
 Brief and checklist text is taken from the verified quote, never from the model's paraphrase.
@@ -84,6 +88,8 @@ The plan is the build specification in [CLAUDE.md](CLAUDE.md). Everything it lis
 | The negation check follows whole lists, not only 35 characters | Testing showed that the end of a long "don't include" list could slip through as Confirmed. |
 | Orders aimed at the AI are blocked, and two launch dates that disagree are both Unclear | Real quotes can still mislead. Neither case was in the plan. |
 | If the server cannot be reached, the same rules run in the browser | The review keeps working offline once the page has loaded. |
+| The light "paper" surface for finished output | The plan was all dark. One light surface shows at a glance what is ready to send. |
+| Samples are answered from a shared copy | Each review uses Groq quota. Many visitors opening the same sample could have used it up. |
 | The tools under "See the proof" | They let a reader check the claims on this page instead of trusting them. |
 
 ## Named for Round 3, not built yet
@@ -104,16 +110,17 @@ These features run in the browser. None of them calls an AI model.
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
 | Try to Break the Gate | Attacks run through the same gate code as real reviews. Stopped attacks are counted in the results pill, apart from the review's own numbers. |
-| Gate decision trace | One line under each review item with every check and its result, such as `Match 40–51 · Negation: clear · Vagueness: clear → Confirmed`. |
+| Gate decision trace | Point at a quote and the line under the message shows every check and its result, such as `Match 40–51 · Negation: clear · Vagueness: clear → Confirmed`. |
 | Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
 | Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |
 | Live proof check | Edit the message after a review and every quote is checked again against your new text. |
 | Evidence map | The whole message as one strip, showing which parts are quoted. Point at it for the share. |
-| Character readout | The exact character positions of a quote, and how many of them match. |
 | X-Ray | Dims everything in the message that no review item quotes and no vague term marks. |
 | Generic AI Diff | Typical guesses beside the verified brief. The guesses are examples written for this app, not output from another AI, and each one is checked live against the message. |
 | Readiness verdict | Whether the brief is ready to quote, how many of the seven parts are open, and a jump to the questions that close them. |
-| Brief citations | The character positions that prove each brief line. Point at one to light up the words. |
+| Brief citations | A quote mark beside each proven brief line. Point at it to light up the words. |
+| Proof report | One copy of the brief with every quote, its position and the checks it passed, plus the engine, the time and a SHA-256 fingerprint of the message. Personal details stay as tokens while PII Guard is on. |
+| Saved or live | Says whether an answer was made for you or saved, and how old it is. **Re-run Live** asks the AI again and skips every saved copy. |
 | Scope clarity ring | The share of the seven dimensions that are settled. Select a segment to jump to that part. |
 | Message preview | The email or chat message exactly as it will be copied, renumbered as you tick questions. |
 
@@ -145,7 +152,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
@@ -158,6 +165,8 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - One pasted message at a time, up to 6,000 characters. No file upload.
 - Not yet tested on a physical phone or with a screen reader. Phone layouts were checked at phone sizes in desktop Chrome.
 - The rate limit and the 60-second result cache live in memory, per server instance.
+- A saved sample answer can be up to a day old, or longer while a new one is being fetched. The app shows its age.
+- The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
 - Vague terms, negation cues and the built-in rules are English only.
 
 ## Boilerplate and libraries (Rule 6)
