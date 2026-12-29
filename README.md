@@ -11,7 +11,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 1. On the landing page, type something the client never said into **Try to get something past the gate** and select **Throw It**. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
 2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
-4. Select **Change Message** (**Edit** on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.
+4. Select **Change Message** (under the **Message** tab on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.
 5. Untick a question, switch between **Email** and **Chat** or change the tone, then use **Copy Questions** or **Copy Brief**.
 
 Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
@@ -171,7 +171,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 810 tests in 42 files. Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 813 tests in 42 files. Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 

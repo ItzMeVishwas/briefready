@@ -20,7 +20,7 @@ import { ClarityRing } from "./clarity-ring";
 import { CopyButton } from "./copy-button";
 import { EditableText } from "./editable-text";
 import { MessagePreview } from "./message-preview";
-import { Pane } from "./pane";
+import { BRIEF_TITLE, Pane } from "./pane";
 import { Segmented } from "./segmented";
 import { AddedByYou, ToBeConfirmedBadge } from "./status-badge";
 
@@ -65,9 +65,9 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
     <Pane
       paper
       fresh={fresh}
-      title="Draft brief & client reply"
+      title={BRIEF_TITLE}
       actions={
-        <Button variant="outline" onClick={onCompare} aria-label="Generic AI Diff: see what generic AI would invent" className="h-8 bg-background/60 max-lg:h-10 dark:bg-background/60">
+        <Button variant="ghost" onClick={onCompare} aria-label="Generic AI Diff: see what generic AI would invent" className="-mr-2 h-8 px-2 text-body max-lg:h-10">
           <GitCompareArrows aria-hidden />
           Generic AI Diff
         </Button>
@@ -94,9 +94,6 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
         </div>
       }
     >
-      <p className="mb-3 leading-relaxed text-muted-foreground">
-        Select a line to edit it, or a quote mark to see its proof.
-      </p>
       <dl>
         {brief.map((row) => (
           <div key={row.id} className="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-start gap-x-1 border-b py-1 last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto] lg:max-xl:grid-cols-[minmax(0,1fr)_auto]">
@@ -124,6 +121,9 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
           </div>
         ))}
       </dl>
+      <p className="mt-3 leading-relaxed text-muted-foreground">
+        Select a line to edit it, or a quote mark to see its proof.
+      </p>
 
       <Section title="Deliverables checklist" onUndo={state.checklist.removed.length > 0 ? () => dispatch({ type: "undoRemoveCheck" }) : undefined}>
         {checklist.length === 0 && <div className="py-1.5"><ToBeConfirmedBadge /></div>}

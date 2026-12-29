@@ -36,7 +36,7 @@ export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
           <Button variant="ghost" className="h-9 px-2 text-body max-lg:h-10" disabled={!on} title="Hide names">
             <UserRoundX aria-hidden className="max-sm:min-[430px]:hidden" />
             <span className="max-xl:hidden">{names.length > 0 ? "Names hidden:" : "Hide names"}</span>
-            <span className="max-[429px]:sr-only xl:hidden"><span className="sr-only">Hide </span>{names.length > 0 ? "Names:" : "Names"}</span>
+            <span className={cn("max-[429px]:sr-only xl:hidden", names.length === 0 && "lg:max-xl:sr-only")}><span className="sr-only">Hide </span>{names.length > 0 ? "Names:" : "Names"}</span>
             {names.length > 0 && <span>{names.length}</span>}
           </Button>
         </PopoverTrigger>

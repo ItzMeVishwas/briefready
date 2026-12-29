@@ -254,17 +254,26 @@
     0 18px 40px -12px rgb(2 6 16 / 0.7);
 }
 
-/* The brief arrives the way it does on the landing page: drawn out from the gate side. */
+/* The three columns of the workspace. The brief is the widest, because it is what the user leaves with. */
+@utility bench {
+  display: grid;
+  min-height: 0;
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr) minmax(0, 1.16fr);
+    column-gap: 0.75rem;
+  }
+}
+
+/* The sheet is always there. What is proven is written onto it from the gate side. */
 @utility sheet-in {
   animation: sheet-in 620ms var(--ease-settle) backwards;
 }
 @keyframes sheet-in {
   from {
     clip-path: inset(0 100% 0 0);
-    transform: translate3d(-24px, 0, 0);
   }
   to {
-    clip-path: inset(0 0 -60px 0);
+    clip-path: inset(0);
   }
 }
 

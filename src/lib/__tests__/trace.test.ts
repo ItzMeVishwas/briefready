@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReview } from "@/lib/review";
 import type { Proposal } from "@/lib/schema";
+import type { EffectiveItem } from "@/lib/workspace/state";
 import { exclusionTrigger, gateTrace, traceSentence, traceText } from "@/lib/workspace/trace";
 
 const claim = (dimension: Proposal["dimension"], sourceQuote: string, status: Proposal["status"] = "Confirmed"): Proposal =>
@@ -72,5 +73,35 @@ describe("exclusion trigger", () => {
   });
   it("admits when it cannot tell", () => {
     expect(exclusionTrigger("Need a blog", [7, 11])).toBeNull();
+  });
+});
+
+describe("the checks as a list", () => {
+  const text = "Need a booking form, a simple page. No blog. Launch ASAP.";
+  const item = (quote: string, extra: Partial<EffectiveItem> = {}): EffectiveItem => {
+    const start = text.indexOf(quote);
+    return {
+      id: "x", dimension: "features", label: quote, sourceQuote: quote, span: [start, start + quote.length], status: "Confirmed",
+      exclusionFlag: false, blockedClaim: null, reason: null, byUser: false, ...extra,
+    } as EffectiveItem;
+  };
+
+  it("says for each check whether the quote came through it", () => {
+    expect(gateTrace(text, item("booking form"), [])!.checks).toEqual([
+      { text: "Found at characters 8 to 19.", ok: true },
+      { text: "Nothing rules it out.", ok: true },
+      { text: "No vague words.", ok: true },
+    ]);
+  });
+
+  it("marks the check that held a quote back", () => {
+    expect(gateTrace(text, item("No blog", { exclusionFlag: true, status: "Unclear" }), [])!.checks.map((c) => c.ok)).toEqual([true, false]);
+    expect(gateTrace(text, item("booking form", { status: "Unclear" }), [])!.checks.at(-1)).toEqual({ text: "The AI was not sure what it means.", ok: false });
+    expect(gateTrace(text, item("x", { span: null, blockedClaim: "Five pages" }), [])!.checks).toEqual([{ text: "Not found anywhere in the message, so it was blocked.", ok: false }]);
+  });
+
+  it("reads the same as the sentence", () => {
+    const trace = gateTrace(text, item("booking form"), [])!;
+    expect(traceSentence(trace)).toBe(trace.checks.map((c) => c.text).join(" "));
   });
 });

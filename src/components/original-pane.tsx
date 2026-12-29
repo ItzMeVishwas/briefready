@@ -1,6 +1,6 @@
 "use client";
 
-import { ScanEye } from "lucide-react";
+import { Check, PencilLine, ScanEye, X } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -10,11 +10,13 @@ import type { VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
-import { gateTrace, traceSentence } from "@/lib/workspace/trace";
+import { gateTrace } from "@/lib/workspace/trace";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
 import { badgeClass, statusClass, StatusIcon } from "./status-badge";
+
+export const MESSAGE_TITLE = "Original message";
 
 interface Props {
   text: string;
@@ -27,6 +29,7 @@ interface Props {
   fresh: boolean;
   highlighted: string | null;
   onXray: (on: boolean) => void;
+  onEdit: () => void;
   onHover: (id: string | null) => void;
   /** Select an item. `move` also takes the user to it in the review. */
   onSelect: (id: string, move: boolean) => void;
@@ -46,7 +49,7 @@ export const MARK_CLASS: Record<SegmentKind, string> = {
   excluded: "evidence-excluded",
 };
 
-export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onHover, onSelect }: Props) {
+export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHover, onSelect }: Props) {
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
@@ -55,29 +58,44 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
 
   return (
     <Pane
-      title="Original message"
+      title={MESSAGE_TITLE}
+      snug
       actions={
-        <Button
-          variant="outline"
-          aria-pressed={xray}
-          onClick={() => onXray(!xray)}
-          title="Dim every word that no review item quotes"
-          className="h-8 bg-background/60 aria-pressed:border-primary aria-pressed:bg-selected aria-pressed:text-foreground max-lg:h-10 dark:bg-background/60 dark:aria-pressed:bg-selected"
-        >
-          <ScanEye aria-hidden className={xray ? "text-primary" : undefined} />
-          X-Ray
-        </Button>
+        <>
+          <Button
+            variant="ghost"
+            aria-pressed={xray}
+            onClick={() => onXray(!xray)}
+            title="Dim every word that no review item quotes"
+            className="h-8 px-2 text-body aria-pressed:bg-selected aria-pressed:text-foreground max-lg:h-10 dark:aria-pressed:bg-selected"
+          >
+            <ScanEye aria-hidden className={cn("lg:max-xl:hidden", xray && "text-primary")} />
+            X-Ray
+          </Button>
+          <Button variant="ghost" data-edit onClick={onEdit} className="-mr-2 h-8 px-2 text-body max-lg:h-10">
+            <PencilLine aria-hidden className="lg:max-xl:hidden" />
+            <span>Change<span className="lg:max-xl:sr-only"> Message</span></span>
+          </Button>
+        </>
       }
-      toolbar={<EvidenceMap segments={segments} length={text.length} highlighted={highlighted} />}
+      rule={<EvidenceMap segments={segments} length={text.length} highlighted={highlighted} />}
       footer={
-        <div className="grid min-h-10 items-center text-body *:[grid-area:1/1]">
-          {/* Both lines share one cell, so the footer never changes height. */}
-          <p className={cn("transition-opacity", match && "opacity-0")} aria-hidden={match ? true : undefined}>
-            Select any marked phrase to see the checks it went through.
-          </p>
-          {match && (
-            <p data-readout className="leading-snug text-foreground">
-              {trace ? traceSentence(trace) : `Characters ${match.from} to ${match.to}: ${match.matched} of ${match.length} match`}
+        // Tall enough for three checks, so the message above keeps its height while phrases are pointed at.
+        <div className="min-h-[4.75rem] pt-1 text-body">
+          {!match ? (
+            <p>Select any marked phrase to see the checks it went through.</p>
+          ) : trace ? (
+            <ul data-readout className="space-y-1.5">
+              {trace.checks.map(({ text: words, ok }) => (
+                <li key={words} className="flex items-start gap-2 leading-snug text-foreground">
+                  {ok ? <Check aria-hidden className="mt-px size-4 shrink-0 text-confirmed" /> : <X aria-hidden className="mt-px size-4 shrink-0 text-missing" />}
+                  <span>{words}{" "}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p data-readout className="text-foreground">
+              Characters {match.from} to {match.to}: {match.matched} of {match.length} match
             </p>
           )}
         </div>
@@ -116,11 +134,11 @@ const BAND_CLASS: Record<SegmentKind, string> = {
   excluded: "bg-missing",
 };
 
-/** The whole message as one strip, with every cited phrase at its true position and width. */
+/** The line under the heading is the whole message, with every cited phrase at its true position and width. */
 function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; length: number; highlighted: string | null }) {
   const share = citedShare(segments);
   return (
-    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative h-3 overflow-hidden rounded-sm bg-background">
+    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative mx-4 h-1 shrink-0 overflow-hidden rounded-full bg-border">
         {segments.map((segment) => {
           const kind = segmentKind(segment);
           if (!kind) return null;
@@ -141,14 +159,14 @@ function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; l
 export function ScanningPane({ text, names, piiOn, done }: { text: string; names: string[]; piiOn: boolean; done: PipelineProgress }) {
   const details = useMemo(() => maskPII(text, names).replacements, [text, names]);
   return (
-    <Pane title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
-      <Pipeline vertical running done={done} piiOn={piiOn} className="mb-5 min-[1600px]:hidden" />
-      <p className={cn(messageClass(text), "text-body")}>
-        <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />
-      </p>
-      <div aria-hidden className="absolute inset-px overflow-hidden max-lg:rounded-t-[7px]">
-        <div className="scanline" />
+    <Pane title={MESSAGE_TITLE} bodyClassName="max-lg:min-h-72">
+      <div className="relative overflow-hidden pb-3">
+        <p className={cn(messageClass(text), "text-body")}>
+          <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />
+        </p>
+        <div aria-hidden className="scanline" />
       </div>
+      <Pipeline done={done} piiOn={piiOn} className="mt-6" />
     </Pane>
   );
 }

@@ -12,36 +12,21 @@ export type PipelineProgress = 0 | 1 | 2 | 4;
 
 const SPRING = { type: "spring", stiffness: 420, damping: 24 } as const;
 
-export function Pipeline({ done, running, piiOn, vertical, className }: {
-  done: PipelineProgress;
-  running: boolean;
-  piiOn: boolean;
-  vertical?: boolean;
-  className?: string;
-}) {
+/** The four stages of the review that is running now. */
+export function Pipeline({ done, piiOn, className }: { done: PipelineProgress; piiOn: boolean; className?: string }) {
   const stages = [
     piiOn ? "PII Masked Locally" : "PII Guard Off",
-    running && done === 1 ? "Extracting 7 Dimensions" : "7 Dimensions Extracted",
-    running && done === 2 ? "Quote-Span Gate Verifying" : "Quote-Span Gate",
+    done === 1 ? "Extracting 7 Dimensions" : "7 Dimensions Extracted",
+    done === 2 ? "Quote-Span Gate Verifying" : "Quote-Span Gate",
     "Verified Result",
   ];
   return (
-    <ol aria-label="Review stages" className={cn("flex text-[0.8125rem]", vertical ? "flex-col gap-2.5" : "items-center", className)}>
+    <ol aria-label="Review stages" className={cn("flex flex-col gap-2.5 text-[0.8125rem]", className)}>
       {stages.map((stage, i) => {
         const finished = i < done;
-        const active = running && i === done;
+        const active = i === done;
         return (
           <li key={i} className="flex items-center" aria-current={active ? "step" : undefined}>
-            {i > 0 && !vertical && (
-              <span aria-hidden className="relative mx-2 h-px w-5 bg-border">
-                <motion.span
-                  className="absolute inset-0 origin-left bg-primary"
-                  initial={false}
-                  animate={{ scaleX: finished || active ? 1 : 0 }}
-                  transition={SPRING}
-                />
-              </span>
-            )}
             <motion.span
               aria-hidden
               initial={false}

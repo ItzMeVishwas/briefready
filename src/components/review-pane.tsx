@@ -1,8 +1,8 @@
 "use client";
 
-import { Ban, ChevronDown, Link2Off, ShieldX, Undo2, Unplug } from "lucide-react";
+import { Ban, ChevronDown, Link2Off, RotateCw, ShieldX, Undo2, Unplug } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { DIMENSIONS } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
-import { STATUSES, type Span, type Status, type VagueTerm } from "@/lib/schema";
+import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
 import { segmentKind } from "@/lib/workspace/segments";
@@ -20,18 +20,25 @@ import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
 import { MARK_CLASS } from "./original-pane";
 import { AnimatedNumber } from "./animated-number";
+import { GatePill } from "./gate-pill";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
-import { AddedByYou, badgeClass, ExclusionFlag, statusClass, StatusIcon } from "./status-badge";
+import { AddedByYou, badgeClass, ExclusionFlag, statusClass, StatusIcon, statusTone } from "./status-badge";
 
 export type StatusFilter = "all" | Status;
+
+export const REVIEW_TITLE = "Seven-part review";
 
 interface Props {
   text: string;
   items: EffectiveItem[];
   vagueTerms: VagueTerm[];
-  engine: string;
+  telemetry: Telemetry;
+  /** Attacks the user launched and the gate stopped. Never mixed into the review's own counts. */
+  attacksStopped: number;
+  /** Where the answer came from, or how the proof stands after the message was edited. */
+  note: ReactNode;
   details: Replacement[];
   piiOn: boolean;
   /** What the live proof check found, by item, after the message was edited. */
@@ -47,7 +54,7 @@ interface Props {
 }
 
 export function ReviewPane({
-  text, items, vagueTerms, engine, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry,
+  text, items, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -56,7 +63,7 @@ export function ReviewPane({
       id: status,
       content: (
         <>
-          <StatusIcon status={status} className="max-sm:hidden lg:max-xl:hidden" />
+          <StatusIcon status={status} className={cn("max-sm:hidden lg:max-xl:hidden", statusTone(status))} />
           <span>{status} <AnimatedNumber value={items.filter((i) => i.status === status).length} /></span>
         </>
       ),
@@ -65,12 +72,22 @@ export function ReviewPane({
 
   return (
     <Pane
-      title="Verified 7-dimension review"
+      title={REVIEW_TITLE}
+      actions={<GatePill telemetry={telemetry} attacksStopped={attacksStopped} />}
       bodyClassName="py-1"
-      toolbar={<Segmented name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="w-full lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
+      toolbar={<Segmented quiet name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="-mx-2 lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
+      footer={
+        <div className="flex min-h-9 flex-wrap items-center gap-x-3 text-body">
+          <div className="min-w-0 flex-1">{note}</div>
+          <Button variant="ghost" onClick={onRetry} title="Ask the AI again, without any saved answer" className="-mr-2 h-8 px-2 text-primary max-lg:h-10">
+            <RotateCw aria-hidden />
+            Re-run Live
+          </Button>
+        </div>
+      }
     >
-      {engine === RULES_ONLY_ENGINE && (
-        <p role="status" className="my-3 flex gap-2 rounded-lg border border-unclear-border bg-unclear-surface p-3 leading-relaxed text-unclear">
+      {telemetry.engine === RULES_ONLY_ENGINE && (
+        <p role="status" className="mt-3 mb-1 flex gap-2 rounded-md bg-unclear-surface px-3 py-2.5 leading-snug text-unclear">
           <Unplug aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
             No AI model could be reached, so built-in rules made this review. They may miss a detail.{" "}
@@ -86,8 +103,8 @@ export function ReviewPane({
           const own = shown.filter((i) => i.dimension === d.id);
           if (own.length === 0) return null;
           return (
-            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="border-b py-3 last:border-b-0 max-lg:scroll-mt-16">
-              <h3 id={`dim-${d.id}`} className="mb-1 font-semibold">{d.label}</h3>
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className={cn("border-b last:border-b-0 max-lg:scroll-mt-16", isGap(own) ? "relative py-1" : "pt-2 pb-1")}>
+              <h3 id={`dim-${d.id}`} className={cn("font-normal text-muted-foreground", isGap(own) && "absolute top-1 left-0 flex h-9 items-center max-lg:h-11")}>{d.label}</h3>
               <ul>
                 {own.map((item) => (
                   <ReviewRow
@@ -113,6 +130,9 @@ export function ReviewPane({
     </Pane>
   );
 }
+
+/** A part the message never mentions. It has nothing to show but its status, so it takes one line. */
+const isGap = (own: EffectiveItem[]) => own.length === 1 && !own[0].label && !own[0].sourceQuote && !own[0].blockedClaim;
 
 /** The up and down arrows go from quote to quote, so each one can be traced without passing every status menu. */
 function walkQuotes(event: KeyboardEvent<HTMLElement>) {
@@ -171,9 +191,9 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1], delay: Math.min((order ?? 0) * 0.035, 0.42) }}
       onMouseEnter={() => item.span && onHover(item.id)}
       onMouseLeave={() => onHover(null)}
-      className={cn("-mx-2 rounded-lg px-2 py-1.5 transition-colors", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
+      className={cn("-mx-2 rounded-lg px-2 py-1 transition-colors", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex min-h-7 items-start justify-between gap-3">
         {item.sourceQuote ? (
           <button
             type="button"
@@ -182,7 +202,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             onFocus={() => onHover(item.id)}
             onBlur={() => onHover(null)}
             aria-label={`${item.sourceQuote}. Show in the original message`}
-            className="min-w-0 py-0.5 text-left font-client text-[1.0625rem] leading-relaxed break-words text-foreground"
+            className="min-w-0 py-0.5 text-left font-client text-[1.0625rem] leading-normal break-words text-foreground"
           >
             <span className={cn("evidence", kind && MARK_CLASS[kind], proof !== "holds" && "opacity-60 [transition-property:opacity,background-color]")} style={active ? undefined : UNLIT}>
               {item.span ? <PiiText text={text} span={item.span} details={details} hidden={piiOn} /> : item.sourceQuote}
@@ -190,7 +210,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
           </button>
         ) : (
           <p className={cn("min-w-0 py-1 break-words", item.label ? "text-foreground" : "text-muted-foreground")}>
-            {item.label ?? (item.blockedClaim ? "No proof in the message" : "Not in the message")}
+            {item.label ?? (item.blockedClaim ? "No proof in the message" : <span className="sr-only">Not in the message</span>)}
           </p>
         )}
         <StatusMenu item={item} dimension={dimension} onChoose={choose} focusOnClose={detailInput} />
@@ -291,7 +311,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Status of ${item.label ?? dimension}: ${item.status}. Change status`}
-        className={cn(badgeClass, statusClass(item.status), "min-h-7 overflow-hidden transition-colors duration-300 max-lg:min-h-9 max-lg:px-2")}
+        className={cn(badgeClass, statusTone(item.status), "-mr-1.5 min-h-7 overflow-hidden border-transparent text-[0.8125rem] transition-colors duration-200 hover:bg-recessed aria-expanded:bg-recessed max-lg:min-h-9 max-lg:px-2")}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
@@ -306,7 +326,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
             {item.status}
           </motion.span>
         </AnimatePresence>
-        <ChevronDown aria-hidden className="size-3" />
+        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

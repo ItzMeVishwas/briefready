@@ -15,7 +15,6 @@ import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
-import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import type { Telemetry } from "@/lib/schema";
@@ -25,24 +24,27 @@ import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
 import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
 import { currentHistory, currentState, dispatch, setHistory, useWorkspace } from "@/lib/workspace/store";
+import { BlankBrief } from "./blank-brief";
 import { BriefPane } from "./brief-pane";
 import { ColdStart } from "./cold-start";
 import type { Command } from "./command-palette";
 import { EvidenceTether, type TetherKind } from "./evidence-tether";
-import { InputBar } from "./input-bar";
-import { OriginalPane, ScanningPane } from "./original-pane";
+import { MessageEditor, ProofLine } from "./message-editor";
+import { Button } from "@/components/ui/button";
+import { MESSAGE_TITLE, OriginalPane, ScanningPane } from "./original-pane";
 import { Pane, PaneSkeleton } from "./pane";
-import { Pipeline, type PipelineProgress } from "./pipeline";
-import { ReviewPane, type StatusFilter } from "./review-pane";
+import type { PipelineProgress } from "./pipeline";
+import { REVIEW_TITLE, ReviewPane, type StatusFilter } from "./review-pane";
 import { SampleLink } from "./sample-link";
+import { SampleTabs } from "./sample-pills";
 import { ActivePill } from "./segmented";
+import { SlowNotice } from "./slow-notice";
 import { TopBar } from "./top-bar";
 import { UndoToast } from "./undo-toast";
 
 // Only needed after a click, so they load apart from the first view.
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
 const GateInspector = dynamic(() => import("./gate-inspector").then((m) => m.GateInspector));
-const DepthScene = dynamic(() => import("./depth-scene").then((m) => m.DepthScene), { ssr: false });
 const InventedDrawer = dynamic(() => import("./invented-drawer").then((m) => m.InventedDrawer));
 
 type Tab = "message" | "review" | "brief";
@@ -91,6 +93,8 @@ export function Workspace() {
   /** The work that a new review or a cleared session took away, until the user brings it back or moves on. */
   const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED; history?: HistoryEntry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The box has taken the place of the reviewed message. */
+  const [editing, setEditing] = useState(false);
   const inFlight = useRef<AbortController | null>(null);
   const panes = useRef<HTMLDivElement>(null);
 
@@ -138,6 +142,14 @@ export function Workspace() {
     if (reveal.focus) target?.querySelector<HTMLElement>("[data-quote]")?.focus({ preventScroll: true });
   }, [reveal, calm]);
 
+  /** The control that started something is often gone the moment it starts, and must not take the focus with it. */
+  const keepFocus = (selector?: string) =>
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const target = selector && document.querySelector<HTMLElement>(selector);
+      (target || panes.current)?.focus({ preventScroll: true });
+    });
+
   const resetSelection = () => {
     setSelected(null);
     setHovered(null);
@@ -157,10 +169,12 @@ export function Workspace() {
     const guarded = state.piiOn;
     setPending({ text, guarded });
     setSettling(false);
+    setEditing(false);
     setError(null);
     setReplaced(unsent ? { state: unsent, by: "sample" } : null);
     resetSelection();
     setTab("message");
+    keepFocus();
     try {
       const response = await requestReview(text, { piiOn: guarded, names: state.names, live }, undefined, request.signal);
       if (request.signal.aborted) return;
@@ -175,6 +189,7 @@ export function Workspace() {
     } catch (problem) {
       if (request.signal.aborted) return;
       setError(problem instanceof ReviewInputError ? problem.message : "The review did not finish. Try again.");
+      setEditing(true);
     } finally {
       if (inFlight.current === request) setPending(null);
     }
@@ -186,13 +201,17 @@ export function Workspace() {
     void review(text, hasUnsentDraft(before) ? before : undefined);
   };
 
-  const rerun = () => {
-    void review(undefined, undefined, true);
-    // The buttons that start this disappear while it runs, and must not take the focus with them.
-    requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
-      Array.from(document.querySelectorAll<HTMLElement>("[data-fold]")).find((b) => b.offsetParent)?.focus({ preventScroll: true });
-    });
+  const rerun = () => void review(undefined, undefined, true);
+
+  const edit = () => {
+    resetSelection();
+    setTab("message");
+    setEditing(true);
+  };
+  const closeEditor = () => {
+    setEditing(false);
+    setError(null);
+    keepFocus("[data-edit]");
   };
 
   const cancel = () => {
@@ -200,6 +219,8 @@ export function Workspace() {
     inFlight.current = null;
     setPending(null);
     if (currentState().reviewed) setTab("review");
+    // Before a first review the box is back again.
+    keepFocus("textarea");
   };
 
   const bringBack = () => {
@@ -211,6 +232,7 @@ export function Workspace() {
     resetSelection();
     setFilter("all");
     setSettling(false);
+    setEditing(false);
     setTab(replaced.state.reviewed ? "brief" : "message");
   };
 
@@ -221,6 +243,7 @@ export function Workspace() {
     dispatch({ type: "restore", state: openEntry(before, entry) });
     setRun((n) => n + 1);
     setError(null);
+    setEditing(false);
     setSettling(false);
     resetSelection();
     setFilter("all");
@@ -235,6 +258,7 @@ export function Workspace() {
     setReplaced(before.reviewed || before.draft.trim() || history.length > 0 ? { state: before, by: "clear", history } : null);
     cancel();
     setSettling(false);
+    setEditing(false);
     setError(null);
     setRun(0);
     setFilter("all");
@@ -275,8 +299,23 @@ export function Workspace() {
   const tetherKind = tethered && (segmentKind({ items: [tethered], vague: null }) as TetherKind);
 
   const done: PipelineProgress = loading ? 1 : settling ? 2 : reviewed ? 4 : 0;
-  const guarded = pending?.guarded ?? reviewed?.guarded ?? state.piiOn;
-  const pipeline = <Pipeline done={done} running={loading || settling} piiOn={guarded} />;
+  const editor = (
+    <MessageEditor
+      draft={state.draft}
+      piiOn={state.piiOn}
+      names={state.names}
+      proof={proof}
+      error={error}
+      onChange={(text) => {
+        setError(null);
+        dispatch({ type: "draft", text });
+      }}
+      onSubmit={() => void review()}
+      onSample={reviewSample}
+      onClose={reviewed ? closeEditor : undefined}
+      className="flex-1"
+    />
+  );
 
   // The gate can be attacked before any review, using whatever is in the box.
   const target = reviewed?.text ?? (state.draft.trim() || SAMPLES[1].text);
@@ -328,51 +367,29 @@ export function Workspace() {
   ];
 
   const panelClass =
-    "min-h-0 lg:col-span-4 max-lg:data-[state=inactive]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
+    "min-h-0 max-lg:data-[state=inactive]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
 
   return (
     <MotionConfig reducedMotion="user">
       <Suspense fallback={null}>
         <SampleLink onRun={reviewSample} />
       </Suspense>
-      {calm === false && <DepthScene quiet={Boolean(reviewed) || loading} done={run} stopped={attacksStopped} />}
-      <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[40rem]">
+      <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[34rem]">
         <TopBar
           piiOn={state.piiOn}
           names={state.names}
-          telemetry={reviewed?.response.telemetry ?? null}
-          attacksStopped={attacksStopped}
-          loading={loading}
+          samples={(reviewed || loading) && <SampleTabs draft={state.draft} onSample={reviewSample} />}
           onScreen={loading ? null : (reviewed?.text ?? null)}
           onAttack={() => setOverlay("gate")}
           onPalette={() => setOverlay("palette")}
           onOpen={openPast}
           onClear={clear}
         />
-        <InputBar
-          draft={state.draft}
-          piiOn={state.piiOn}
-          names={state.names}
-          compact={loading || Boolean(reviewed)}
-          proof={proof}
-          pipeline={pipeline}
-          note={reviewed && !loading && proof?.state === "same" ? <ResultNote key={run} telemetry={reviewed.response.telemetry} /> : null}
-          onRerun={rerun}
-          loading={loading}
-          error={error}
-          onChange={(text) => {
-            setError(null);
-            dispatch({ type: "draft", text });
-          }}
-          onSubmit={() => void review()}
-          onCancel={cancel}
-          onSample={reviewSample}
-        />
         <p role="status" className="sr-only">
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>
 
-        {!reviewed && !loading ? <ColdStart onAttack={() => setOverlay("gate")} /> : (
+        {!reviewed && !loading ? <ColdStart editor={editor} onAttack={() => setOverlay("gate")} /> : (
           <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1 gap-0">
             <TabsList variant="line" aria-label="Workspace panes" className="sticky top-0 z-10 w-full gap-1 border-b bg-background/95 px-3 py-1 lg:hidden group-data-horizontal/tabs:h-13">
               {TABS.map((t) => (
@@ -384,13 +401,24 @@ export function Workspace() {
             </TabsList>
             <div
               ref={panes}
+              tabIndex={-1}
+              role="group"
+              aria-label="Review"
               aria-busy={loading}
-              className="relative isolate grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 pb-3 max-lg:pt-3 lg:grid-cols-12"
+              className="bench relative isolate flex-1 px-3 pb-3 outline-none max-lg:pt-3 lg:pl-1"
             >
               {tethered && tetherKind && <EvidenceTether key={`${run}-${tethered.id}-${tetherKind}`} itemId={tethered.id} kind={tetherKind} stage={panes} />}
               <TabsContent forceMount value="message" className={panelClass}>
                 {loading ? (
                   <ScanningPane text={pending.text} names={state.names} piiOn={pending.guarded} done={done} />
+                ) : editing ? (
+                  <Pane
+                    title={MESSAGE_TITLE}
+                    actions={<Button variant="ghost" onClick={closeEditor} className="h-8 px-2 text-body max-lg:h-10 lg:-mr-2 max-lg:ml-auto">Close</Button>}
+                    bodyClassName="flex flex-col"
+                  >
+                    {editor}
+                  </Pane>
                 ) : reviewed && (
                   <OriginalPane
                     key={run}
@@ -403,6 +431,7 @@ export function Workspace() {
                     fresh={run > 0}
                     highlighted={highlighted}
                     onXray={setXray}
+                    onEdit={edit}
                     onHover={setHovered}
                     onSelect={selectFromMessage}
                   />
@@ -410,14 +439,19 @@ export function Workspace() {
               </TabsContent>
               <TabsContent forceMount value="review" className={panelClass}>
                 {loading ? (
-                  <Pane title="Verified 7-dimension review"><PaneSkeleton rows={7} /></Pane>
+                  <Pane title={REVIEW_TITLE}><PaneSkeleton rows={7} /></Pane>
                 ) : reviewed && (
                   <ReviewPane
                     key={run}
                     text={reviewed.text}
                     items={items}
                     vagueTerms={reviewed.response.vagueTerms}
-                    engine={reviewed.response.telemetry.engine}
+                    telemetry={reviewed.response.telemetry}
+                    attacksStopped={attacksStopped}
+                    note={
+                      proof?.state === "same" ? <ResultNote telemetry={reviewed.response.telemetry} />
+                      : proof && !editing && <ProofLine proof={proof} />
+                    }
                     details={details}
                     piiOn={state.piiOn}
                     proof={proof?.results ?? NO_PROOF_CHANGES}
@@ -433,7 +467,7 @@ export function Workspace() {
               </TabsContent>
               <TabsContent forceMount value="brief" className={panelClass}>
                 {loading ? (
-                  <Pane title="Draft brief & client reply"><PaneSkeleton rows={6} /></Pane>
+                  <BlankBrief busy />
                 ) : reviewed && (
                   <BriefPane
                     key={run}
@@ -451,6 +485,7 @@ export function Workspace() {
             </div>
           </Tabs>
         )}
+        {loading && <SlowNotice onCancel={cancel} />}
         <AnimatePresence>
           {replaced && !notice && (
             <UndoToast key={replaced.by} {...REPLACED[replaced.by]} calm={calm !== false} onUndo={bringBack} onDismiss={() => setReplaced(null)} />
@@ -489,7 +524,5 @@ const NO_PROOF_CHANGES = {};
 /** The age is read once, when the answer appears. */
 function ResultNote({ telemetry }: { telemetry: Telemetry }) {
   const [now] = useState(() => new Date());
-  // Built-in rules get a notice of their own in the review.
-  if (telemetry.engine === RULES_ONLY_ENGINE) return null;
   return <span data-result={telemetry.cached ? "saved" : "live"}>{resultNote(telemetry, now)}</span>;
 }

@@ -1,38 +1,42 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { BlankBrief } from "./blank-brief";
 
-/** A short tour to follow, or ignore, while there is no message yet. It goes away with the first review. */
-export function ColdStart({ onAttack }: { onAttack: () => void }) {
+/**
+ * The first screen. The box on the left, and on the right the sheet it is going to fill, already in the place
+ * where the finished brief will be.
+ */
+export function ColdStart({ editor, onAttack }: { editor: ReactNode; onAttack: () => void }) {
   return (
-    <section aria-labelledby="self-test" className="relative px-4 pt-4 pb-8 lg:px-7">
-      <h2 id="self-test" className="mb-4 text-lg font-semibold">30-Second Self-Test</h2>
-      <ol className="grid gap-x-11 gap-y-8 lg:grid-cols-3">
-        <Step n={1} title="Pick a sample">
-          Or paste a real client message. The review starts at once and takes a few seconds.
-        </Step>
-        <Step n={2} title="Click a quote to trace its proof">
-          Seven parts are each marked Confirmed, Unclear or Missing. Anything not proven reads “To be confirmed” and
-          becomes a question for the client.
-        </Step>
-        <Step n={3} title="Try to break the gate">
-          Send it a made-up claim and see whether it gets through. Then edit the brief and copy the questions.
-          <Button variant="outline" onClick={onAttack} className="mt-3 flex h-9 bg-transparent px-3 text-foreground max-lg:h-11 dark:bg-transparent">
-            Try to Break the Gate
-          </Button>
-        </Step>
-      </ol>
-    </section>
+    <div className="bench flex-1 px-3 pb-3 max-lg:pt-2 lg:pl-5">
+      <div className="flex min-h-0 flex-col lg:col-span-2 lg:pr-8 lg:pt-[clamp(0.5rem,3.5svh,2.5rem)] lg:pb-3">
+        <h2 className="display mb-[clamp(0.875rem,2.4svh,1.5rem)] text-[clamp(1.75rem,min(3.4vw,6.4svh),3rem)]">
+          What did your client send?
+        </h2>
+        {editor}
+        <section aria-labelledby="self-test" className="mt-[clamp(1rem,3.4svh,2rem)] shrink-0 border-t pt-4 max-lg:mt-8">
+          <h3 id="self-test" className="mb-2.5 text-[0.9375rem] font-semibold">30-Second Self-Test</h3>
+          <ol className="grid gap-x-8 gap-y-3 text-body md:grid-cols-3">
+            <Step n={1}>Pick a sample above. The review takes a few seconds.</Step>
+            <Step n={2}>Click any quote to see the client’s own words behind it.</Step>
+            <Step n={3}>
+              Make up a claim and{" "}
+              <Button variant="link" onClick={onAttack} className="h-auto p-0 align-baseline text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary max-lg:relative max-lg:after:absolute max-lg:after:-inset-2.5">
+                Try to Break the Gate
+              </Button>
+              .
+            </Step>
+          </ol>
+        </section>
+      </div>
+      <div className="min-h-0 max-lg:hidden"><BlankBrief /></div>
+    </div>
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
-  return (
-    <li className="border-t border-input pt-3">
-      <h3 className="flex items-baseline gap-2.5 text-[0.9375rem] font-semibold">
-        <span aria-hidden className="text-primary tabular-nums">{n}</span>
-        {title}
-      </h3>
-      <div className="mt-2 max-w-[48ch] leading-relaxed text-body">{children}</div>
-    </li>
-  );
-}
+const Step = ({ n, children }: { n: number; children: ReactNode }) => (
+  <li className="flex gap-2.5 leading-relaxed">
+    <span aria-hidden className="font-semibold text-primary tabular-nums">{n}</span>
+    <span>{children}</span>
+  </li>
+);
