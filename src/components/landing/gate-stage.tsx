@@ -79,10 +79,11 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
   };
 
   return (
-    <div className="page-grid flex-1 gap-y-5 pt-6 pb-8 lg:pb-6">
-      <div data-webgl={shown} className="relative col-span-12 min-h-[34rem] max-sm:min-h-[30rem] lg:col-span-8 lg:min-h-[27rem]">
+    <div className="flex flex-1 flex-col">
+      {/* The scene runs from edge to edge of the window. Everything that steers it is in the strip below. */}
+      <div data-webgl={shown} className="relative min-h-[34rem] flex-1 max-sm:min-h-[30rem] lg:mt-2 lg:min-h-[17.5rem]">
         {calm === false && (
-          <div className={cn("absolute inset-0 transition-opacity duration-700 max-lg:-inset-x-[clamp(1.25rem,4vw,3rem)] lg:-left-6", live ? "opacity-100" : "invisible opacity-0")}>
+          <div className={cn("absolute inset-0 transition-opacity duration-700", live ? "opacity-100" : "invisible opacity-0")}>
             <GateScene
               message={message}
               rows={rows}
@@ -100,19 +101,19 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
         </div>
       </div>
 
-      <div className="col-span-12 flex flex-col gap-5 self-center lg:col-span-4 lg:pl-6">
+      <div className="page-grid items-start gap-y-5 pb-8 lg:pt-1 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)]">
         <Timeline status={shown} motion={motion} mode={mode} slider={slider} controls={controls} />
-        <div className="flex min-h-32 items-start gap-3 border-y py-3 max-lg:-order-1">
-          <p role="status" className="min-w-0 flex-1 self-center">
+        <div className="col-span-12 flex min-h-24 items-start gap-2 max-lg:-order-1 max-lg:border-y max-lg:py-3 lg:col-span-4 lg:min-h-[8.5rem] xl:min-h-[6.25rem]">
+          <p role="status" className="min-w-0 flex-1 lg:pt-1.5">
             {claim ? (
-              <GateReadout claim={claim} reading={readClaim(message, claim)} length={message.length} />
+              <GateReadout inline claim={claim} reading={readClaim(message, claim)} length={message.length} />
             ) : (
               <span className="text-body">
                 {live ? "Point at any phrase to see what the gate found, or step through them all." : "Step through the phrases to see what the gate found."}
               </span>
             )}
           </p>
-          <div className="-mr-2 flex shrink-0">
+          <div className="-mr-2 flex shrink-0 lg:order-first lg:mr-0 lg:-ml-2">
             {([[-1, "Previous phrase", ChevronLeft], [1, "Next phrase", ChevronRight]] as const).map(([by, label, Icon]) => (
               <button
                 key={label}
@@ -126,7 +127,7 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
             ))}
           </div>
         </div>
-        <ThrowClaim onThrow={throwClaim} />
+        <ThrowClaim onThrow={throwClaim} className="col-span-12 lg:col-span-4" />
       </div>
     </div>
   );
@@ -141,28 +142,21 @@ function Timeline({ status, motion, mode, slider, controls }: {
 }) {
   const { label, icon: Icon } = CONTROL[motion];
   return (
-    <div className={cn("transition-opacity duration-500", status === "loading" && "invisible opacity-0", (status === "static" || status === "unavailable") && "hidden")}>
-      <div role="group" aria-label="Stage of the scene" className="relative grid grid-cols-3 rounded-lg border border-input p-0.5 lg:grid-cols-1">
-        {/* One pill that travels: across on a phone, down beside the scene on a wide screen. */}
-        <span
-          aria-hidden
-          style={{ "--mode": mode } as React.CSSProperties}
-          className="absolute top-0.5 left-0.5 h-[calc(100%-4px)] w-[calc((100%-4px)/3)] translate-x-[calc(var(--mode)*100%)] rounded-md border border-select bg-selected transition-transform duration-300 ease-settle lg:h-[calc((100%-4px)/3)] lg:w-[calc(100%-4px)] lg:translate-x-0 lg:translate-y-[calc(var(--mode)*100%)]"
-        />
+    <div className={cn("col-span-12 transition-opacity duration-500 lg:col-span-4", status === "loading" && "invisible opacity-0", (status === "static" || status === "unavailable") && "hidden")}>
+      <div role="group" aria-label="Stage of the scene" className="flex justify-between pl-14 lg:max-xl:pl-0">
         {MODES.map(({ name, at }, i) => (
           <button
             key={name}
             type="button"
             aria-pressed={mode === i}
             onClick={() => controls.current?.seek(at, true)}
-            className="relative flex min-h-11 items-center justify-center gap-x-3 rounded-md px-1.5 leading-tight text-body transition-colors hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground lg:justify-start lg:px-3 max-sm:flex-col max-sm:py-1.5 max-sm:text-[0.8125rem]"
+            className="min-h-8 rounded-sm text-[0.8125rem] lg:max-xl:text-xs leading-tight whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground max-lg:min-h-11"
           >
-            <span className="tabular-nums">0{i + 1}</span>
             {name}
           </button>
         ))}
       </div>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="flex items-center gap-3">
         <button
           type="button"
           data-motion={motion}

@@ -8,7 +8,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 
 ## Try it in 30 seconds
 
-1. On the landing page, type something the client never said into **Try to get something past the gate** and select **Throw It**. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
+1. On the landing page, type something the client never said into **Throw a claim** and select **Throw It**. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
 2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
 4. Select **Change Message** (under the **Message** tab on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.

@@ -63,7 +63,7 @@ const FRAGMENT = /* glsl */ `
     vec3 color = mix(uRaw, uClear, through);
     color = mix(color, vec3(0.22, 0.74, 0.97) * (0.55 + 0.45 * rays) + 0.18, inside);
     color = mix(color, uTone, uHeld);
-    float alpha = letter * mix(0.72, 1.0, max(max(uHeld, uReject), max(through, inside)));
+    float alpha = letter * mix(0.94, 1.0, max(max(uHeld, uReject), max(through, inside)));
 
     float under = step(0.055, vUv.y) * step(vUv.y, 0.1) * step(0.02, vUv.x) * step(vUv.x, 0.98) * max(through, uHeld) * uUnderline * (1.0 - uReject);
     if (uDashes > 0.0) under *= step(fract(vUv.x * uDashes), 0.6);

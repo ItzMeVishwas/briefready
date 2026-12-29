@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* A laptop window: wide, but with little height left under the browser's own bars. */
+@custom-variant short (@media (width >= 80rem) and (height < 50rem));
 
 @theme inline {
   --font-sans: var(--font-schibsted);

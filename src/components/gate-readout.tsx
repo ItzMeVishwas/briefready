@@ -13,24 +13,26 @@ const LOOK: Record<Verdict, { icon: LucideIcon; tone: string }> = {
 };
 
 /** The gate's answer to one claim: the reading, then the reason. The same wherever a claim is tested. */
-export function GateReadout({ claim, reading, length, className }: {
+export function GateReadout({ claim, reading, length, inline, className }: {
   claim?: string;
   reading: GateReading;
   /** How many characters were searched. */
   length: number;
+  /** Puts the claim beside the reading, where height is short. */
+  inline?: boolean;
   className?: string;
 }) {
   const code = gateCode(reading.verdict, reading.span);
   const { icon: Icon, tone } = LOOK[reading.verdict];
   return (
-    <span data-readout={code} className={cn("block", className)}>
+    <span data-readout={code} className={cn(inline ? "flex min-w-0 flex-wrap items-center gap-x-3 *:max-w-full" : "block", className)}>
       <span className={cn("measure flex items-center gap-2 text-sm font-semibold", tone)}>
         <Icon aria-hidden className="size-4 shrink-0" />
         {code}
       </span>
       {/* The serif belongs to the client, so a claim is only set in it when the client wrote it. */}
-      {claim && <span data-claim className={cn("mt-1.5 block text-lg leading-snug break-words text-foreground", reading.span && "font-client")}>{claim}</span>}
-      <span className="mt-1 block text-body">{gateReason(reading, length)}</span>
+      {claim && <span data-claim className={cn("block min-w-0 text-lg leading-snug break-words text-foreground", inline ? "lg:truncate" : "mt-1.5", reading.span && "font-client")}>{claim}</span>}
+      <span className={cn("mt-1 block text-body", inline && "basis-full")}>{gateReason(reading, length)}</span>
     </span>
   );
 }

@@ -23,7 +23,7 @@ import type { StageScene } from "./stage";
 const RAW = rgb("#CBD5E1");
 const INK = rgb("#0B1322");
 const SOFT_INK = rgb("#3D4B61");
-const MUTED = rgb("#94A3B8");
+const BODY = rgb("#CBD5E1");
 const SKY = rgb("#38BDF8");
 /** Only confirmed is ever seen on paper. The others are seen in the dark, before the glass. */
 const TONES = { confirmed: rgb("#07845F"), unclear: rgb("#FBBF24"), invented: rgb("#FB7185") };
@@ -36,8 +36,13 @@ const FOV = 26;
  * How much of the scene has to fit, for each shape of stage. A phone has no room beside the rails
  * for their names, so there the rails are further apart and each name sits above its phrases.
  */
-const WIDE = { width: 16.4, height: 9.1, yaw: -0.26, railGap: 0.86, shift: 0.08, pan: 0.16, values: 2.75, nameSize: 1, lineHeight: 0.74 };
-const NARROW = { width: 11.2, height: 13.8, yaw: -0.13, railGap: 1.42, shift: 0.34, pan: 0.26, values: 0, nameSize: 1.25, lineHeight: 0.62 };
+const WIDE = { width: 16.4, height: 9.1, reach: Infinity, yaw: -0.26, railGap: 0.86, shift: 0.08, open: { yaw: -0.39, pan: (half: number) => half * 0.16, near: 1 }, values: 2.75, nameSize: 1, lineHeight: 0.74, list: 1 };
+/**
+ * A stage as wide as the window is much wider than it is tall: closer lines, so the type can be larger.
+ * It opens facing the message, then turns to the brief.
+ */
+const PANORAMA = { ...WIDE, width: 17.4, height: 7.25, reach: 9.8, railGap: 0.63, shift: 0.02, open: { yaw: 0.2, pan: () => 4.1, near: 0.94 }, lineHeight: 0.64, list: 0.8 };
+const NARROW = { width: 11.2, height: 13.8, reach: Infinity, yaw: -0.13, railGap: 1.42, shift: 0.34, open: { yaw: -0.195, pan: (half: number) => half * 0.26, near: 1 }, values: 0, nameSize: 1.25, lineHeight: 0.62, list: 1 };
 const TEXT_SIZE = 0.46;
 const WORD_SPACE = 0.06;
 const SLAB_DEPTH = 2.9;
@@ -50,11 +55,11 @@ const LINES = 8;
 const LABEL_ROOM = 2;
 
 /** Time to read the message before its first phrase moves. */
-const OPENING = 1.3;
+const OPENING = 1.9;
 /** The view turns towards the sheet as it comes out, before the first phrase lands on it. */
-const TURN_FROM = 0.5;
+const TURN_FROM = 1;
 const TURN = 2;
-const SHEET_FROM = 1.1;
+const SHEET_FROM = 1.6;
 const SHEET_OUT = 1.5;
 const STEP = 0.75;
 const TRAVEL = 2.4;
@@ -167,7 +172,7 @@ export function createGateScene(
   const words = pieces.map((piece) => {
     const traveller = piece.quoted ? travellers[queue.findIndex((entry) => entry.from === piece.from)] : undefined;
     if (traveller) return { label: traveller.label, traveller };
-    const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, MUTED, MUTED, MUTED), 5);
+    const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, BODY, BODY, BODY), 5);
     return { label, home: { x: 0, y: 0 }, under: [] as number[] };
   });
   const claims = travellers.filter((t) => t.kind === "invented");
@@ -237,13 +242,15 @@ export function createGateScene(
         scale: columns === 1 ? fit(claim.label) : 1,
       };
     });
+    // The two lists in front of the glass end above the last line, which is kept for the visitor's own claim.
+    const row = view.lineHeight * view.list;
     // Vague phrases queue in front of the glass, clear of the lines the confirmed ones travel along.
     waiting.forEach((phrase, i) => {
       const scale = fit(phrase.label);
-      phrase.held = { x: right - phrase.label.width * scale, y: railY(3) + ((waiting.length - 1) / 2 - i) * view.lineHeight, scale };
+      phrase.held = { x: right - phrase.label.width * scale, y: railY(3) + ((waiting.length - 1) / 2 - i) * row, scale };
     });
     vague.scale.setScalar(fit(vague));
-    const vagueAt = railY(3) + ((waiting.length - 1) / 2) * view.lineHeight + 0.66;
+    const vagueAt = railY(3) + ((waiting.length - 1) / 2) * row + 0.66 * view.list;
     vague.place(right - vague.width * vague.scale.x, vagueAt, 0);
     vagueTop = vagueAt;
     refused.scale.setScalar(fit(refused));
@@ -251,9 +258,9 @@ export function createGateScene(
     refused.place(right - refused.width * refused.scale.x, listTop, 0);
     claims.forEach((claim, i) => {
       const scale = Math.min(0.9, fit(claim.label));
-      claim.listed = { x: right - claim.label.width * scale, y: listTop - 0.6 - i * 0.54, scale };
+      claim.listed = { x: right - claim.label.width * scale, y: listTop - (0.6 + i * 0.54) * view.list, scale };
     });
-    makeRoom = Math.max(0, vagueAt - (listTop - 0.6 - (claims.length - 1) * 0.54 - 0.85));
+    makeRoom = Math.max(0, vagueAt - (listTop - (0.6 + (claims.length - 1) * 0.54 + 0.85) * view.list));
     // Words that a waiting phrase will stand on have to be gone by the time it gets there.
     const covers = (label: Label, at: { x: number; y: number }, scale = 1) =>
       waiting.flatMap(({ label: over, held }, i) =>
@@ -370,12 +377,12 @@ export function createGateScene(
     },
     resize(width, height) {
       const aspect = width / height;
-      view = width < 600 || aspect < 1.15 ? NARROW : WIDE;
+      view = width < 600 || aspect < 1.15 ? NARROW : aspect > 2.1 ? PANORAMA : WIDE;
       const spread = (tall: number) => {
         const half = (tall / 2) * aspect;
         // The gate stands left of centre, so the finished brief gets the room.
         const shift = half * view.shift;
-        return { half, shift, left: -(half - shift) * 0.98 };
+        return { half, shift, left: Math.max(-view.reach, -(half - shift) * 0.98) };
       };
       const right = -GLASS_REACH - 0.2;
       let tall = Math.max(view.height, view.width / aspect);
@@ -395,7 +402,7 @@ export function createGateScene(
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       rest = -shift;
-      pan = half * view.pan;
+      pan = view.open.pan(half);
       edge = left;
       compose(left, right);
       const stretch = view.railGap / WIDE.railGap;
@@ -432,7 +439,7 @@ export function createGateScene(
       const left = 1 - clamp((now - lastStart + 0.8) / 1.4);
       wrote.set("uOpacity", left);
       // Once phrases start to leave, the words around them step back, so nothing legible is crossed.
-      const dim = 1 - 0.7 * clamp((now - OPENING + 0.3) / 0.8);
+      const dim = 1 - 0.76 * clamp((now - OPENING + 0.3) / 0.8);
       vague.set("uOpacity", waiting.length > 0 ? 1 - left : 0);
       const listed = claims.length > 0 ? ease(clamp((now - landed) / SETTLE)) : 0;
       refused.set("uOpacity", listed);
@@ -452,13 +459,13 @@ export function createGateScene(
         }));
       let easing = false;
 
-      // The view starts centred on the message and turned towards it, and ends almost square to the sheet.
+      // The view starts centred on the message, and ends almost square to the sheet.
       const arrived = ease(clamp((now - TURN_FROM) / TURN));
       const near = ease(clamp((now - lastStart - 0.4) / (end - lastStart - 0.4)));
       world.position.x = mix(rest + pan * (1 - arrived), close.shift, near);
-      world.rotation.y = view.yaw * mix(1.5, 1, arrived) + pointer.x * 0.05 - scroll * 0.3;
+      world.rotation.y = mix(view.open.yaw, view.yaw, arrived) + pointer.x * 0.05 - scroll * 0.3;
       world.rotation.x = pointer.y * 0.02 + scroll * 0.05;
-      camera.position.set(0, 0, mix(distance, close.distance, near) - scroll * 0.8);
+      camera.position.set(0, 0, mix(distance * mix(view.open.near, 1, arrived), close.distance, near) - scroll * 0.8);
       slabs.forEach((slab) => slab.light.set(pointer.x, pointer.y));
       gate.contacts.forEach((contact) => contact.setY(0));
 

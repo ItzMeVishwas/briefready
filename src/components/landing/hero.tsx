@@ -18,16 +18,16 @@ export function Hero() {
         </nav>
       </div>
 
-      <div className="page-grid pt-[clamp(1.25rem,3.5svh,2.5rem)]">
-        <h1 className="display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)]">
+      <div className="page-grid pt-[clamp(0.5rem,3.2svh,2.5rem)] short:flex short:items-end short:justify-between short:gap-x-8">
+        <h1 className="display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)] short:shrink-0 short:text-[min(4.9vw,4rem)]">
           <span className="line-mask"><span>If your client didn’t write&nbsp;it, </span></span>
           <span className="line-mask"><span className="[animation-delay:90ms]">it isn’t in the&nbsp;brief.</span></span>
         </h1>
-        <div className="hero-rise col-span-12 mt-5 grid grid-cols-subgrid items-center gap-y-6 [animation-delay:220ms]">
-          <p className="col-span-12 max-w-[52ch] text-lg leading-relaxed text-body lg:col-span-6">
+        <div className="hero-rise col-span-12 mt-5 grid grid-cols-subgrid items-center gap-y-6 [animation-delay:220ms] short:mt-0 short:block short:pb-1.5">
+          <p className="col-span-12 max-w-[52ch] text-lg leading-relaxed text-pretty text-body lg:col-span-6 short:mb-3.5 short:text-base short:leading-normal">
             For freelancers and agencies. Paste a messy client message, and get a brief backed by their exact words and a question for every gap.
           </p>
-          <Actions className="col-span-12 lg:col-span-6 lg:justify-end" />
+          <Actions className="col-span-12 lg:col-span-6 lg:justify-end short:flex-nowrap short:justify-start" />
         </div>
       </div>
 
