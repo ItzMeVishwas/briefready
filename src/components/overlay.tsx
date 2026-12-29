@@ -13,9 +13,9 @@ const SURFACE = "fixed z-50 text-sm text-body outline-none ease-settle data-open
 
 export const PLACEMENT = {
   center:
-    "top-1/2 left-1/2 max-h-[min(46rem,calc(100dvh-2rem))] w-[min(60rem,calc(100vw-1.5rem))] -translate-1/2 rounded-xl duration-260 data-open:fade-in-0 data-open:zoom-in-96 data-closed:fade-out-0",
+    "top-1/2 left-1/2 max-h-[min(46rem,calc(100dvh-2rem))] w-[min(60rem,calc(100vw-1.5rem))] -translate-1/2 rounded-lg duration-260 data-open:fade-in-0 data-open:zoom-in-96 data-closed:fade-out-0",
   side:
-    "inset-y-0 right-0 w-[min(56rem,100vw)] rounded-l-xl max-sm:rounded-none duration-320 data-open:slide-in-from-right data-closed:slide-out-to-right",
+    "inset-y-0 right-0 w-[min(56rem,100vw)] rounded-l-lg max-sm:rounded-none duration-320 data-open:slide-in-from-right data-closed:slide-out-to-right",
 };
 
 /**

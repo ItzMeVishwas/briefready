@@ -1,40 +1,43 @@
 "use client";
 
 import {
-  ClipboardCopy, Eraser, FileText, GitCompareArrows, MessageSquareText, ScanEye, ScanSearch, ShieldAlert, ShieldCheck, ShieldOff, X,
+  ClipboardCopy, Eraser, FileText, GitCompareArrows, MessageSquareText, ScanEye, ShieldAlert, ShieldCheck, ShieldOff, X,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { writeClipboard } from "@/lib/client/clipboard";
+import { useCalm } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
 import { formatBrief } from "@/lib/composer/brief";
 import { formatQuestions } from "@/lib/composer/questions";
-import { DIMENSIONS } from "@/lib/dimensions";
 import { maskPII } from "@/lib/pii/masker";
-import { SAMPLES } from "@/lib/samples";
+import { SAMPLES, type Sample } from "@/lib/samples";
 import { scopeClarity } from "@/lib/workspace/clarity";
 import { recheckEvidence } from "@/lib/workspace/recheck";
+import { leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
 import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
 import { currentState, dispatch, useWorkspace } from "@/lib/workspace/store";
 import { BriefPane } from "./brief-pane";
+import { ColdStart } from "./cold-start";
 import type { Command } from "./command-palette";
 import { EvidenceTether, type TetherKind } from "./evidence-tether";
-import { Atmosphere } from "./glass";
 import { InputBar } from "./input-bar";
 import { OriginalPane, ScanningPane } from "./original-pane";
 import { Pane, PaneSkeleton } from "./pane";
 import { Pipeline, type PipelineProgress } from "./pipeline";
-import { AttackButton, ReviewPane, type StatusFilter } from "./review-pane";
+import { ReviewPane, type StatusFilter } from "./review-pane";
+import { SampleLink } from "./sample-link";
 import { ActivePill } from "./segmented";
 import { TopBar } from "./top-bar";
 
 // Only needed after a click, so they load apart from the first view.
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
 const GateInspector = dynamic(() => import("./gate-inspector").then((m) => m.GateInspector));
+const DepthScene = dynamic(() => import("./depth-scene").then((m) => m.DepthScene), { ssr: false });
 const InventedDrawer = dynamic(() => import("./invented-drawer").then((m) => m.InventedDrawer));
 
 type Tab = "message" | "review" | "brief";
@@ -52,6 +55,7 @@ const SETTLE_MS = 420;
 
 export function Workspace() {
   const state = useWorkspace();
+  const calm = useCalm();
   const { reviewed } = state;
   const items = useMemo(() => effectiveItems(state), [state]);
 
@@ -59,7 +63,7 @@ export function Workspace() {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   /** A request to bring an item into view in one pane, handled after the tab has switched. */
-  const [reveal, setReveal] = useState<{ id: string; pane: "message" | "review"; focus: boolean } | null>(null);
+  const [reveal, setReveal] = useState<{ id: string; pane: "message" | "review" | "dimension"; focus: boolean } | null>(null);
   /** What was sent for the review running now. The box and the PII switch can both change meanwhile. */
   const [pending, setPending] = useState<{ text: string; guarded: boolean } | null>(null);
   const loading = pending !== null;
@@ -110,12 +114,15 @@ export function Workspace() {
 
   useEffect(() => {
     if (!reveal) return;
-    const selector = reveal.pane === "message" ? `[data-items~="${reveal.id}"]` : `[data-review-item="${reveal.id}"]`;
+    const selector = {
+      message: `[data-items~="${reveal.id}"]`,
+      review: `[data-review-item="${reveal.id}"]`,
+      dimension: `[data-dimension="${reveal.id}"]`,
+    }[reveal.pane];
     const target = panes.current?.querySelector<HTMLElement>(selector);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    target?.scrollIntoView({ block: reveal.pane === "dimension" ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
     if (reveal.focus) target?.querySelector<HTMLElement>("[data-quote]")?.focus({ preventScroll: true });
-  }, [reveal]);
+  }, [reveal, calm]);
 
   const resetSelection = () => {
     setSelected(null);
@@ -127,6 +134,7 @@ export function Workspace() {
     inFlight.current?.abort();
     const request = new AbortController();
     inFlight.current = request;
+    leaveSampleLink(text);
     const guarded = state.piiOn;
     setPending({ text, guarded });
     setSettling(false);
@@ -152,7 +160,7 @@ export function Workspace() {
     }
   };
 
-  const reviewSample = ({ text }: (typeof SAMPLES)[number]) => {
+  const reviewSample = ({ text }: Sample) => {
     dispatch({ type: "draft", text });
     void review(text);
   };
@@ -183,6 +191,13 @@ export function Workspace() {
     resetSelection();
     setTab("message");
     dispatch({ type: "clear" });
+    leaveSampleLink(null);
+  };
+
+  const jumpTo = (id: string) => {
+    setFilter("all");
+    setTab("review");
+    setReveal({ id, pane: "dimension", focus: false });
   };
 
   const hoverFromReview = (id: string | null) => {
@@ -236,7 +251,7 @@ export function Workspace() {
     ...(reviewed && !loading
       ? [
           { id: "xray", label: `Turn X-Ray ${xray ? "off" : "on"}`, keywords: "highlight risk heat map", icon: ScanEye, run: () => { setTab("message"); setXray(!xray); } },
-          { id: "invented", label: "See What Generic AI Would Invent", keywords: "compare diff hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
+          { id: "invented", label: "Generic AI Diff", keywords: "see what generic ai would invent compare hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
           { id: "copy-brief", label: "Copy Brief", keywords: "clipboard markdown", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state))) },
           {
             id: "copy-questions",
@@ -255,18 +270,24 @@ export function Workspace() {
   ];
 
   const panelClass =
-    "min-h-0 max-lg:data-[state=inactive]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
+    "min-h-0 lg:col-span-4 max-lg:data-[state=inactive]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
 
   return (
     <MotionConfig reducedMotion="user">
-      <Atmosphere />
+      <Suspense fallback={null}>
+        <SampleLink onRun={reviewSample} />
+      </Suspense>
+      {calm === false && <DepthScene />}
       <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[40rem]">
         <TopBar
           piiOn={state.piiOn}
           names={state.names}
           telemetry={reviewed?.response.telemetry ?? null}
+          clarity={clarity}
           attacksStopped={attacksStopped}
           loading={loading}
+          onJump={jumpTo}
+          onAttack={() => setOverlay("gate")}
           onPalette={() => setOverlay("palette")}
           onClear={clear}
         />
@@ -284,108 +305,85 @@ export function Workspace() {
             dispatch({ type: "draft", text });
           }}
           onSubmit={() => void review()}
+          onDemo={() => reviewSample(SAMPLES[1])}
         />
         <p role="status" className="sr-only">
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>
 
-        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1 gap-0">
-          <TabsList variant="line" aria-label="Workspace panes" className="sticky top-0 z-10 w-full gap-1 border-b bg-background/95 px-3 py-1 lg:hidden group-data-horizontal/tabs:h-13">
-            {TABS.map((t) => (
-              <TabsTrigger key={t.id} value={t.id} className="after:hidden">
-                {tab === t.id && <ActivePill id="tab-pill" />}
-                <span className="relative">{t.label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div
-            ref={panes}
-            aria-busy={loading}
-            className="relative isolate grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 pb-3 max-lg:pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.2fr)]"
-          >
-            {tethered && tetherKind && <EvidenceTether key={`${run}-${tethered.id}-${tetherKind}`} itemId={tethered.id} kind={tetherKind} stage={panes} />}
-            <TabsContent forceMount value="message" className={panelClass}>
-              {loading ? (
-                <ScanningPane text={pending.text} names={state.names} piiOn={pending.guarded} done={done} />
-              ) : reviewed ? (
-                <OriginalPane
-                  key={run}
-                  text={reviewed.text}
-                  items={items}
-                  vagueTerms={reviewed.response.vagueTerms}
-                  details={details}
-                  piiOn={state.piiOn}
-                  xray={xray}
-                  fresh={run > 0}
-                  highlighted={highlighted}
-                  onXray={setXray}
-                  onHover={setHovered}
-                  onSelect={selectFromMessage}
-                />
-              ) : (
-                <Pane title="Original message">
-                  <Intro>
-                    The client&apos;s message appears here word for word. Vague phrases are marked, each with the risk it
-                    creates for you.
-                  </Intro>
-                  <Button className="mt-5 h-10 px-4 font-semibold max-lg:h-11" onClick={() => reviewSample(SAMPLES[1])}>
-                    <ScanSearch aria-hidden />
-                    Watch It Review a Salon Request
-                  </Button>
-                </Pane>
-              )}
-            </TabsContent>
-            <TabsContent forceMount value="review" className={panelClass}>
-              {loading ? (
-                <Pane title="Review"><PaneSkeleton rows={7} /></Pane>
-              ) : reviewed ? (
-                <ReviewPane
-                  key={run}
-                  text={reviewed.text}
-                  items={items}
-                  engine={reviewed.response.telemetry.engine}
-                  clarity={clarity}
-                  details={details}
-                  piiOn={state.piiOn}
-                  proof={proof?.results ?? NO_PROOF_CHANGES}
-                  filter={filter}
-                  fresh={run > 0}
-                  highlighted={highlighted}
-                  onFilter={setFilter}
-                  onAttack={() => setOverlay("gate")}
-                  onHover={hoverFromReview}
-                  onSelect={selectFromReview}
-                />
-              ) : (
-                <Pane title="Review" actions={<AttackButton onClick={() => setOverlay("gate")} />}>
-                  <Intro>Each of these is marked Confirmed, Unclear or Missing, with the client&apos;s exact words as proof.</Intro>
-                  <dl className="mt-4">
-                    {DIMENSIONS.map((d) => (
-                      <div key={d.id} className="border-b py-2 last:border-b-0">
-                        <dt className="font-medium text-foreground">{d.label}</dt>
-                        <dd className="text-muted-foreground">{d.hint}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </Pane>
-              )}
-            </TabsContent>
-            <TabsContent forceMount value="brief" className={panelClass}>
-              {loading ? (
-                <Pane title="Draft brief"><PaneSkeleton rows={6} /></Pane>
-              ) : reviewed ? (
-                <BriefPane state={state} onCompare={() => setOverlay("invented")} />
-              ) : (
-                <Pane title="Draft brief">
-                  <Intro>
-                    You get an editable brief with confirmed facts only, a deliverables checklist, and the questions to
-                    send back. Anything not settled reads “To be confirmed”.
-                  </Intro>
-                </Pane>
-              )}
-            </TabsContent>
-          </div>
-        </Tabs>
+        {!reviewed && !loading ? <ColdStart /> : (
+          <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1 gap-0">
+            <TabsList variant="line" aria-label="Workspace panes" className="sticky top-0 z-10 w-full gap-1 border-b bg-background/95 px-3 py-1 lg:hidden group-data-horizontal/tabs:h-13">
+              {TABS.map((t) => (
+                <TabsTrigger key={t.id} value={t.id} className="after:hidden">
+                  {tab === t.id && <ActivePill id="tab-pill" />}
+                  <span className="relative">{t.label}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <div
+              ref={panes}
+              aria-busy={loading}
+              className="relative isolate grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 pb-3 max-lg:pt-3 lg:grid-cols-12"
+            >
+              {tethered && tetherKind && <EvidenceTether key={`${run}-${tethered.id}-${tetherKind}`} itemId={tethered.id} kind={tetherKind} stage={panes} />}
+              <TabsContent forceMount value="message" className={panelClass}>
+                {loading ? (
+                  <ScanningPane text={pending.text} names={state.names} piiOn={pending.guarded} done={done} />
+                ) : reviewed && (
+                  <OriginalPane
+                    key={run}
+                    text={reviewed.text}
+                    items={items}
+                    vagueTerms={reviewed.response.vagueTerms}
+                    details={details}
+                    piiOn={state.piiOn}
+                    xray={xray}
+                    fresh={run > 0}
+                    highlighted={highlighted}
+                    onXray={setXray}
+                    onHover={setHovered}
+                    onSelect={selectFromMessage}
+                  />
+                )}
+              </TabsContent>
+              <TabsContent forceMount value="review" className={panelClass}>
+                {loading ? (
+                  <Pane n="02" title="Verified 7-dimension review"><PaneSkeleton rows={7} /></Pane>
+                ) : reviewed && (
+                  <ReviewPane
+                    key={run}
+                    text={reviewed.text}
+                    items={items}
+                    engine={reviewed.response.telemetry.engine}
+                    details={details}
+                    piiOn={state.piiOn}
+                    proof={proof?.results ?? NO_PROOF_CHANGES}
+                    filter={filter}
+                    fresh={run > 0}
+                    highlighted={highlighted}
+                    onFilter={setFilter}
+                    onHover={hoverFromReview}
+                    onSelect={selectFromReview}
+                  />
+                )}
+              </TabsContent>
+              <TabsContent forceMount value="brief" className={panelClass}>
+                {loading ? (
+                  <Pane n="03" title="Draft brief & client reply"><PaneSkeleton rows={6} /></Pane>
+                ) : reviewed && (
+                  <BriefPane
+                    state={state}
+                    highlighted={highlighted}
+                    onCompare={() => setOverlay("invented")}
+                    onHover={hoverFromReview}
+                    onSelect={selectFromReview}
+                  />
+                )}
+              </TabsContent>
+            </div>
+          </Tabs>
+        )}
         <AnimatePresence>
           {replaced && !notice && (
             <motion.div
@@ -434,7 +432,3 @@ export function Workspace() {
 }
 
 const NO_PROOF_CHANGES = {};
-
-const Intro = ({ children }: { children: React.ReactNode }) => (
-  <p className="max-w-[55ch] leading-relaxed text-body">{children}</p>
-);

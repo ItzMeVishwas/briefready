@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, ChevronDown, Link2Off, ShieldAlert, ShieldX, Undo2, Unplug } from "lucide-react";
+import { Ban, ChevronDown, Link2Off, ShieldX, Undo2, Unplug } from "lucide-react";
 import { motion } from "motion/react";
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,16 +8,14 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
+import { DIMENSIONS } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
 import { STATUSES, type Status } from "@/lib/schema";
 import { cn } from "@/lib/utils";
-import type { Clarity } from "@/lib/workspace/clarity";
 import type { ProofState } from "@/lib/workspace/recheck";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
-import { ClarityRing } from "./clarity-ring";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
@@ -29,7 +27,6 @@ interface Props {
   text: string;
   items: EffectiveItem[];
   engine: string;
-  clarity: Clarity;
   details: Replacement[];
   piiOn: boolean;
   /** What the live proof check found, by item, after the message was edited. */
@@ -38,15 +35,13 @@ interface Props {
   fresh: boolean;
   highlighted: string | null;
   onFilter: (filter: StatusFilter) => void;
-  onAttack: () => void;
   onHover: (id: string | null) => void;
   onSelect: (id: string) => void;
 }
 
 export function ReviewPane({
-  text, items, engine, clarity, details, piiOn, proof, filter, fresh, highlighted, onFilter, onAttack, onHover, onSelect,
+  text, items, engine, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect,
 }: Props) {
-  const list = useRef<HTMLDivElement>(null);
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
     { id: "all" as const, content: <>All {items.length}</> },
@@ -60,26 +55,12 @@ export function ReviewPane({
       ),
     })),
   ];
-  const jump = (id: DimensionId) => {
-    onFilter("all");
-    requestAnimationFrame(() =>
-      list.current?.querySelector(`[data-dimension="${id}"]`)?.scrollIntoView({
-        block: "start",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      }),
-    );
-  };
 
   return (
     <Pane
-      title="Review"
+      n="02"
+      title="Verified 7-dimension review"
       bodyClassName="py-1"
-      actions={
-        <>
-          <ClarityRing clarity={clarity} onJump={jump} />
-          <AttackButton onClick={onAttack} />
-        </>
-      }
       toolbar={<Segmented name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="w-full lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
     >
       {engine === RULES_ONLY_ENGINE && (
@@ -89,13 +70,13 @@ export function ReviewPane({
           details may be missed.
         </p>
       )}
-      <div ref={list}>
+      <div>
         {shown.length === 0 && <p className="py-4 text-body">No items are marked {filter}.</p>}
         {DIMENSIONS.map((d) => {
           const own = shown.filter((i) => i.dimension === d.id);
           if (own.length === 0) return null;
           return (
-            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="border-b py-3 last:border-b-0">
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="border-b py-3 last:border-b-0 max-lg:scroll-mt-16">
               <h3 id={`dim-${d.id}`} className="mb-1 font-semibold">{d.label}</h3>
               <ul>
                 {own.map((item) => (
@@ -119,19 +100,6 @@ export function ReviewPane({
         })}
       </div>
     </Pane>
-  );
-}
-
-export function AttackButton({ onClick }: { onClick: () => void }) {
-  return (
-    <Button
-      variant="outline"
-      onClick={onClick}
-      className="h-8 border-missing-border bg-missing-surface/70 hover:border-missing hover:bg-missing-surface max-lg:h-10 dark:border-missing-border dark:bg-missing-surface/70 dark:hover:bg-missing-surface"
-    >
-      <ShieldAlert aria-hidden className="text-missing" />
-      Try to Break the Gate
-    </Button>
   );
 }
 

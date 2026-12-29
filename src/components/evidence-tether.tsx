@@ -6,7 +6,7 @@ import type { SegmentKind } from "@/lib/workspace/segments";
 import { anchorY, tetherPath } from "@/lib/workspace/tether";
 
 export type TetherKind = Exclude<SegmentKind, "vague">;
-const COLOR: Record<TetherKind, string> = { confirmed: "#34D399", unclear: "#FBBF24", excluded: "#F87171" };
+const COLOR: Record<TetherKind, string> = { confirmed: "#34D399", unclear: "#FBBF24", excluded: "#FB7185" };
 
 interface Props {
   itemId: string;
@@ -104,7 +104,7 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
         {kind === "excluded" ? (
           <path
             d="M0 -8 L7 -5 V0 C7 4.500 4 7 0 8.500 C-4 7 -7 4.500 -7 0 V-5 Z M-2.500 -2.500 L2.500 2.500 M2.500 -2.500 L-2.500 2.500"
-            fill="#310B0E"
+            fill="#2C0A14"
             stroke={color}
             strokeWidth={1.5}
             strokeLinecap="round"

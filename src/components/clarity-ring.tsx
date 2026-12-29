@@ -12,7 +12,7 @@ const LOOK: Record<ClarityState, { word: string; color: string; className: strin
   confirmed: { word: "Confirmed", color: "#34D399", className: "text-confirmed", icon: CircleCheck },
   user: { word: "Added by you", color: "#38BDF8", className: "text-primary", icon: UserPen },
   unclear: { word: "Unclear", color: "#FBBF24", className: "text-unclear", icon: CircleHelp },
-  missing: { word: "Missing", color: "#F87171", className: "text-missing", icon: CircleDashed },
+  missing: { word: "Missing", color: "#FB7185", className: "text-missing", icon: CircleDashed },
 };
 
 /** Seven arcs, one for each dimension. An arc fills when that part of the brief is settled. */

@@ -30,7 +30,12 @@ interface Props {
   onSelect: (id: string, move: boolean) => void;
 }
 
-const MESSAGE = "max-w-[65ch] font-client text-lg leading-[1.8] break-words whitespace-pre-wrap text-foreground";
+/** A short message is set large, because it is the evidence everything else points at. */
+const messageClass = (text: string) =>
+  cn(
+    "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
+    text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+  );
 
 const MARK_CLASS: Record<SegmentKind, string> = {
   confirmed: "evidence-confirmed",
@@ -41,13 +46,13 @@ const MARK_CLASS: Record<SegmentKind, string> = {
 
 export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onHover, onSelect }: Props) {
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
-  const count = (status: string) => items.filter((i) => i.status === status).length;
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
   const marks = segments.filter(segmentKind);
 
   return (
     <Pane
+      n="01"
       title="Original message"
       actions={
         <Button
@@ -64,22 +69,18 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
       footer={
         <div className="grid min-h-6 items-center text-body *:[grid-area:1/1]">
           {/* Both lines share one cell, so the footer never changes height. */}
-          <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 transition-opacity", match && "opacity-0")} aria-hidden={match ? true : undefined}>
-            <span className="flex items-center gap-1"><StatusIcon status="Confirmed" className="text-confirmed" />{count("Confirmed")} Confirmed</span>
-            <span aria-hidden>•</span>
-            <span className="flex items-center gap-1"><StatusIcon status="Unclear" className="text-unclear" />{vagueTerms.length} Vague {vagueTerms.length === 1 ? "term" : "terms"}</span>
-            <span aria-hidden>•</span>
-            <span className="flex items-center gap-1"><StatusIcon status="Missing" className="text-missing" />{count("Missing")} Missing</span>
+          <p className={cn("transition-opacity", match && "opacity-0")} aria-hidden={match ? true : undefined}>
+            Select any marked phrase to trace its proof
           </p>
           {match && (
-            <p data-readout className="text-foreground">
+            <p data-readout className="measure text-foreground">
               Characters {match.from} to {match.to}: {match.matched} of {match.length} match
             </p>
           )}
         </div>
       }
     >
-      <p data-xray={xray || undefined} className={MESSAGE}>
+      <p data-xray={xray || undefined} className={messageClass(text)}>
         {segments.map((segment) => {
           const words = segment.pii ? <PiiValue detail={segment.pii} hidden={piiOn} /> : segment.text;
           const kind = segmentKind(segment);
@@ -130,7 +131,7 @@ function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; l
           );
         })}
       </div>
-      <span aria-hidden className="text-[0.8125rem] whitespace-nowrap text-body tabular-nums">{share}% cited</span>
+      <span aria-hidden className="measure whitespace-nowrap text-body">{share}% cited</span>
     </div>
   );
 }
@@ -139,12 +140,12 @@ function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; l
 export function ScanningPane({ text, names, piiOn, done }: { text: string; names: string[]; piiOn: boolean; done: PipelineProgress }) {
   const details = useMemo(() => maskPII(text, names).replacements, [text, names]);
   return (
-    <Pane title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
+    <Pane n="01" title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
       <Pipeline vertical running done={done} piiOn={piiOn} className="mb-5 min-[1400px]:hidden" />
-      <p className={cn(MESSAGE, "text-body")}>
+      <p className={cn(messageClass(text), "text-body")}>
         <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />
       </p>
-      <div aria-hidden className="absolute inset-px overflow-hidden max-lg:rounded-t-[13px]">
+      <div aria-hidden className="absolute inset-px overflow-hidden max-lg:rounded-t-[7px]">
         <div className="scanline" />
       </div>
     </Pane>
@@ -239,7 +240,7 @@ function Mark({ segment, kind, words, hidden, order, active, onHover, onSelect }
         onEscapeKeyDown={() => pinned && anchor.current?.focus()}
         onPointerEnter={() => clearTimeout(closeTimer.current)}
         onPointerLeave={leave}
-        className="w-80 max-w-[calc(100vw-2rem)] gap-2 border border-unclear-border bg-popover/95 p-3.5 backdrop-blur-xl"
+        className="w-80 max-w-[calc(100vw-2rem)] gap-2 border border-unclear-border bg-popover p-3.5"
       >
         <p className="flex items-center gap-1.5 font-semibold text-unclear">
           <StatusIcon status="Unclear" className="size-4" />

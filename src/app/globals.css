@@ -8,6 +8,8 @@
   --font-sans: var(--font-schibsted);
   /* Reserved for the client's own words, so evidence is recognisable anywhere on screen. */
   --font-client: var(--font-newsreader);
+  /* Measurements only: character positions, counts and engine names. */
+  --font-mono: var(--font-martian);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -36,11 +38,11 @@
   --color-unclear: #fbbf24;
   --color-unclear-surface: #2e1f05;
   --color-unclear-border: #78350f;
-  --color-missing: #f87171;
-  --color-missing-surface: #310b0e;
-  --color-missing-border: #7f1d1d;
-  --color-selected: #1e2656;
-  --color-on-selected: #c7d2fe;
+  --color-missing: #fb7185;
+  --color-missing-surface: #2c0a14;
+  --color-missing-border: #881337;
+  --color-selected: #0c2a3f;
+  --color-on-selected: #bae6fd;
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -72,9 +74,9 @@
   --muted: #141f36;
   --accent: #1e293b;
   --accent-foreground: #f1f5f9;
-  --destructive: #f87171;
+  --destructive: #fb7185;
   --ring: #38bdf8;
-  --select: #6366f1;
+  --select: #38bdf8;
 }
 
 @layer base {
@@ -84,7 +86,7 @@
   /* Drawn by hand where the browser allows it, so there are no arrow buttons on Windows. */
   @supports not selector(::-webkit-scrollbar) {
     * {
-      scrollbar-color: rgb(129 140 248 / 0.45) transparent;
+      scrollbar-color: rgb(100 116 139 / 0.6) transparent;
       scrollbar-width: thin;
     }
   }
@@ -95,10 +97,10 @@
   ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 5px;
-    background: rgb(129 140 248 / 0.5) padding-box;
+    background: rgb(100 116 139 / 0.6) padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(165 180 252 / 0.85);
+    background-color: rgb(148 163 184 / 0.9);
   }
   ::-webkit-scrollbar-track,
   ::-webkit-scrollbar-corner {
@@ -121,60 +123,61 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: #6366f1;
-    color: #fff;
+    background: #38bdf8;
+    color: #080d1a;
   }
 }
 
-/*
- * Obsidian glass. Bottom to top: rim, travelling light, dark fill. The light sits under the
- * fill, so it shows as a bright edge and only a faint wash on the surface behind text.
- */
-@utility glass {
+/* An obsidian surface. Nearly opaque, so the depth lines behind it never reach the text. */
+@utility slab {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  border: 1px solid var(--border);
   border-radius: inherit;
-  background: linear-gradient(180deg, rgb(203 213 225 / 0.42), rgb(71 85 105 / 0.42) 72px, rgb(51 65 85 / 0.5));
-  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.8);
-}
-@utility glass-light {
-  position: absolute;
-  top: -260px;
-  left: -260px;
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(closest-side, rgb(165 180 252 / 0.95), rgb(56 189 248 / 0.4) 42%, transparent);
-  opacity: 0;
-  transition: opacity 300ms ease-out;
-  [data-lit] > & {
-    opacity: 1;
-  }
-}
-@utility glass-fill {
-  position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  background: rgb(15 23 42 / 0.86);
-  backdrop-filter: blur(24px) saturate(1.3);
+  background: rgb(15 23 42 / 0.94);
 }
 
-@utility aurora {
-  position: absolute;
-  border-radius: 50%;
-  will-change: transform;
-  animation: drift 52s ease-in-out infinite alternate;
+/* The landing page grid: twelve columns, one gutter, one margin. */
+@utility page-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+  @media (width < 48rem) {
+    column-gap: 0.75rem;
+  }
 }
-@keyframes drift {
+@utility display {
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+@utility strike {
+  background: linear-gradient(currentColor, currentColor) 0 55% / 100% 1px no-repeat;
+  box-decoration-break: clone;
+  text-decoration: none;
+}
+/* The hero enters with CSS, so it never waits for a script. Opacity starts above zero to keep it readable. */
+@utility hero-rise {
+  animation: hero-rise 700ms var(--ease-settle) backwards;
+}
+@keyframes hero-rise {
   from {
-    transform: translate3d(-6%, -4%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(10%, 8%, 0) scale(1.18);
+    opacity: 0.01;
+    transform: translate3d(0, 18px, 0);
   }
 }
-@utility grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .85 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+/* Numbers read off the text: positions, counts, engine names. */
+@utility measure {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Marks in the client's message. Each kind has its own line style, so colour is never the only cue. */
@@ -207,9 +210,9 @@
   text-decoration-style: dashed;
 }
 @utility evidence-excluded {
-  --mark-bg: #310b0e;
-  --mark-on: #7f1d1d;
-  --mark-line: #f87171;
+  --mark-bg: #2c0a14;
+  --mark-on: #881337;
+  --mark-line: #fb7185;
   text-decoration-line: line-through;
   text-decoration-thickness: 1px;
 }
@@ -265,7 +268,7 @@
 @utility scanline {
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, rgb(56 189 248 / 0.2), rgb(99 102 241 / 0.07) 90px, transparent 170px);
+  background: linear-gradient(0deg, rgb(56 189 248 / 0.18), transparent 150px);
   border-bottom: 2px solid #38bdf8;
   animation: sweep 1.7s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   will-change: transform;
@@ -317,7 +320,7 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .aurora, .tether-confirmed, .tether-unclear, .tether-excluded {
+  .tether-confirmed, .tether-unclear, .tether-excluded {
     animation: none !important;
   }
   .scanline {

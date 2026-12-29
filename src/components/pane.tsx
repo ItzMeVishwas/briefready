@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { Glass } from "./glass";
 
 /** One workspace column: heading with actions, optional fixed toolbar, scrolling body, optional fixed footer. */
-export function Pane({ title, actions, toolbar, footer, children, bodyClassName }: {
+export function Pane({ n, title, actions, toolbar, footer, children, bodyClassName }: {
+  /** Place in the reading order. */
+  n: string;
   title: string;
   actions?: ReactNode;
   toolbar?: ReactNode;
@@ -15,12 +17,15 @@ export function Pane({ title, actions, toolbar, footer, children, bodyClassName 
   bodyClassName?: string;
 }) {
   return (
-    <div className="relative h-full min-h-0 rounded-xl">
+    <div className="relative h-full min-h-0 rounded-lg">
       <Glass />
       {/* Above the tether layer, which sits at z-1. */}
       <div className="relative z-2 flex h-full min-h-0 flex-col">
         <div className={cn("flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2", !actions && "max-lg:hidden")}>
-          <h2 className="mr-auto text-[0.9375rem] font-semibold max-lg:sr-only">{title}</h2>
+          <h2 className="mr-auto flex items-baseline gap-2.5 text-[0.9375rem] font-semibold max-lg:sr-only">
+            <span className="measure font-normal text-muted-foreground">{n}</span>
+            {title}
+          </h2>
           {actions}
         </div>
         {toolbar && <div className="shrink-0 border-b px-4 py-2">{toolbar}</div>}
@@ -28,7 +33,7 @@ export function Pane({ title, actions, toolbar, footer, children, bodyClassName 
           {children}
         </motion.div>
         {footer && (
-          <div className="shrink-0 rounded-b-xl border-t px-4 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-1 max-lg:mx-px max-lg:mb-px max-lg:rounded-b-[13px] max-lg:bg-card max-sm:px-3">{footer}</div>
+          <div className="shrink-0 rounded-b-lg border-t px-4 py-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-1 max-lg:mx-px max-lg:mb-px max-lg:rounded-b-[7px] max-lg:bg-card max-sm:px-3">{footer}</div>
         )}
       </div>
     </div>

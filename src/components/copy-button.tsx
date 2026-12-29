@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { writeClipboard } from "@/lib/client/clipboard";
 
-export function CopyButton({ label, getText, disabled }: { label: string; getText: () => string; disabled?: boolean }) {
+export function CopyButton({ label, getText, disabled, variant }: {
+  label: string;
+  getText: () => string;
+  disabled?: boolean;
+  variant?: "default" | "outline";
+}) {
   const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
@@ -18,7 +23,7 @@ export function CopyButton({ label, getText, disabled }: { label: string; getTex
   const Icon = result === "copied" ? Check : result === "failed" ? TriangleAlert : Copy;
 
   return (
-    <Button onClick={copy} disabled={disabled} className="h-9 min-w-36 px-3 max-lg:h-11 max-sm:min-w-0 max-sm:px-2">
+    <Button onClick={copy} disabled={disabled} variant={variant} className="h-9 min-w-36 px-3 max-lg:h-11 max-sm:min-w-0 max-sm:px-2">
       <Icon aria-hidden className="max-sm:hidden" />
       <span aria-live="polite">
         {result === "copied" ? "Copied!" : result === "failed" ? "Copy failed" : label}

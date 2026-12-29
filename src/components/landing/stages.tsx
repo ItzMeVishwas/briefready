@@ -1,0 +1,96 @@
+import type { ReactNode } from "react";
+import { GATE_SAMPLE, PII_LINE, piiStory, STORY_SAMPLE, topQuestions } from "@/lib/landing/story";
+import { PRIORITY_LABEL } from "@/lib/composer/questions";
+import { LiveGate } from "./live-gate";
+
+export function Stages() {
+  return (
+    <section aria-labelledby="stages-title" className="border-t py-24 lg:py-32">
+      <div className="page-grid">
+        <h2 id="stages-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
+          Three stages between a message and a promise.
+        </h2>
+        <Stage n="01" title="Local PII Guard" text="Emails, phone numbers and names you list are swapped for tokens before anything leaves your browser. The map that puts them back never leaves it either.">
+          <OffsetMap />
+        </Stage>
+        <Stage n="02" title={<span>Deterministic <span className="whitespace-nowrap">Quote-Span</span> &amp; Negation Gate</span>} text="The AI can only suggest. Plain code searches your client’s message for each quote, character by character, and looks nearby for words like “don't”. Try to get something past it.">
+          <LiveGate text={GATE_SAMPLE.text} />
+        </Stage>
+        <Stage n="03" title="Ready-to-Send Ranked Questions" text="Every gap becomes one clear question. Scope comes first, then dates, then polish. Copy them as an email or a chat message.">
+          <RankedQuestions />
+        </Stage>
+      </div>
+    </section>
+  );
+}
+
+function Stage({ n, title, text, children }: { n: string; title: ReactNode; text: string; children: ReactNode }) {
+  return (
+    <section className="col-span-12 mt-16 grid grid-cols-subgrid gap-y-8 border-t pt-8 lg:mt-24">
+      <div className="col-span-12 lg:col-span-4">
+        <h3 className="flex items-baseline gap-3 text-[1.375rem] leading-snug font-semibold tracking-tight text-balance">
+          <span className="measure font-normal text-body">{n}</span>
+          {title}
+        </h3>
+        <p className="mt-3 max-w-[44ch] text-base leading-relaxed text-body">{text}</p>
+      </div>
+      <div className="col-span-12 min-w-0 lg:col-span-8 lg:pl-8">{children}</div>
+    </section>
+  );
+}
+
+/** The original line, the masked line, and the map between them. One grid column is one character. */
+function OffsetMap() {
+  const { masked, replacements } = piiStory();
+  const width = Math.max(PII_LINE.length, masked.length);
+  const line = "block font-mono font-stretch-75% text-[clamp(1.05rem,4.6vw,2.1rem)] leading-none whitespace-pre";
+  const cut = (text: string, spans: Array<readonly [number, number]>, className: string) =>
+    spans.flatMap(([from, to], i) => [
+      text.slice(spans[i - 1]?.[1] ?? 0, from),
+      <span key={from} className={className}>{text.slice(from, to)}</span>,
+      i === spans.length - 1 ? text.slice(to) : "",
+    ]);
+  return (
+    <figure className="w-fit max-w-full">
+      <p className="mb-3 text-body">In your browser</p>
+      <p className={`${line} text-foreground`}>{cut(PII_LINE, replacements.map((r) => [r.start, r.end] as const), "text-unclear")}</p>
+      <div className={line}>
+        <svg aria-hidden data-offset-map viewBox={`0 0 ${width} 10`} preserveAspectRatio="none" className="my-3 h-20 lg:h-28" style={{ width: `${width}ch` }}>
+          {replacements.map((r) => (
+            <path
+              key={r.token}
+              d={`M${r.start} 0H${r.end}C${r.end} 5 ${r.maskedEnd} 5 ${r.maskedEnd} 10H${r.maskedStart}C${r.maskedStart} 5 ${r.start} 5 ${r.start} 0Z`}
+              fill="#38BDF8"
+              fillOpacity={0.14}
+              stroke="#38BDF8"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </svg>
+      </div>
+      <p className={`${line} text-foreground`}>{cut(masked, replacements.map((r) => [r.maskedStart, r.maskedEnd] as const), "text-primary")}</p>
+      <figcaption className="mt-3 text-body">What is sent to the AI</figcaption>
+    </figure>
+  );
+}
+
+const REACH = { P1: 100, P2: 62, P3: 34 };
+
+function RankedQuestions() {
+  return (
+    <ol>
+      {topQuestions(STORY_SAMPLE.text).map((q) => (
+        <li key={q.id} className="grid grid-cols-8 items-baseline gap-x-6 gap-y-2 border-b py-5 first:pt-0">
+          <div className="col-span-8 md:col-span-2">
+            <p className="font-semibold text-foreground">{PRIORITY_LABEL[q.priority]}</p>
+            <svg aria-hidden viewBox="0 0 100 4" preserveAspectRatio="none" className="mt-2 h-1 w-full max-w-40">
+              <path d="M0 2H100" stroke="#1E293B" strokeWidth={4} />
+              <path data-rank d={`M0 2H${REACH[q.priority]}`} stroke="#38BDF8" strokeWidth={4} />
+            </svg>
+          </div>
+          <p className="col-span-8 max-w-[52ch] text-lg leading-snug text-foreground md:col-span-6">{q.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}

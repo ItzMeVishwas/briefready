@@ -1,13 +1,14 @@
 "use client";
 
-import { GitCompareArrows, X } from "lucide-react";
-import { useMemo, useRef, type ReactNode } from "react";
+import { CircleCheck, CircleHelp, GitCompareArrows, X } from "lucide-react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBrief } from "@/lib/composer/brief";
 import { formatQuestions, PRIORITIES, PRIORITY_LABEL, type QuestionFormat } from "@/lib/composer/questions";
 import { cn } from "@/lib/utils";
 import { briefDocument, briefRows, checklistRows, questionRows, type WorkspaceState } from "@/lib/workspace/state";
+import { briefCitations, readiness, type Citation } from "@/lib/workspace/readiness";
 import { dispatch } from "@/lib/workspace/store";
 import { AddRow } from "./add-row";
 import { CopyButton } from "./copy-button";
@@ -22,33 +23,55 @@ const FORMATS: ReadonlyArray<{ id: QuestionFormat; content: string }> = [
   { id: "chat", content: "Chat" },
 ];
 
-export function BriefPane({ state, onCompare }: { state: WorkspaceState; onCompare: () => void }) {
+export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: {
+  state: WorkspaceState;
+  highlighted: string | null;
+  onCompare: () => void;
+  onHover: (id: string | null) => void;
+  onSelect: (id: string) => void;
+}) {
   const brief = useMemo(() => briefRows(state), [state]);
   const checklist = useMemo(() => checklistRows(state), [state]);
   const questions = useMemo(() => questionRows(state), [state]);
   const picked = useMemo(() => questions.filter((q) => q.included), [questions]);
   const message = formatQuestions(picked, state.format);
   const preview = useRef<HTMLDivElement>(null);
+  const questionList = useRef<HTMLElement>(null);
+  const cited = useMemo(() => briefCitations(state), [state]);
+  const verdict = useMemo(() => readiness(state), [state]);
 
   const changeFormat = (format: QuestionFormat) => {
     dispatch({ type: "format", format });
     // The switch sits in the fixed footer, so bring what it changes into view.
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    requestAnimationFrame(() => preview.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }));
+    requestAnimationFrame(() => bring(preview, "nearest"));
   };
 
   return (
     <Pane
-      title="Draft brief"
+      n="03"
+      title="Draft brief & client reply"
       actions={
-        <Button variant="outline" onClick={onCompare} className="h-8 bg-background/60 max-lg:h-10 dark:bg-background/60">
-          <GitCompareArrows aria-hidden className="text-missing" />
-          See What Generic AI Would Invent
+        <Button variant="outline" onClick={onCompare} aria-label="Generic AI Diff: see what generic AI would invent" className="h-8 bg-background/60 max-lg:h-10 dark:bg-background/60">
+          <GitCompareArrows aria-hidden />
+          Generic AI Diff
         </Button>
+      }
+      toolbar={
+        <div data-ready={verdict.ready} className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
+          <p role="status" className="flex items-center gap-2 font-medium text-foreground">
+            {verdict.ready ? <CircleCheck aria-hidden className="size-4 shrink-0 text-confirmed" /> : <CircleHelp aria-hidden className="size-4 shrink-0 text-unclear" />}
+            {verdict.ready ? `Ready to quote: all ${verdict.total} parts settled` : `Not ready to quote: ${verdict.open} of ${verdict.total} parts open`}
+          </p>
+          {verdict.questions > 0 && (
+            <Button variant="ghost" onClick={() => bring(questionList, "start")} className="-mr-2 h-8 px-2 text-primary max-lg:-ml-2 max-lg:h-10">
+              See {verdict.questions} {verdict.questions === 1 ? "question" : "questions"}
+            </Button>
+          )}
+        </div>
       }
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2 max-sm:gap-1.5">
-          <CopyButton label="Copy Brief" getText={() => formatBrief(briefDocument(state))} />
+          <CopyButton label="Copy Brief" variant="outline" getText={() => formatBrief(briefDocument(state))} />
           <div className="flex items-center gap-2 max-sm:gap-1.5">
             <Segmented name="question-format" label="Question format" options={FORMATS} value={state.format} onChange={changeFormat} />
             <CopyButton label="Copy Questions" getText={() => message} disabled={!message} />
@@ -57,13 +80,13 @@ export function BriefPane({ state, onCompare }: { state: WorkspaceState; onCompa
       }
     >
       <p className="mb-3 leading-relaxed text-muted-foreground">
-        Only confirmed facts appear here. Select any line to edit it.
+        Proven facts only. Numbers show which characters of the message prove a line. Select any line to edit it.
       </p>
       <dl>
         {brief.map((row) => (
-          <div key={row.id} className="grid grid-cols-[8.5rem_1fr] items-start gap-x-2 border-b py-1 last:border-b-0 max-sm:grid-cols-1">
-            <dt className="py-1.5 text-muted-foreground max-sm:pb-0">{row.label}</dt>
-            <dd className="flex min-w-0 flex-col">
+          <div key={row.id} className="grid grid-cols-[8.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 border-b py-1 last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_4.5rem] lg:max-xl:grid-cols-[minmax(0,1fr)_4.5rem]">
+            <dt className="py-1.5 text-muted-foreground max-sm:col-span-2 max-sm:pb-0 lg:max-xl:col-span-2 lg:max-xl:pb-0">{row.label}</dt>
+            <dd className="flex min-w-0 flex-col max-sm:-ml-2 lg:max-xl:-ml-2">
               <EditableText
                 name={row.label}
                 value={row.text}
@@ -76,6 +99,13 @@ export function BriefPane({ state, onCompare }: { state: WorkspaceState; onCompa
               </EditableText>
               {row.byUser && <div className="px-2 pb-1"><AddedByYou /></div>}
             </dd>
+            {cited[row.id].length > 0 && (
+              <dd className="flex flex-col py-1">
+                {cited[row.id].map((c) => (
+                  <CitationLink key={c.itemId} citation={c} active={highlighted === c.itemId} onHover={onHover} onSelect={onSelect} />
+                ))}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -105,7 +135,7 @@ export function BriefPane({ state, onCompare }: { state: WorkspaceState; onCompa
         <AddRow label="Add a deliverable" onAdd={(text) => dispatch({ type: "addCheck", text })} />
       </Section>
 
-      <Section title="Questions for the client">
+      <Section title="Questions for the client" sectionRef={questionList}>
         {PRIORITIES.map((priority) => (
           <div key={priority} className="mb-4 last:mb-0">
             <h4 className="font-medium text-primary">{PRIORITY_LABEL[priority]}</h4>
@@ -143,9 +173,38 @@ export function BriefPane({ state, onCompare }: { state: WorkspaceState; onCompa
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function bring(target: RefObject<HTMLElement | null>, block: ScrollLogicalPosition) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.current?.scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+}
+
+/** The characters that prove a line. Pointing at it lights the client's words. */
+function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelect }: {
+  citation: Citation;
+  active: boolean;
+  onHover: (id: string | null) => void;
+  onSelect: (id: string) => void;
+}) {
   return (
-    <section className="mt-6">
+    <button
+      type="button"
+      data-citation={itemId}
+      aria-label={`Proof: characters ${from} to ${to}. Show in the original message`}
+      onClick={() => onSelect(itemId)}
+      onFocus={() => onHover(itemId)}
+      onBlur={() => onHover(null)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && onHover(itemId)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && onHover(null)}
+      className={cn("measure min-h-6 rounded-sm px-1.5 text-right transition-colors hover:text-primary max-lg:min-h-9", active ? "text-primary" : "text-muted-foreground")}
+    >
+      {from}–{to}
+    </button>
+  );
+}
+
+function Section({ title, sectionRef, children }: { title: string; sectionRef?: RefObject<HTMLElement | null>; children: ReactNode }) {
+  return (
+    <section ref={sectionRef} className="mt-6 max-lg:scroll-mt-16">
       <h3 className="mb-2 text-[0.9375rem] font-semibold">{title}</h3>
       {children}
     </section>

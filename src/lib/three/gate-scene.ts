@@ -1,0 +1,271 @@
+import {
+  BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Scene,
+} from "three";
+import { TO_BE_CONFIRMED } from "../dimensions";
+import { messagePieces, type StoryRow } from "../landing/story";
+import { Label, rgb } from "./label";
+import { MAX_CONTACTS, Slab } from "./slab";
+import type { StageScene } from "./stage";
+
+/**
+ * The hero scene. A real message floats on the left. Its phrases lift out, pass through slabs of
+ * dark glass, and dock on one of seven rails, one for each part of a brief. Claims the client never
+ * made hit the glass, are struck out, and fall. Parts with no proof end as "To be confirmed".
+ */
+
+const RAW = rgb("#CBD5E1");
+const CLEAR = rgb("#F1F5F9");
+const MUTED = rgb("#94A3B8");
+const SKY = rgb("#38BDF8");
+const TONES = { confirmed: rgb("#34D399"), unclear: rgb("#FBBF24"), invented: rgb("#FB7185") };
+
+const FOV = 26;
+/**
+ * How much of the scene has to fit, for each shape of stage. A phone has no room beside the rails
+ * for their names, so there the rails are further apart and each name sits above its phrases.
+ */
+const WIDE = { width: 16.4, height: 7.4, yaw: -0.32, railGap: 0.86, shift: 0.2, values: 2.75, nameSize: 1, lineHeight: 0.74 };
+const NARROW = { width: 9.8, height: 10.6, yaw: -0.2, railGap: 1.3, shift: 0.33, values: 0, nameSize: 1.25, lineHeight: 0.6 };
+const TEXT_SIZE = 0.46;
+const WORD_SPACE = 0.06;
+const SLAB_DEPTH = 2.9;
+/** Where the front glass covers the plane the text travels in, seen at the angle above. */
+const GLASS_REACH = 1.05;
+const RAIL_START = 1.35;
+
+const STEP = 0.95;
+const TRAVEL = 2.7;
+const HOLD = 5;
+const FADE = 0.7;
+/** The scene opens part way in, so the first look already shows both sides of the gate. */
+const HEAD_START = 4.4;
+
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** A fixed scatter, so every visit looks the same and nothing is random. */
+const scatter = (i: number) => {
+  const n = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return (n - Math.floor(n)) * 2 - 1;
+};
+
+interface Traveller {
+  label: Label;
+  kind: keyof typeof TONES;
+  rail: number;
+  /** Distance from the start of the rail, after any phrase already on it. */
+  offset: number;
+  home: { x: number; y: number; tilt: number };
+  start: number;
+}
+
+export function createGateScene(
+  message: string,
+  rows: StoryRow[],
+  invented: string[],
+  fonts: { client: string; ui: string },
+): StageScene {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
+  const world = new Group();
+  scene.add(world);
+
+  const add = (label: Label, order: number) => {
+    label.renderOrder = order;
+    label.set("uGateIn", -GLASS_REACH);
+    label.set("uGateOut", 0.1);
+    world.add(label);
+    return label;
+  };
+
+  const slabs = [-0.62, 0, 0.62].map((x, i) => {
+    const main = i === 1;
+    const slab = new Slab({ width: 0.1, height: main ? 6.3 : 5.7, depth: main ? SLAB_DEPTH : SLAB_DEPTH * 0.86 }, main ? 0.95 : 0.4);
+    slab.position.x = x;
+    world.add(slab);
+    return slab;
+  });
+  const [, gate] = slabs;
+
+  let view = WIDE;
+  let distance = 16;
+  const railY = (rail: number) => (3 - rail) * view.railGap;
+  const rails = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ vertexColors: true, depthTest: false }));
+  rails.renderOrder = 1;
+  world.add(rails);
+
+  const names = rows.map((row) => add(new Label(row.label, { font: fonts.ui, weight: 500, size: 0.24 }, MUTED, MUTED, MUTED), 2));
+  const gaps = rows.map((row) =>
+    // A vague phrase already marks its rail as open.
+    row.confirmed.length + row.unclear.length > 0
+      ? null
+      : add(new Label(TO_BE_CONFIRMED, { font: fonts.ui, weight: 500, size: 0.32 }, TONES.invented, TONES.invented, TONES.invented), 2),
+  );
+
+  const sorted = rows
+    .flatMap((row, rail) => [
+      ...row.confirmed.map((quote) => ({ ...quote, kind: "confirmed" as const, rail })),
+      ...row.unclear.map((quote) => ({ ...quote, kind: "unclear" as const, rail })),
+    ])
+    .sort((a, b) => a.from - b.from);
+  // One made-up claim after every second real phrase, so both outcomes stay in view.
+  const queue = sorted.flatMap((entry, i) => {
+    const claim = i % 2 === 1 ? invented[(i - 1) / 2] : undefined;
+    return claim ? [entry, { text: claim, from: 0, kind: "invented" as const, rail: (i * 3 + 1) % 7 }] : [entry];
+  });
+
+  const used = rows.map(() => 0);
+  const travellers = queue.map(({ text, kind, rail }, i): Traveller => {
+    const label = add(new Label(text, { font: fonts.client, size: TEXT_SIZE }, RAW, CLEAR, TONES[kind]), 10);
+    label.set("uUnderline", 1);
+    if (kind === "unclear") label.set("uDashes", label.width * 5);
+    const offset = used[rail];
+    if (kind !== "invented") used[rail] += label.width + 0.22;
+    return { label, kind, rail, offset, start: i * STEP, home: { x: 0, y: 0, tilt: 0 } };
+  });
+
+  /** The message in reading order. Quoted phrases are the travellers above, so only their places are kept. */
+  const pieces = messagePieces(message, rows).filter((piece) => /\w/.test(piece.text));
+  const words = pieces.map((piece) => {
+    const traveller = piece.quoted ? travellers[queue.findIndex((entry) => entry.from === piece.from)] : undefined;
+    if (traveller) return { label: traveller.label, traveller };
+    const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, MUTED, MUTED, MUTED), 5);
+    label.set("uOpacity", 0.62);
+    return { label, home: { x: 0, y: 0 } };
+  });
+  const claims = travellers.filter((t) => t.kind === "invented");
+
+  const cycle = queue.length * STEP + TRAVEL + HOLD + FADE;
+  let valueStart = 0;
+  let edge = 0;
+
+  /** Sets the message in lines between the left edge and the glass, with the made-up claims below it. */
+  function compose(left: number, right: number) {
+    const { lineHeight } = view;
+    let x = left;
+    let line = 0;
+    words.forEach((word, i) => {
+      if (x + word.label.width > right && x > left) {
+        x = left;
+        line++;
+      }
+      const place = { x, y: -line * lineHeight + scatter(i) * 0.05 };
+      if (word.traveller) word.traveller.home = { ...place, tilt: scatter(i + 80) * 0.025 };
+      else word.home = place;
+      x += word.label.width + WORD_SPACE;
+    });
+    const columns = right - left > 4.6 ? 2 : 1;
+    const height = (line + 1) * lineHeight + 0.5 + Math.ceil(claims.length / columns) * lineHeight;
+    const top = height / 2 - lineHeight / 2;
+    for (const word of words) (word.traveller?.home ?? word.home!).y += top;
+    claims.forEach((claim, i) => {
+      const column = i % columns;
+      claim.home = {
+        x: left + column * Math.max(2.6, (right - left) * 0.5),
+        y: top - (line + 1) * lineHeight - 0.35 - Math.floor(i / columns) * lineHeight,
+        tilt: i % 2 ? -0.05 : 0.05,
+      };
+    });
+  }
+
+  return {
+    scene,
+    camera,
+    resize(width, height) {
+      const aspect = width / height;
+      view = aspect < 1.3 ? NARROW : WIDE;
+      const tall = Math.max(view.height, view.width / aspect);
+      distance = tall / 2 / Math.tan((FOV * Math.PI) / 360);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      const half = (tall / 2) * aspect;
+      // The gate stands left of centre, so the finished brief gets the room.
+      const shift = half * view.shift;
+      world.position.x = -shift;
+      const left = -(half - shift) * 0.98;
+      edge = left;
+      compose(left, -GLASS_REACH - 0.2);
+      valueStart = RAIL_START + view.values;
+      const stretch = view.railGap / WIDE.railGap;
+      slabs.forEach((slab) => slab.scale.setY(stretch));
+
+      const end = half * 1.1 + shift;
+      const near = new Color("#475569");
+      const far = new Color("#080D1A");
+      const points: number[] = [];
+      const colors: number[] = [];
+      rows.forEach((_, rail) => {
+        points.push(1, railY(rail) - 0.34, 0, end, railY(rail) - 0.34, 0);
+        colors.push(...near.toArray(), ...far.toArray());
+      });
+      rails.geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
+      rails.geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+      names.forEach((label, rail) => {
+        label.scale.setScalar(view.nameSize);
+        label.place(RAIL_START, railY(rail) + (view.values ? 0 : 0.5), 0);
+      });
+      gaps.forEach((label, rail) => label?.place(valueStart, railY(rail), 0));
+    },
+
+    update(time, pointer, scroll) {
+      const now = (time + HEAD_START) % cycle;
+      const leaving = clamp((now - (cycle - FADE)) / FADE);
+      const arriving = time < 1 ? 1 : clamp(now / FADE);
+      const present = Math.min(arriving, 1 - leaving);
+
+      world.rotation.y = view.yaw + pointer.x * 0.07 - scroll * 0.3;
+      world.rotation.x = pointer.y * 0.03 + scroll * 0.05;
+      camera.position.set(0, 0, distance - scroll * 0.8);
+      slabs.forEach((slab) => slab.light.set(pointer.x, pointer.y));
+      gate.contacts.forEach((contact) => contact.setY(0));
+
+      let contact = 0;
+      const light = (y: number, strength: number, tone: typeof SKY) => {
+        if (contact >= MAX_CONTACTS) return;
+        gate.contacts[contact].set(y / gate.scale.y, strength, 0, 0);
+        gate.tones[contact].copy(tone);
+        contact++;
+      };
+
+      const clear = rows.map(() => 1);
+      travellers.forEach(({ label, kind, rail, offset, home, start }, i) => {
+        const progress = clamp((now - start) / TRAVEL);
+        const lift = ease(clamp(progress * 2.4));
+        const homeY = home.y + Math.sin(time * 0.6 + i * 1.7) * 0.03;
+        const y = mix(homeY, railY(rail), lift);
+        let opacity = present;
+
+        if (kind === "invented") {
+          // Stopped with its last letters in the glass, then struck out, then dropped.
+          const struck = clamp((now - start - TRAVEL * 0.6) / 0.45);
+          const drop = clamp((now - start - TRAVEL * 0.6 - 0.75) / 0.9);
+          const stop = Math.max(edge, -GLASS_REACH - label.width + 0.35);
+          const x = mix(home.x, stop, ease(clamp(progress * 1.7))) - 0.16 * Math.sin(struck * Math.PI);
+          label.set("uReject", struck);
+          label.rotation.z = home.tilt * (1 - lift) - drop * 0.16;
+          opacity *= (0.6 + 0.4 * lift) * (1 - drop);
+          label.place(x, y - drop * drop * 1.6, 0);
+          if (struck > 0 && struck < 1) light(railY(rail), Math.sin(struck * Math.PI), TONES.invented);
+        } else {
+          const x = mix(home.x, valueStart + offset, ease(progress));
+          label.rotation.z = home.tilt * (1 - lift);
+          label.place(x, y, 0);
+          if (x < 0.1 && x + label.width > -0.1) light(railY(rail), 0.9, SKY);
+          // A name beside the phrases steps back while one crosses it.
+          const over = view.values ? Math.min(x + label.width - RAIL_START, RAIL_START + names[rail].width - x) : 0;
+          clear[rail] = Math.min(clear[rail], 1 - clamp(over * 2.5));
+        }
+        label.set("uTime", time);
+        label.set("uOpacity", opacity);
+      });
+      names.forEach((label, rail) => label.set("uOpacity", clear[rail]));
+
+      words.forEach(({ label, home }, i) => {
+        if (home) label.place(home.x, home.y + Math.sin(time * 0.6 + i * 1.7) * 0.03, 0);
+      });
+
+      const settled = clamp((now - queue.length * STEP - TRAVEL * 0.4) / 0.8);
+      gaps.forEach((label) => label?.set("uOpacity", present * settled));
+    },
+  };
+}
