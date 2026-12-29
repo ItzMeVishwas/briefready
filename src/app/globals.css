@@ -495,6 +495,131 @@
   }
 }
 
+/*
+ * From one page to the other, through the gate. A pane of glass crosses the window: the old page is cut away at
+ * its front, and the next one is there behind it. All three move on one curve, so the glass is always the edge.
+ */
+:root {
+  --gate-time: 680ms;
+  --gate-ease: cubic-bezier(0.66, 0, 0.16, 1);
+}
+.gate-edge {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 60;
+  width: min(11rem, 26vw);
+  visibility: hidden;
+  pointer-events: none;
+  border-right: 2px solid #bae6fd;
+  background:
+    linear-gradient(90deg, transparent 0 34%, rgb(125 211 252 / 0.5) 34% calc(34% + 1px), rgb(56 189 248 / 0.06) 0 68%, rgb(125 211 252 / 0.7) 68% calc(68% + 1px), rgb(56 189 248 / 0.16) 0 99%, rgb(186 230 253 / 0.5)),
+    linear-gradient(90deg, transparent, rgb(12 42 63 / 0.7));
+  box-shadow: 34px 0 60px -20px rgb(56 189 248 / 0.55);
+}
+html:active-view-transition-type(to-workspace, to-landing) .gate-edge {
+  visibility: visible;
+  view-transition-name: gate-edge;
+}
+::view-transition {
+  background: var(--background);
+  /* The page is live underneath, so a quick click is never lost. */
+  pointer-events: none;
+}
+::view-transition-group(.gate-forward), ::view-transition-group(.gate-back), ::view-transition-group(gate-edge) {
+  animation: none;
+}
+::view-transition-old(.gate-forward), ::view-transition-old(.gate-back) {
+  animation: gate-leave var(--gate-time) var(--gate-ease) both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(.gate-forward), ::view-transition-new(.gate-back) {
+  animation: gate-arrive var(--gate-time) var(--gate-ease) both;
+  mix-blend-mode: normal;
+}
+::view-transition-old(.gate-back) {
+  animation-name: gate-leave-back;
+}
+::view-transition-new(.gate-back) {
+  animation-name: gate-arrive-back;
+}
+::view-transition-group(.brand-travel) {
+  z-index: 2;
+  animation-duration: var(--gate-time);
+  animation-timing-function: var(--gate-ease);
+}
+::view-transition-group(gate-edge) {
+  z-index: 3;
+}
+::view-transition-old(gate-edge) {
+  display: none;
+}
+::view-transition-new(gate-edge) {
+  animation: gate-cross var(--gate-time) var(--gate-ease) both, gate-fade var(--gate-time) linear both;
+}
+html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
+  animation-name: gate-cross-back, gate-fade;
+}
+@keyframes gate-leave {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    opacity: 0.6;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes gate-leave-back {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    opacity: 0.6;
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes gate-arrive {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes gate-arrive-back {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* Its bright edge is the right-hand one, so on the way back it is turned round. */
+@keyframes gate-cross {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(100vw - 100%), 0, 0);
+  }
+}
+@keyframes gate-cross-back {
+  from {
+    transform: translate3d(100vw, 0, 0) scaleX(-1);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scaleX(-1);
+  }
+}
+@keyframes gate-fade {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Loops stop completely. State changes still happen, without travel. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -503,6 +628,13 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* The general rule above does not reach these. */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .gate-edge {
+    display: none;
   }
   .tether-confirmed, .tether-unclear, .tether-excluded {
     animation: none !important;

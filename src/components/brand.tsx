@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { TO_LANDING } from "./page-gate";
+
+/** The brand is the one thing on both pages, so it travels to its new place while the rest changes. */
+const TRAVEL = { "to-workspace": "brand-travel", "to-landing": "brand-travel", default: "none" };
 
 /** The gate, seen from the side: loose lines on the left, one clean line out on the right. */
 function BrandMark({ className }: { className?: string }) {
@@ -13,9 +18,11 @@ function BrandMark({ className }: { className?: string }) {
 
 export function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-2 rounded-sm py-1 text-lg font-bold tracking-tight text-foreground">
-      <BrandMark className="size-5" />
-      BriefReady
-    </Link>
+    <ViewTransition name="brand" default="none" share={TRAVEL}>
+      <Link href="/" transitionTypes={TO_LANDING} className="flex w-fit items-center gap-2 rounded-sm py-1 text-lg font-bold tracking-tight text-foreground">
+        <BrandMark className="size-5" />
+        BriefReady
+      </Link>
+    </ViewTransition>
   );
 }

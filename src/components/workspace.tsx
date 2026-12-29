@@ -96,7 +96,9 @@ export function Workspace() {
 
   const reviewedText = reviewed?.text ?? "";
   const details = useMemo(() => maskPII(reviewedText, state.names).replacements, [reviewedText, state.names]);
-  const draft = useDeferredValue(state.draft);
+  const deferred = useDeferredValue(state.draft);
+  // A page transition holds deferred values back, so text that is the reviewed message is never taken for an edit.
+  const draft = state.draft === reviewedText ? reviewedText : deferred;
   const proof = useMemo(
     () => (reviewed ? recheckEvidence(reviewed.text, draft, items) : null),
     [reviewed, draft, items],

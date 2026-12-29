@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { GateEdge } from "@/components/page-gate";
 import { PointerLight } from "@/components/pointer-light";
 import "./globals.css";
 
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`dark ${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
       <body>
         {children}
+        <GateEdge />
         <PointerLight />
       </body>
     </html>

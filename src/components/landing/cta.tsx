@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { STORY_SAMPLE } from "@/lib/landing/story";
+import { TO_WORKSPACE } from "@/components/page-gate";
 import { cn } from "@/lib/utils";
 import { sampleHref } from "@/lib/workspace/sample-link";
 
@@ -10,10 +11,10 @@ const base =
 export function Actions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-3 max-sm:flex-col", className)}>
-      <Link href="/workspace" className={cn(base, "[--lit:#f8fafc] bg-primary text-primary-foreground hover:bg-primary/85")}>
+      <Link href="/workspace" transitionTypes={TO_WORKSPACE} className={cn(base, "[--lit:#f8fafc] bg-primary text-primary-foreground hover:bg-primary/85")}>
         Open Workspace
       </Link>
-      <Link href={sampleHref(STORY_SAMPLE.id)} className={cn(base, "border border-input text-foreground hover:border-primary hover:bg-selected")}>
+      <Link href={sampleHref(STORY_SAMPLE.id)} transitionTypes={TO_WORKSPACE} className={cn(base, "border border-input text-foreground hover:border-primary hover:bg-selected")}>
         Try Salon WhatsApp Case
       </Link>
     </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { TO_WORKSPACE } from "@/components/page-gate";
 import { HERO_INVENTED, storyRows, STORY_SAMPLE } from "@/lib/landing/story";
 import { Actions } from "./cta";
 import { GateStage } from "./gate-stage";
@@ -11,7 +12,7 @@ export function Hero() {
       <div className="page-grid items-center py-3">
         <div className="col-span-6"><Brand /></div>
         <nav aria-label="Main" className="col-span-6 flex justify-end">
-          <Link href="/workspace" className="rounded-sm py-2 font-medium text-body underline-offset-4 hover:text-foreground hover:underline">
+          <Link href="/workspace" transitionTypes={TO_WORKSPACE} className="rounded-sm py-2 font-medium text-body underline-offset-4 hover:text-foreground hover:underline">
             Workspace
           </Link>
         </nav>
