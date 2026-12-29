@@ -47,7 +47,7 @@ export function Overlay({ open, onClose, title, description, placement, children
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={BACKDROP} />
-        <Dialog.Content {...returnFocus} className={cn(SURFACE, "flex flex-col", PLACEMENT[placement])}>
+        <Dialog.Content {...returnFocus} className={cn(SURFACE, "lit flex flex-col", PLACEMENT[placement])}>
           <Glass />
           <div className="relative flex items-start gap-4 border-b px-5 py-4">
             <div className="mr-auto min-w-0">

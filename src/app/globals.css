@@ -184,13 +184,67 @@
   }
 }
 
+/* Registered, so they can fade, and kept to the element they are set on, so a moving pointer restyles nothing else. */
+@property --glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --edge {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #1e293b;
+}
+
+/* A control with the same highlight on its edge. Panels carry it on their slab instead. */
+@utility lit {
+  &:not(:has(> .slab))::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(5rem circle at calc(var(--mx, 0px) + 1px) calc(var(--my, 0px) + 1px), var(--lit, #bae6fd), transparent);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+    pointer-events: none;
+  }
+  &:not(:has(> .slab)):hover::after {
+    opacity: 1;
+  }
+}
+@utility magnetic {
+  transition-property: color, background-color, border-color, scale, translate;
+}
+@utility countdown {
+  transform-origin: left;
+  animation: countdown 20s linear forwards;
+}
+@keyframes countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
+
 /* An obsidian surface. Solid, so nothing behind it ever reaches the text. */
 @utility slab {
   position: absolute;
   inset: 0;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: inherit;
-  background: var(--card);
+  /* The hairline is three layers: the surface, a highlight that follows the pointer, and the resting edge. */
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    radial-gradient(16rem circle at var(--mx, 0) var(--my, 0), rgb(125 211 252 / var(--glow)), transparent) border-box,
+    linear-gradient(var(--edge), var(--edge)) border-box;
+  transition:
+    --glow 260ms ease-out,
+    --edge 260ms ease-out;
+  .lit:hover > & {
+    --glow: 0.85;
+    --edge: #334155;
+  }
 }
 /* A sheet lit from its top edge, lying on the obsidian. */
 @utility sheet {

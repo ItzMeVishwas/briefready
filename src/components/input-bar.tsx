@@ -55,6 +55,14 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
     // The box is about to fold away, so its button takes the focus.
     else requestAnimationFrame(focusFold);
   };
+  const cancel = () => {
+    onCancel();
+    // The notice goes with its button. Before a first review the box is open again, and afterwards it is folded.
+    requestAnimationFrame(() => {
+      focusFold();
+      if (document.activeElement === document.body) box.current?.focus();
+    });
+  };
   const toggle = () => {
     setOpen(folded);
     if (folded) requestAnimationFrame(() => box.current?.focus());
@@ -85,7 +93,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
         setOpen(false);
         requestAnimationFrame(focusFold);
       }}
-      className={cn("relative mx-3 mb-3 shrink-0 rounded-lg px-4", compact ? "py-2" : "py-3")}
+      className={cn("lit relative mx-3 mb-3 shrink-0 rounded-lg px-4", compact ? "py-2" : "py-3")}
     >
       <Glass />
       {compact && (
@@ -122,7 +130,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
                 title={s.description}
                 aria-pressed={draft === s.text}
                 onClick={() => onSample(s)}
-                className="relative h-8 shrink-0 rounded-[7px] border border-input px-3 text-foreground transition-[background-color,scale] duration-200 ease-spring hover:bg-recessed active:scale-[0.96] max-lg:h-10"
+                className="relative h-8 shrink-0 rounded-[7px] border border-input px-3 text-foreground transition-[background-color,scale] duration-200 ease-spring hover:bg-recessed active:scale-[0.98] max-lg:h-10"
               >
                 {draft === s.text && <ActivePill id="sample-pill" className="-inset-px" />}
                 <span className="relative">{s.title}</span>
@@ -203,7 +211,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
         </div>
         {stale && !loading && <div className="relative mt-2"><ProofLine proof={proof} /></div>}
       </div>
-      {loading && <SlowNotice onCancel={onCancel} />}
+      {loading && <SlowNotice onCancel={cancel} />}
     </section>
   );
 }

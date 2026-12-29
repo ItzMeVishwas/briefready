@@ -71,7 +71,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
           <p role="status" className="text-body">{verdict.ready && "Ready to price"}</p>
           {verdict.questions > 0 && (
             <Button variant="ghost" onClick={() => bring(questionList, "start")} className="-mr-2 ml-auto h-8 px-2 text-primary max-lg:h-10">
-              See {verdict.questions} {verdict.questions === 1 ? "question" : "questions"}
+              See the questions
             </Button>
           )}
         </div>

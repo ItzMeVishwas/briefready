@@ -1,12 +1,14 @@
 "use client";
 
 import { CornerDownLeft, Search, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { filterCommands } from "@/lib/workspace/commands";
 import { Glass } from "./glass";
 import { BACKDROP, returnFocus, SURFACE } from "./overlay";
+import { ActivePill } from "./segmented";
 
 export interface Command {
   id: string;
@@ -86,7 +88,7 @@ function Commands({ commands, onClose }: { commands: Command[]; onClose: () => v
         />
         <kbd className="rounded-md border border-input px-1.5 py-0.5 font-sans text-xs text-body max-sm:hidden">Esc</kbd>
       </div>
-      <ul ref={list} id="command-list" role="listbox" aria-label="Commands" className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-2">
+      <motion.ul layoutScroll ref={list} id="command-list" role="listbox" aria-label="Commands" className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-2">
         {found.map((command, i) => (
           <li
             key={command.id}
@@ -95,14 +97,15 @@ function Commands({ commands, onClose }: { commands: Command[]; onClose: () => v
             aria-selected={i === active}
             onPointerMove={() => setIndex(i)}
             onClick={() => run(command)}
-            className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-foreground aria-selected:bg-selected max-lg:min-h-11"
+            className="relative flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-foreground max-lg:min-h-11"
           >
-            <command.icon aria-hidden className="size-4 shrink-0 text-primary" />
-            <span className="min-w-0 flex-1 truncate">{command.label}</span>
-            {i === active && <CornerDownLeft aria-hidden className="size-4 text-body" />}
+            {i === active && <ActivePill id="command-pill" />}
+            <command.icon aria-hidden className="relative size-4 shrink-0 text-primary" />
+            <span className="relative min-w-0 flex-1 truncate">{command.label}</span>
+            {i === active && <CornerDownLeft aria-hidden className="relative size-4 text-body" />}
           </li>
         ))}
-      </ul>
+      </motion.ul>
       {found.length === 0 && <p role="status" className="px-5 pb-5 text-body">No command matches “{query}”.</p>}
     </div>
   );

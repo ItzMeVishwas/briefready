@@ -1,12 +1,11 @@
 "use client";
 
 import {
-  ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, RotateCw, ScanEye, ShieldAlert, ShieldCheck, ShieldOff, X,
+  ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, RotateCw, ScanEye, ShieldAlert, ShieldCheck, ShieldOff,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { writeClipboard } from "@/lib/client/clipboard";
 import { useCalm } from "@/lib/client/media";
@@ -36,6 +35,7 @@ import { ReviewPane, type StatusFilter } from "./review-pane";
 import { SampleLink } from "./sample-link";
 import { ActivePill } from "./segmented";
 import { TopBar } from "./top-bar";
+import { UndoToast } from "./undo-toast";
 
 // Only needed after a click, so they load apart from the first view.
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
@@ -305,7 +305,7 @@ export function Workspace() {
       <Suspense fallback={null}>
         <SampleLink onRun={reviewSample} />
       </Suspense>
-      {calm === false && !reviewed && !loading && <DepthScene />}
+      {calm === false && <DepthScene quiet={Boolean(reviewed) || loading} done={run} stopped={attacksStopped} />}
       <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[40rem]">
         <TopBar
           piiOn={state.piiOn}
@@ -420,21 +420,7 @@ export function Workspace() {
         )}
         <AnimatePresence>
           {replaced && !notice && (
-            <motion.div
-              key="replaced"
-              role="status"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-3 bottom-18 z-30 mx-auto flex w-fit items-center gap-1 rounded-lg border border-input bg-popover py-1.5 pr-1.5 pl-4 text-foreground shadow-xl shadow-black/50"
-            >
-              {REPLACED[replaced.by].text}
-              <Button variant="ghost" onClick={bringBack} className="h-9 px-2 text-primary max-lg:h-11">{REPLACED[replaced.by].button}</Button>
-              <Button variant="ghost" size="icon" aria-label="Dismiss" onClick={() => setReplaced(null)} className="max-lg:size-11">
-                <X aria-hidden />
-              </Button>
-            </motion.div>
+            <UndoToast key={replaced.by} {...REPLACED[replaced.by]} calm={calm !== false} onUndo={bringBack} onDismiss={() => setReplaced(null)} />
           )}
           {notice && (
             <motion.p

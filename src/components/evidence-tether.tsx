@@ -97,11 +97,36 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
         {kind === "confirmed" && !calm && (
           <path data-line pathLength={100} strokeWidth={3} stroke="#D1FAE5" strokeDasharray="8 100" className="tether-confirmed" />
         )}
+        {/* One pulse as the two ends lock together, from the client's words to the item they prove. */}
+        {!calm && (
+          <motion.path
+            data-line
+            data-pulse
+            pathLength={100}
+            strokeWidth={4}
+            stroke="#f8fafc"
+            strokeDasharray="16 200"
+            initial={{ strokeDashoffset: 16 }}
+            animate={{ strokeDashoffset: -100 }}
+            transition={{ delay: 0.16, duration: 0.5, ease: [0.45, 0, 0.3, 1] }}
+          />
+        )}
       </g>
       <g data-from>
         <circle r={4} fill="var(--background)" stroke={color} strokeWidth={2} />
       </g>
       <g data-to>
+        {!calm && (
+          <motion.circle
+            r={5}
+            fill="none"
+            stroke={color}
+            strokeWidth={1.5}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: [0.6, 1, 2.8], opacity: [0, 0.9, 0] }}
+            transition={{ delay: 0.5, duration: 0.55, ease: "easeOut" }}
+          />
+        )}
         {kind === "excluded" ? (
           <path
             d="M0 -8 L7 -5 V0 C7 4.500 4 7 0 8.500 C-4 7 -7 4.500 -7 0 V-5 Z M-2.500 -2.500 L2.500 2.500 M2.500 -2.500 L-2.500 2.500"

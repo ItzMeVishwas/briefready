@@ -1,8 +1,8 @@
 "use client";
 
 import { Ban, ChevronDown, Link2Off, ShieldX, Undo2, Unplug } from "lucide-react";
-import { motion } from "motion/react";
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -19,6 +19,7 @@ import type { EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
 import { MARK_CLASS } from "./original-pane";
+import { AnimatedNumber } from "./animated-number";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
@@ -48,13 +49,13 @@ export function ReviewPane({
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
-    { id: "all" as const, content: <>All {items.length}</> },
+    { id: "all" as const, content: <>All <AnimatedNumber value={items.length} /></> },
     ...STATUSES.map((status) => ({
       id: status,
       content: (
         <>
           <StatusIcon status={status} className="max-sm:hidden lg:max-xl:hidden" />
-          {status} {items.filter((i) => i.status === status).length}
+          {status} <AnimatedNumber value={items.filter((i) => i.status === status).length} />
         </>
       ),
     })),
@@ -73,7 +74,7 @@ export function ReviewPane({
           may be missed or filed under the wrong part.
         </p>
       )}
-      <div>
+      <div onKeyDown={walkQuotes}>
         {shown.length === 0 && <p className="py-4 text-body">No items are marked {filter}.</p>}
         {DIMENSIONS.map((d) => {
           const own = shown.filter((i) => i.dimension === d.id);
@@ -105,6 +106,18 @@ export function ReviewPane({
       </div>
     </Pane>
   );
+}
+
+/** The up and down arrows go from quote to quote, so each one can be traced without passing every status menu. */
+function walkQuotes(event: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const from = event.target as HTMLElement;
+  if (!step || !from.matches("[data-quote]")) return;
+  const quotes = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-quote]"));
+  const next = quotes[quotes.indexOf(from) + step];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
 }
 
 /** The same underline as in the message, without the colour behind it until it is pointed at. */
@@ -165,7 +178,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             aria-label={`${item.sourceQuote}. Show in the original message`}
             className="min-w-0 py-0.5 text-left font-client text-[1.0625rem] leading-relaxed break-words text-foreground"
           >
-            <span className={cn("evidence", kind && MARK_CLASS[kind])} style={active ? undefined : UNLIT}>
+            <span className={cn("evidence", kind && MARK_CLASS[kind], proof !== "holds" && "opacity-60 [transition-property:opacity,background-color]")} style={active ? undefined : UNLIT}>
               {item.span ? <PiiText text={text} span={item.span} details={details} hidden={piiOn} /> : item.sourceQuote}
             </span>
           </button>
@@ -180,10 +193,17 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
       {(proof !== "holds" || item.byUser || item.exclusionFlag || trace) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
           {proof !== "holds" && (
-            <span data-proof={proof} className={cn(badgeClass, statusClass("Missing"), "whitespace-normal")}>
+            <motion.span
+              key={proof}
+              data-proof={proof}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              className={cn(badgeClass, statusClass("Missing"), "whitespace-normal")}
+            >
               {proof === "lost" ? <Link2Off aria-hidden className="size-3.5 shrink-0" /> : <Ban aria-hidden className="size-3.5 shrink-0" />}
               {proof === "lost" ? "Proof gone: your edit removed these words" : "Your edit now reads as leaving this out"}
-            </span>
+            </motion.span>
           )}
           {item.byUser && <AddedByYou />}
           {item.exclusionFlag && <ExclusionFlag />}
@@ -251,24 +271,35 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
   focusOnClose: RefObject<HTMLInputElement | null>;
 }) {
   const flagged = item.exclusionFlag;
-  const options: Array<{ status: Status; text: string; excluded?: boolean }> = [
+  const options: Array<{ status: Status; text: string; means: string; excluded?: boolean }> = [
     ...(flagged
       ? ([
-          { status: "Confirmed", text: "Confirmed: leave it out", excluded: true },
-          { status: "Confirmed", text: "Confirmed: include it", excluded: false },
+          { status: "Confirmed", text: "Confirmed: leave it out", means: "The client does not want it", excluded: true },
+          { status: "Confirmed", text: "Confirmed: include it", means: "The client does want it", excluded: false },
         ] as const)
-      : ([{ status: "Confirmed", text: "Confirmed" }] as const)),
-    { status: "Unclear", text: "Unclear" },
-    { status: "Missing", text: "Missing" },
+      : ([{ status: "Confirmed", text: "Confirmed", means: "Certain, so it goes in the brief" }] as const)),
+    { status: "Unclear", text: "Unclear", means: "Mentioned, but too vague to promise" },
+    { status: "Missing", text: "Missing", means: "Nothing in the message proves it" },
   ];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Status of ${item.label ?? dimension}: ${item.status}. Change status`}
-        className={cn(badgeClass, statusClass(item.status), "min-h-7 max-lg:min-h-9 max-lg:px-2")}
+        className={cn(badgeClass, statusClass(item.status), "min-h-7 overflow-hidden transition-colors duration-300 max-lg:min-h-9 max-lg:px-2")}
       >
-        <StatusIcon status={item.status} />
-        {item.status}
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={item.status}
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -12, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 520, damping: 36 }}
+            className="inline-flex items-center gap-1"
+          >
+            <StatusIcon status={item.status} />
+            {item.status}
+          </motion.span>
+        </AnimatePresence>
         <ChevronDown aria-hidden className="size-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -281,9 +312,12 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
         }}
       >
         {options.map((o) => (
-          <DropdownMenuItem key={o.text} onSelect={() => onChoose(o.status, o.excluded)} className="min-h-8 px-2">
-            <StatusIcon status={o.status} />
-            {o.text}
+          <DropdownMenuItem key={o.text} onSelect={() => onChoose(o.status, o.excluded)} className="min-h-8 items-start px-2 py-1.5">
+            <StatusIcon status={o.status} className="mt-0.5" />
+            <span>
+              <span className="block text-foreground">{o.text}</span>
+              <span className="block text-[0.8125rem] text-body">{o.means}</span>
+            </span>
           </DropdownMenuItem>
         ))}
         {item.byUser && (

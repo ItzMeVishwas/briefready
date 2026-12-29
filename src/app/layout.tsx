@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { PointerLight } from "@/components/pointer-light";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
@@ -18,7 +19,10 @@ export const viewport: Viewport = { themeColor: "#080D1A", colorScheme: "dark" }
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`dark ${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <PointerLight />
+      </body>
     </html>
   );
 }

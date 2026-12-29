@@ -21,7 +21,7 @@ export function Pane({ title, actions, toolbar, footer, children, bodyClassName,
   fresh?: boolean;
 }) {
   return (
-    <div className={cn("relative h-full min-h-0", paper ? "paper sheet rounded-[3px]" : "rounded-lg", paper && fresh && "sheet-in")}>
+    <div className={cn("lit relative h-full min-h-0", paper ? "paper sheet rounded-[3px]" : "rounded-lg", paper && fresh && "sheet-in")}>
       {!paper && <Glass />}
       {/* Above the tether layer, which sits at z-1. */}
       <div className="relative z-2 flex h-full min-h-0 flex-col">
