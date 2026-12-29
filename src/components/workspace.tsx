@@ -59,7 +59,7 @@ export function Workspace() {
   const { reviewed } = state;
   const items = useMemo(() => effectiveItems(state), [state]);
 
-  const [tab, setTab] = useState<Tab>("message");
+  const [tab, setTab] = useState<Tab>("review");
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   /** A request to bring an item into view in one pane, handled after the tab has switched. */
