@@ -61,6 +61,14 @@ describe("PII guard", () => {
     expect(unmaskText(masked, replacements)).toBe(text);
   });
 
+  it.each(["Budget Rs 60000-75000", "Budget: 60000-75000", "budget is around 60000-75000", "Around \u20b960000-75000 total", "It is 60000-75000 rupees"])("does not take a price range for a phone number: %s", (text) => {
+    expect(maskPII(text, []).masked).toBe(text);
+  });
+
+  it("still hides a phone number that follows a price", () => {
+    expect(maskPII("Budget Rs 60000, call 98765 43210", []).masked).toBe("Budget Rs 60000, call [PHONE_1]");
+  });
+
   it("never reuses a token the client typed literally", () => {
     const { masked } = maskPII("[EMAIL_1] is a label, mail a@b.co", []);
     expect(masked).toBe("[EMAIL_1] is a label, mail [EMAIL_2]");

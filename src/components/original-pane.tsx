@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { maskPII, type Replacement } from "@/lib/pii/masker";
+import { impactOf } from "@/lib/scanner/ambiguity";
 import type { VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
@@ -12,7 +13,7 @@ import type { EffectiveItem } from "@/lib/workspace/state";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
-import { StatusIcon } from "./status-badge";
+import { badgeClass, statusClass, StatusIcon } from "./status-badge";
 
 interface Props {
   text: string;
@@ -59,6 +60,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
           variant="outline"
           aria-pressed={xray}
           onClick={() => onXray(!xray)}
+          title="Dim every word that no review item quotes"
           className="h-8 bg-background/60 aria-pressed:border-primary aria-pressed:bg-[#0C2A3F] aria-pressed:text-foreground max-lg:h-10 dark:bg-background/60 dark:aria-pressed:bg-[#0C2A3F]"
         >
           <ScanEye aria-hidden className={xray ? "text-primary" : undefined} />
@@ -92,6 +94,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
               segment={segment}
               kind={kind}
               words={words}
+              impact={segment.vague && impactOf(segment.vague, vagueTerms)}
               hidden={piiOn}
               order={fresh ? marks.indexOf(segment) : null}
               active={segment.items.some((i) => i.id === highlighted)}
@@ -116,8 +119,7 @@ const BAND_CLASS: Record<SegmentKind, string> = {
 function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; length: number; highlighted: string | null }) {
   const share = citedShare(segments);
   return (
-    <div className="flex items-center gap-3">
-      <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} className="relative h-3 flex-1 overflow-hidden rounded-sm bg-background">
+    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative h-3 overflow-hidden rounded-sm bg-background">
         {segments.map((segment) => {
           const kind = segmentKind(segment);
           if (!kind) return null;
@@ -130,8 +132,6 @@ function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; l
             />
           );
         })}
-      </div>
-      <span aria-hidden className="measure whitespace-nowrap text-body">{share}% quoted</span>
     </div>
   );
 }
@@ -152,10 +152,12 @@ export function ScanningPane({ text, names, piiOn, done }: { text: string; names
   );
 }
 
-function Mark({ segment, kind, words, hidden, order, active, onHover, onSelect }: {
+function Mark({ segment, kind, words, impact, hidden, order, active, onHover, onSelect }: {
   segment: Segment;
   kind: SegmentKind;
   words: ReactNode;
+  /** What a vague term costs, in two words. */
+  impact: string | null;
   hidden: boolean;
   /** Position in the lighting sequence, or null to show at once. */
   order: number | null;
@@ -203,7 +205,7 @@ function Mark({ segment, kind, words, hidden, order, active, onHover, onSelect }
       role="button"
       tabIndex={0}
       data-items={items.map((i) => i.id).join(" ")}
-      aria-label={`${spoken}, ${state}${vague ? `. ${vague.risk}` : ""}`}
+      aria-label={`${spoken}, ${state}${vague ? `. ${impact}. ${vague.risk}` : ""}`}
       aria-haspopup={vague ? "dialog" : undefined}
       aria-expanded={vague ? pinned : undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && enter()}
@@ -242,9 +244,10 @@ function Mark({ segment, kind, words, hidden, order, active, onHover, onSelect }
         onPointerLeave={leave}
         className="w-80 max-w-[calc(100vw-2rem)] gap-2 border border-unclear-border bg-popover p-3.5"
       >
-        <p className="flex items-center gap-1.5 font-semibold text-unclear">
+        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-unclear">
           <StatusIcon status="Unclear" className="size-4" />
           Vagueness Risk
+          <span data-impact className={cn(badgeClass, statusClass("Unclear"), "ml-auto")}>{impact}</span>
         </p>
         <p className="leading-relaxed text-foreground">{vague.risk}</p>
         {target && (

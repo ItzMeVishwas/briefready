@@ -135,7 +135,6 @@ export function createGateScene(
     const traveller = piece.quoted ? travellers[queue.findIndex((entry) => entry.from === piece.from)] : undefined;
     if (traveller) return { label: traveller.label, traveller };
     const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, MUTED, MUTED, MUTED), 5);
-    label.set("uOpacity", 0.62);
     return { label, home: { x: 0, y: 0 } };
   });
   const claims = travellers.filter((t) => t.kind === "invented");

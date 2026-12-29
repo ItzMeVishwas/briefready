@@ -66,10 +66,12 @@ export type Action =
   | { type: "toggleCheck"; id: string }
   | { type: "editCheck"; id: string; text: string }
   | { type: "removeCheck"; id: string }
+  | { type: "undoRemoveCheck" }
   | { type: "addCheck"; text: string }
   | { type: "toggleQuestion"; id: string }
   | { type: "editQuestion"; id: string; text: string }
   | { type: "removeQuestion"; id: string }
+  | { type: "undoRemoveQuestion" }
   | { type: "addQuestion"; priority: Priority; text: string }
   /** Puts back a state from before a new review replaced it. */
   | { type: "restore"; state: WorkspaceState }
@@ -134,6 +136,8 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
     }
     case "removeCheck":
       return { ...state, checklist: { ...checklist, removed: [...checklist.removed, action.id] } };
+    case "undoRemoveCheck":
+      return { ...state, checklist: { ...checklist, removed: checklist.removed.slice(0, -1) } };
     case "addCheck": {
       const text = action.text.trim();
       if (!text) return state;
@@ -155,6 +159,8 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
     }
     case "removeQuestion":
       return { ...state, questions: { ...questions, removed: [...questions.removed, action.id] } };
+    case "undoRemoveQuestion":
+      return { ...state, questions: { ...questions, removed: questions.removed.slice(0, -1) } };
     case "addQuestion": {
       const text = action.text.trim();
       if (!text) return state;

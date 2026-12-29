@@ -2,11 +2,12 @@
 
 import { ChevronDown, CircleAlert, Link2, LoaderCircle, ScanSearch } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_INPUT_CHARS } from "@/lib/dimensions";
 import { SAMPLES, type Sample } from "@/lib/samples";
+import { currentState } from "@/lib/workspace/store";
 import { cn } from "@/lib/utils";
 import type { ProofCheck } from "@/lib/workspace/recheck";
 import { Glass } from "./glass";
@@ -37,12 +38,22 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
   const stale = proof !== null && proof.state !== "same";
   const excess = draft.length - MAX_INPUT_CHARS;
   const over = excess > 0;
-  const blocked = loading || over || !draft.trim();
+  const empty = !draft.trim();
+  const blocked = loading || over;
   const folded = compact && !open && !error;
+  const box = useRef<HTMLTextAreaElement>(null);
   const submit = () => {
     setOpen(false);
     onSubmit();
+    if (empty) box.current?.focus();
   };
+
+  // Text pasted before the page has finished loading is only in the box itself. Keep it.
+  const keepEarlyText = useEffectEvent((text: string) => {
+    if (text && !currentState().draft) onChange(text);
+  });
+  useLayoutEffect(() => keepEarlyText(box.current?.value ?? ""), []);
+
   return (
     <section aria-label="Client message" className="relative mx-3 mb-3 shrink-0 rounded-lg px-4 py-3">
       <Glass />
@@ -62,9 +73,8 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
       )}
       <div className={cn(folded && "max-lg:hidden")}>
         {!compact && (
-          <p className="relative mb-3 flex flex-wrap items-baseline gap-x-2.5 text-[0.9375rem] text-foreground">
-            <span className="measure text-body">Step 01</span>
-            Paste one raw client message, or start with a sample.
+          <p className="relative mb-3 text-[0.9375rem] text-foreground">
+                        Paste one raw client message, or start with a sample.
           </p>
         )}
         <div className="relative mb-2.5 flex items-center gap-2">
@@ -89,7 +99,9 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
 
         <div className="relative flex gap-3 max-md:flex-col">
           <Textarea
+            ref={box}
             value={draft}
+            autoComplete="off"
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -99,7 +111,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
             }}
             aria-label="Client message"
             aria-describedby="char-count"
-            aria-invalid={over || undefined}
+            aria-invalid={over || (empty && error !== null) || undefined}
             placeholder="Paste one client message from WhatsApp, Slack or email…"
             className={cn(
               "field-sizing-fixed flex-1 resize-y bg-background/70 px-3 py-2 font-client text-[1.0625rem] leading-relaxed text-foreground md:text-[1.0625rem] dark:bg-background/70",
@@ -110,7 +122,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
             <Button
               onClick={submit}
               disabled={blocked}
-              variant={compact && !stale && !loading ? "outline" : "default"}
+              variant={!loading && (empty || (compact && !stale)) ? "outline" : "default"}
               className="h-10 px-4 text-[0.9375rem] font-semibold max-md:h-11 max-md:flex-1">
               {loading ? <LoaderCircle aria-hidden className="animate-spin" /> : <ScanSearch aria-hidden />}
               {loading ? "Reviewing…" : "Review Brief"}
@@ -164,7 +176,7 @@ function SlowNotice({ onCancel }: { onCancel: () => void }) {
   }, []);
   return slow && (
     <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-body">
-      The AI is slow right now. A backup takes over within 20 seconds.
+      The AI is slow right now. A backup takes over within 25 seconds.
       <Button variant="ghost" onClick={onCancel} className="h-8 px-2 text-primary max-lg:h-10">Cancel</Button>
     </p>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleHelp, GitCompareArrows, X } from "lucide-react";
+import { CircleCheck, CircleHelp, GitCompareArrows, Undo2, X } from "lucide-react";
 import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -60,7 +60,7 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
         <div data-ready={verdict.ready} className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
           <p role="status" className="flex items-center gap-2 font-medium text-foreground">
             {verdict.ready ? <CircleCheck aria-hidden className="size-4 shrink-0 text-confirmed" /> : <CircleHelp aria-hidden className="size-4 shrink-0 text-unclear" />}
-            {verdict.ready ? `Ready to quote: all ${verdict.total} parts settled` : `Not ready to quote: ${verdict.open} of ${verdict.total} parts open`}
+            {verdict.ready ? `Ready to quote: all ${verdict.total} parts settled` : `Not ready to quote: ${verdict.open} ${verdict.open === 1 ? "part" : "parts"} open`}
           </p>
           {verdict.questions > 0 && (
             <Button variant="ghost" onClick={() => bring(questionList, "start")} className="-mr-2 h-8 px-2 text-primary max-lg:-ml-2 max-lg:h-10">
@@ -110,7 +110,7 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
         ))}
       </dl>
 
-      <Section title="Deliverables checklist">
+      <Section title="Deliverables checklist" onUndo={state.checklist.removed.length > 0 ? () => dispatch({ type: "undoRemoveCheck" }) : undefined}>
         {checklist.length === 0 && <div className="py-1.5"><ToBeConfirmedBadge /></div>}
         <ul>
           {checklist.map((row) => (
@@ -135,7 +135,7 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
         <AddRow label="Add a deliverable" onAdd={(text) => dispatch({ type: "addCheck", text })} />
       </Section>
 
-      <Section title="Questions for the client" sectionRef={questionList}>
+      <Section title="Questions for the client" sectionRef={questionList} onUndo={state.questions.removed.length > 0 ? () => dispatch({ type: "undoRemoveQuestion" }) : undefined}>
         {PRIORITIES.map((priority) => (
           <div key={priority} className="mb-4 last:mb-0">
             <h4 className="font-medium text-primary">{PRIORITY_LABEL[priority]}</h4>
@@ -163,8 +163,10 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
         ))}
         <div ref={preview} className="mt-5 scroll-my-4">
           <h4 className="mb-2 font-medium text-foreground">
-            What the client will get{" "}
-            <span className="font-normal text-body tabular-nums">({picked.length} of {questions.length} questions)</span>
+            What the client will get
+            {picked.length < questions.length && (
+              <span className="font-normal text-body tabular-nums"> ({picked.length} of {questions.length} questions)</span>
+            )}
           </h4>
           <MessagePreview questions={picked} format={state.format} />
         </div>
@@ -202,10 +204,24 @@ function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelec
   );
 }
 
-function Section({ title, sectionRef, children }: { title: string; sectionRef?: RefObject<HTMLElement | null>; children: ReactNode }) {
+function Section({ title, sectionRef, onUndo, children }: {
+  title: string;
+  sectionRef?: RefObject<HTMLElement | null>;
+  /** Brings back the last removed entry. Left out when nothing was removed. */
+  onUndo?: () => void;
+  children: ReactNode;
+}) {
   return (
     <section ref={sectionRef} className="mt-6 max-lg:scroll-mt-16">
-      <h3 className="mb-2 text-[0.9375rem] font-semibold">{title}</h3>
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
+        <h3 className="text-[0.9375rem] font-semibold">{title}</h3>
+        {onUndo && (
+          <Button variant="ghost" onClick={onUndo} aria-label={`Undo the last removal from ${title}`} className="-mr-2 h-8 px-2 text-primary max-lg:h-10">
+            <Undo2 aria-hidden />
+            Undo Remove
+          </Button>
+        )}
+      </div>
       {children}
     </section>
   );

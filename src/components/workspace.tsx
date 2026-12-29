@@ -139,6 +139,10 @@ export function Workspace() {
 
   /** `unsent` is the state from before a sample took the place of the user's own text. */
   const review = async (text = state.draft, unsent?: WorkspaceState) => {
+    if (!text.trim()) {
+      setError("Paste a client message first, or pick a sample.");
+      return;
+    }
     inFlight.current?.abort();
     const request = new AbortController();
     inFlight.current = request;
@@ -329,7 +333,7 @@ export function Workspace() {
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>
 
-        {!reviewed && !loading ? <ColdStart /> : (
+        {!reviewed && !loading ? <ColdStart onAttack={() => setOverlay("gate")} /> : (
           <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1 gap-0">
             <TabsList variant="line" aria-label="Workspace panes" className="sticky top-0 z-10 w-full gap-1 border-b bg-background/95 px-3 py-1 lg:hidden group-data-horizontal/tabs:h-13">
               {TABS.map((t) => (
@@ -373,6 +377,7 @@ export function Workspace() {
                     key={run}
                     text={reviewed.text}
                     items={items}
+                    vagueTerms={reviewed.response.vagueTerms}
                     engine={reviewed.response.telemetry.engine}
                     details={details}
                     piiOn={state.piiOn}

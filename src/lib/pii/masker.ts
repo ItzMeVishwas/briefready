@@ -34,6 +34,12 @@ const PHONE = new RegExp(
   "gu",
 );
 
+const MONEY_BEFORE = /(?:rs\.?|inr|usd|eur|gbp|[\u20b9$\u20ac\u00a3]|\bbudget(?: (?:is|of|range|around|about|approx\.?|between))*:?)\s*$/i;
+const MONEY_AFTER = /^\s*(?:rs\b|inr\b|usd\b|eur\b|gbp\b|rupees|dollars|euros|pounds|[\u20b9$\u20ac\u00a3])/i;
+/** "Rs 60000-75000" has the shape of an Indian mobile number, but it is a price range. */
+const isPriceRange = (text: string, start: number, end: number) =>
+  /^\d{5}-\d{5}$/.test(text.slice(start, end)) && (MONEY_BEFORE.test(text.slice(0, start)) || MONEY_AFTER.test(text.slice(end)));
+
 export function maskPII(text: string, names: string[]): MaskResult {
   const found: Array<Pick<Replacement, "kind" | "value" | "start" | "end">> = [];
   const collect = (kind: PiiKind, regex: RegExp) => {
@@ -41,7 +47,7 @@ export function maskPII(text: string, names: string[]): MaskResult {
       const start = m.index;
       const end = start + m[0].length;
       const digits = m[0].replace(/\D/g, "").length;
-      if (kind === "PHONE" && (digits < 8 || digits > 15)) continue;
+      if (kind === "PHONE" && (digits < 8 || digits > 15 || isPriceRange(text, start, end))) continue;
       if (!found.some((f) => start < f.end && end > f.start)) found.push({ kind, value: m[0], start, end });
     }
   };

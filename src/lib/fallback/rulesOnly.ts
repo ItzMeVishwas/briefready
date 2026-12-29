@@ -17,7 +17,7 @@ const RULES: Record<DimensionId, string[]> = {
   deliverables: [
     `\\d+[ -]pages?(?: website| site)?`,
     `(?:landing|home|about|contact|course|product|service|menu|pricing|appointment|faq)[ -]?pages?`,
-    "websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "portfolio site", "online (?:store|shop|menu)",
+    "websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "portfolio(?: site| website)?", "online (?:store|shop|menu)",
     "dashboard", "logo", "brochure", "blog", "store",
   ],
   features: [

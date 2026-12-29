@@ -9,7 +9,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 ## Try it in 30 seconds
 
 1. On the landing page, select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
-2. Point at any quote in the review. A line of light runs to the client's exact words, and the footer counts the matching characters.
+2. Point at any quote in the review. A line of light runs to the client's exact words. The small line under each quote shows every check it went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
 4. In the message box, delete a phrase that was quoted. The review shows at once which proof is gone.
 5. Untick a question, switch between **Email** and **Chat**, then use **Copy Questions** or **Copy Brief**.
@@ -56,7 +56,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | Rule | What happens |
 |---|---|
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
-| B. Negation | A cue such as "don't", "no" or "without" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. |
+| B. Negation | A cue such as "don't", "no" or "without" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
@@ -65,11 +65,36 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 
 Brief and checklist text is taken from the verified quote, never from the model's paraphrase.
 
-## The three named improvements
+## The three core features of Round 2
+
+All three are built and working.
 
 1. **Quote-span verification gate**: `src/lib/gate/`, `src/lib/scanner/`
 2. **Two-way provenance and Vagueness Risk inspector**: `src/components/original-pane.tsx`, `src/components/review-pane.tsx`
 3. **PII Guard and follow-up composer**: `src/lib/pii/`, `src/lib/composer/`
+
+## What changed from the plan
+
+The plan is the build specification in [CLAUDE.md](CLAUDE.md). Everything it lists for the product is built. These parts changed or were added along the way:
+
+| Change | Why |
+|---|---|
+| A landing page at `/`, with the product moved to `/workspace` | The plan had one screen. A first-time visitor needed to see what the product does before using it. |
+| One accent colour (sky) instead of two | One accent keeps the three status colours easy to tell apart. |
+| The negation check follows whole lists, not only 35 characters | Testing showed that the end of a long "don't include" list could slip through as Confirmed. |
+| Orders aimed at the AI are blocked, and two launch dates that disagree are both Unclear | Real quotes can still mislead. Neither case was in the plan. |
+| If the server cannot be reached, the same rules run in the browser | The review keeps working offline once the page has loaded. |
+| The tools under "See the proof" | They let a reader check the claims on this page instead of trusting them. |
+
+## Named for Round 3, not built yet
+
+None of these is in the app today, and nothing in the interface suggests otherwise.
+
+1. **Reply reconciliation:** compare several messages from a client and point out where they contradict each other.
+2. **Files in and out:** read `.eml`, text-based `.pdf`, `.txt` and `.md` files in the browser, and export a scope confirmation PDF for the client.
+3. **Domain rubrics:** choose a checklist for web, mobile, UI/UX or automation work, with a Scope Readiness Score and its formula.
+
+Today's closest features do less. The clashing-date rule reads one message. **Copy Brief** copies text. The readiness verdict counts settled parts and is not a score.
 
 ## See the proof
 
@@ -79,8 +104,11 @@ These features run in the browser. None of them calls an AI model.
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
 | Try to Break the Gate | Attacks run through the same gate code as real reviews. Stopped attacks are counted in the results pill, apart from the review's own numbers. |
+| Gate decision trace | One line under each review item with every check and its result, such as `Match 40–51 · Negation: clear · Vagueness: clear → Confirmed`. |
+| Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
+| Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |
 | Live proof check | Edit the message after a review and every quote is checked again against your new text. |
-| Evidence map | The whole message as one strip, showing which parts are quoted and what share that is. |
+| Evidence map | The whole message as one strip, showing which parts are quoted. Point at it for the share. |
 | Character readout | The exact character positions of a quote, and how many of them match. |
 | X-Ray | Dims everything in the message that no review item quotes and no vague term marks. |
 | Generic AI Diff | Typical guesses beside the verified brief. The guesses are examples written for this app, not output from another AI, and each one is checked live against the message. |
@@ -101,7 +129,7 @@ cp .env.example .env.local   # then add your Groq key
 npm run dev                  # http://localhost:3000
 ```
 
-Without a key the app still works, using the built-in rules. They also take over if the models have not answered within about 20 seconds.
+Without a key the app still works, using the built-in rules. They also take over if the models have not answered within about 25 seconds.
 
 | Command | Purpose |
 |---|---|
@@ -121,10 +149,16 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 
 ## Known limits
 
+- The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
 - The negation guard looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
+- Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
+- A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
 - PII Guard finds emails and common Indian, US, UK and international phone formats. It cannot find names or addresses by itself: add names under **Hide names**.
+- The built-in rules know common words only, so they find fewer details than the AI models. The app says when they made the review.
+- One pasted message at a time, up to 6,000 characters. No file upload.
+- Not yet tested on a physical phone or with a screen reader. Phone layouts were checked at phone sizes in desktop Chrome.
 - The rate limit and the 60-second result cache live in memory, per server instance.
-- Vague terms and negation cues are English only.
+- Vague terms, negation cues and the built-in rules are English only.
 
 ## Boilerplate and libraries (Rule 6)
 

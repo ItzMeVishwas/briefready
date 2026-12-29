@@ -37,7 +37,7 @@ const LEXICON: Entry[] = [
     category: "urgency",
     risk: "Urgent, but no date. Risk: the client expects it sooner than you planned, and quality checks get cut.",
     patterns: [
-      "as soon as possible", "asap", "quick(?:ly)?", "fast(?![- ]food)", "urgent(?:ly)?", "immediately",
+      "as soon as possible", "asap+", "quick(?:ly)?", "fast+(?![- ]food)", "urgent(?:ly)?", "immediately",
       "right away", "in a hurry", "rush(?:ed)?", "soon(?:er|est)?",
     ],
   },
@@ -53,11 +53,17 @@ const LEXICON: Entry[] = [
     ],
   },
   {
+    category: "soft-date",
+    risk: "No calendar date, and \u201cnext\u201d can mean two different weeks. Risk: each side plans around a different launch day.",
+    patterns: ["next (?:mon|tues|wednes|thurs|fri|satur|sun)day(?: if possible| hopefully| or so| maybe)?"],
+  },
+  {
     category: "budget",
     risk: "No figure behind it. Risk: the quote lands far from what the client had in mind.",
     patterns: [
       "cheap(?:ly)?", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
       "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]",
+      "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited)",
     ],
   },
 ];
@@ -94,3 +100,17 @@ export function scanAmbiguity(text: string): VagueTerm[] {
 
 /** The short "why", without the delivery risk that follows it. */
 export const vagueCause = (term: VagueTerm) => term.risk.split(" Risk:")[0];
+
+const IMPACT: Record<VagueCategory, string> = {
+  style: "Endless Revisions",
+  scope: "Unbounded Effort",
+  urgency: "Rushed Delivery",
+  "soft-date": "No Launch Date",
+  budget: "Blocks Quote",
+};
+
+/** What a vague term costs the freelancer, in two words. Urgency next to a soft date is a clash. */
+export function impactOf({ category }: VagueTerm, all: VagueTerm[]): string {
+  const clash = { urgency: "soft-date", "soft-date": "urgency" } as Partial<Record<VagueCategory, VagueCategory>>;
+  return all.some((t) => t.category === clash[category]) ? "Deadline Clash" : IMPACT[category];
+}

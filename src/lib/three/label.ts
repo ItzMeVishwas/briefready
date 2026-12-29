@@ -1,4 +1,4 @@
-import { CanvasTexture, LinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
+import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
 
 const PX = 96;
 
@@ -46,8 +46,9 @@ const FRAGMENT = /* glsl */ `
   varying float vAlong;
 
   float ink(vec2 uv) {
-    if (uv.x < 0.0 || uv.x > 1.0) return 0.0;
-    return texture2D(uMap, uv).a;
+    // Sampled before the bounds check: a skipped sample makes the GPU pick the wrong size at the edge.
+    float alpha = texture2D(uMap, uv).a;
+    return uv.x < 0.0 || uv.x > 1.0 ? 0.0 : alpha;
   }
   void main() {
     float inside = smoothstep(uGateIn, uGateIn + 0.18, vAlong) * (1.0 - smoothstep(uGateOut - 0.18, uGateOut, vAlong));
@@ -93,8 +94,9 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
     pen.fillText(text, pad, PX * 1.08);
 
     const map = new CanvasTexture(canvas);
-    map.minFilter = LinearFilter;
-    map.generateMipmaps = false;
+    // The text is drawn large and shown small, so without smaller copies its thin strokes break up.
+    map.minFilter = LinearMipmapLinearFilter;
+    map.anisotropy = 4;
     const width = (canvas.width / PX) * size;
     const height = (canvas.height / PX) * size;
     super(

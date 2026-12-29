@@ -21,7 +21,7 @@ export function PiiGuard({ on, names }: { on: boolean; names: string[] }) {
 
   return (
     <div className="flex items-center gap-1">
-      <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-foreground">
+      <label title="Hides emails and phone numbers before anything is sent" className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-foreground">
         <Shield aria-hidden className={on ? "size-4 text-confirmed" : "size-4 text-unclear"} />
         <span className="whitespace-nowrap">PII Guard: {on ? "ON" : "OFF"}</span>
         <Switch
