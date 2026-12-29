@@ -15,9 +15,26 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 const fail = (status: number, code: string, message: string, headers?: Record<string, string>) =>
   json({ error: { code, message } }, status, headers);
 
+/** Puts proposals through the gate and packs the result the way every address returns it. */
+export function toResponse(
+  text: string,
+  { engine, proposals }: ExtractionResult,
+  { cached, latencyMs, reviewedAt }: { cached: boolean; latencyMs: number; reviewedAt: number },
+): ReviewResponse {
+  const { items, vagueTerms, ...counts } = buildReview(text, proposals);
+  return {
+    items,
+    vagueTerms,
+    telemetry: {
+      engine, ...counts, vagueCount: vagueTerms.length, cached,
+      latencyMs: Math.max(0, latencyMs), reviewedAt: new Date(reviewedAt).toISOString(),
+    },
+  };
+}
+
 export function createReviewHandler(extract: Extractor, now: () => number = Date.now) {
   const limiter = createRateLimiter({ limit: 20, windowMs: 60_000, now });
-  const cache = createDedupCache<ExtractionResult>({ ttlMs: 60_000, maxEntries: 200, now });
+  const cache = createDedupCache<ExtractionResult & { at: number }>({ ttlMs: 60_000, maxEntries: 200, now });
 
   return async (request: Request): Promise<Response> => {
     const started = now();
@@ -43,19 +60,11 @@ export function createReviewHandler(extract: Extractor, now: () => number = Date
     // Only raw proposals are cached. The gate reruns on this exact text, so offsets are always right.
     const key = cache.key(text);
     const hit = request.headers.get("x-bypass-cache") === "1" ? undefined : cache.get(key);
-    const { engine, proposals } =
-      hit ?? (await extract(text).catch(() => ({ engine: RULES_ONLY_ENGINE, proposals: rulesOnly(text) })));
-    if (!hit && engine !== RULES_ONLY_ENGINE) cache.set(key, { engine, proposals });
-
-    const { items, vagueTerms, verifiedQuotes, blockedClaims, negatedClaims } = buildReview(text, proposals);
-    const review: ReviewResponse = {
-      items,
-      vagueTerms,
-      telemetry: {
-        engine, verifiedQuotes, blockedClaims, negatedClaims,
-        vagueCount: vagueTerms.length, cached: Boolean(hit), latencyMs: Math.max(0, now() - started),
-      },
+    const result = hit ?? {
+      ...(await extract(text).catch(() => ({ engine: RULES_ONLY_ENGINE, proposals: rulesOnly(text) }))),
+      at: now(),
     };
-    return json(review);
+    if (!hit && result.engine !== RULES_ONLY_ENGINE) cache.set(key, result);
+    return json(toResponse(text, result, { cached: Boolean(hit), latencyMs: now() - started, reviewedAt: result.at }));
   };
 }

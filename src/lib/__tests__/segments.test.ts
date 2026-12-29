@@ -18,14 +18,14 @@ describe("highlight segments", () => {
   });
 
   it("splits overlapping highlights and puts the most specific item first", () => {
-    const segments = segmentsOf("a simple landing page", [
-      propose("deliverables", "simple landing page"), propose("deliverables", "landing page"),
+    const segments = segmentsOf("a simple bespoke landing page", [
+      propose("deliverables", "simple bespoke landing page"), propose("deliverables", "landing page"),
     ]);
     expect(segments.map((s) => [s.text, s.items.map((i) => i.sourceQuote), s.vague?.term])).toEqual([
       ["a ", [], undefined],
-      ["simple", ["simple landing page"], "simple"],
-      [" ", ["simple landing page"], undefined],
-      ["landing page", ["landing page", "simple landing page"], undefined],
+      ["simple", ["simple bespoke landing page"], "simple"],
+      [" bespoke ", ["simple bespoke landing page"], undefined],
+      ["landing page", ["landing page", "simple bespoke landing page"], undefined],
     ]);
   });
 

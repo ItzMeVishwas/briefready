@@ -79,7 +79,8 @@ describe("draft brief", () => {
       propose("features", "booking form"), propose("deliverables", "simple landing page"), propose("content", "stock photos"),
     ]);
     expect(briefText(items, "features")).toBe("Booking form");
-    for (const id of ["deliverables", "content", "timeline"] as const)
+    expect(briefText(items, "deliverables")).toBe("Landing page");
+    for (const id of ["content", "timeline", "done"] as const)
       expect(briefText(items, id)).toBe("To be confirmed");
   });
 

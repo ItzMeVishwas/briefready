@@ -11,8 +11,8 @@ const runs = recorded.map(({ model, sample, items }) => {
   return { model, sample, ...buildReview(text, extractionSchema.parse({ items }).items) };
 });
 const EXPECTED_CONFIRMED: Record<string, string[]> = {
-  "case-1": [],
-  "case-2": ["booking form", "mobile-friendly"],
+  "case-1": ["website"],
+  "case-2": ["landing page", "booking form", "mobile-friendly"],
   "case-3": ["course pages", "student testimonials", "WhatsApp inquiry button"],
   "case-4": ["booking form"],
 };

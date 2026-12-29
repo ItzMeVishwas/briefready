@@ -29,7 +29,7 @@ export function findQuoteSpans(text: string, quote: string): Span[] {
 }
 
 /** "a" or "with the" appear in any message, so they cannot be evidence for anything. */
-function hasSubstance(needle: string): boolean {
+export function hasSubstance(needle: string): boolean {
   return needle.split(/[^\p{L}\p{M}\p{N}]+/u).some((w) => w && !FILLER.has(w) && (w.length > 1 || /\p{N}/u.test(w)));
 }
 
