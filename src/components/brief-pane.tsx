@@ -85,9 +85,9 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
         </div>
       }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 max-sm:gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 max-sm:gap-1 lg:max-xl:gap-1">
           <CopyButton label="Copy Brief" variant="outline" getText={() => formatBrief(briefDocument(state))} />
-          <div className="flex items-center gap-2 max-sm:gap-1">
+          <div className="flex items-center gap-2 max-sm:gap-1 lg:max-xl:gap-1">
             <Segmented name="question-format" label="Question format" options={FORMATS} value={state.format} onChange={changeFormat} />
             <CopyButton label="Copy Questions" getText={() => message} disabled={!message} />
           </div>

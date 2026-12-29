@@ -80,7 +80,20 @@ All three are built and working.
 
 ## What changed from the plan
 
-The plan is the build specification in [CLAUDE.md](CLAUDE.md). Everything it lists for the product is built. These parts changed or were added along the way:
+The plan is the build specification in [CLAUDE.md](CLAUDE.md).
+
+| Planned | Status |
+|---|---|
+| Paste one message, get seven parts with three statuses and exact quotes | Built |
+| Editable brief, checklist and ranked questions, with "To be confirmed" for gaps | Built |
+| Quote check, negation guard and vague-word cap | Built. The negation guard has [measured gaps](#known-limits) |
+| Two-way link between a quote and its review item, with a risk note on vague words | Built |
+| PII Guard and follow-up composer, Email or Chat | Built. It finds emails and common phone formats. Names are typed in by the user |
+| Three models in order, then built-in rules | Built. The first model was checked live. The other two were checked with recorded answers |
+| Four samples, no login, no database | Built |
+| Contrast and keyboard access (WCAG AA) | Built and checked with automated tools. Not yet tried with a screen reader |
+
+These parts changed or were added along the way:
 
 | Change | Why |
 |---|---|
@@ -165,7 +178,7 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
-- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. An independent review on 30 December 2026 wrote 25 new messages to break it. Of 15 things that were refused, undecided or only mentioned, 13 still came out `Confirmed`, for example "The blog can go." Of 10 ordinary requests, 2 were held back. The messages were deliberately hard, so this is not the rate for typical ones.
+- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. An independent review on 30 December 2026 wrote 25 new messages to break it. Of 15 things that were refused, undecided or only mentioned, 13 still came out `Confirmed`, for example "The blog can go." Of 10 ordinary requests, 2 had something wanted held back. The messages were deliberately hard, so this is not the rate for typical ones. A stricter rule, which only confirms a feature when the sentence asks for it, was tried and left out: it caught 10 of 12 of those misses but held back 21 of 35 things that ordinary messages plainly wanted.
 - It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".

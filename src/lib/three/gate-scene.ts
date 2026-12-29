@@ -476,7 +476,7 @@ export function createGateScene(
         const lift = ease(clamp(progress * 2.4));
         const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
         // A phrase still waiting its turn is as quiet as the words around it, so the one on the move stands out.
-        let opacity = mix(Math.max(0.4, dim) * covered(under) * (progress === 0 ? passed(label, home.x, home.y) : 1), 1, clamp(progress * 8));
+        let opacity = mix(Math.max(0.4, dim) * covered(under) * (progress === 0 ? Math.max(0.4, passed(label, home.x, home.y)) : 1), 1, clamp(progress * 8));
         label.scale.setScalar(mix(home.scale, 1, lift));
 
         if (kind === "invented") {
@@ -487,7 +487,7 @@ export function createGateScene(
           const x = mix(home.x, stop, ease(clamp(progress * 1.7))) - 0.16 * Math.sin(struck * Math.PI);
           label.set("uReject", struck);
           label.rotation.z = home.tilt * (1 - lift) - drop * 0.16;
-          opacity *= 1 - drop;
+          opacity *= 1 - clamp(drop * 3);
           label.place(x, homeY - drop * drop * 1.6, 0);
           if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), TONES.invented);
           if (listed > 0) {
