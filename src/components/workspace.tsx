@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ClipboardCopy, Eraser, FileText, GitCompareArrows, MessageSquareText, ScanEye, ShieldAlert, ShieldCheck, ShieldOff, X,
+  ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, RotateCw, ScanEye, ShieldAlert, ShieldCheck, ShieldOff, X,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
@@ -12,10 +12,12 @@ import { writeClipboard } from "@/lib/client/clipboard";
 import { useCalm } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
 import { formatBrief } from "@/lib/composer/brief";
+import { fingerprint, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
+import { resultNote } from "@/lib/composer/result-note";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
-import { scopeClarity } from "@/lib/workspace/clarity";
+import type { Telemetry } from "@/lib/schema";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
@@ -88,7 +90,6 @@ export function Workspace() {
   const inFlight = useRef<AbortController | null>(null);
   const panes = useRef<HTMLDivElement>(null);
 
-  const clarity = useMemo(() => scopeClarity(state), [state]);
   const reviewedText = reviewed?.text ?? "";
   const details = useMemo(() => maskPII(reviewedText, state.names).replacements, [reviewedText, state.names]);
   const draft = useDeferredValue(state.draft);
@@ -138,7 +139,7 @@ export function Workspace() {
   };
 
   /** `unsent` is the state from before a sample took the place of the user's own text. */
-  const review = async (text = state.draft, unsent?: WorkspaceState) => {
+  const review = async (text = state.draft, unsent?: WorkspaceState, live = false) => {
     if (!text.trim()) {
       setError("Paste a client message first, or pick a sample.");
       return;
@@ -155,7 +156,7 @@ export function Workspace() {
     resetSelection();
     setTab("message");
     try {
-      const response = await requestReview(text, { piiOn: guarded, names: state.names }, undefined, request.signal);
+      const response = await requestReview(text, { piiOn: guarded, names: state.names, live }, undefined, request.signal);
       if (request.signal.aborted) return;
       const before = currentState();
       // The box goes back too, so the message and its proof match again.
@@ -178,6 +179,8 @@ export function Workspace() {
     dispatch({ type: "draft", text });
     void review(text, hasUnsentDraft(before) ? before : undefined);
   };
+
+  const rerun = () => void review(undefined, undefined, true);
 
   const cancel = () => {
     inFlight.current?.abort();
@@ -250,7 +253,8 @@ export function Workspace() {
   const target = reviewed?.text ?? (state.draft.trim() || SAMPLES[1].text);
   const targetName = SAMPLES.find((s) => s.text === target)?.title ?? "your message";
 
-  const copy = (what: string, text: string) =>
+  const report = async () => proofReport(state, await fingerprint(state));
+  const copy = (what: string, text: string | Promise<string>) =>
     writeClipboard(text).then(() => setNotice(`${what} copied`), () => setNotice("Copy failed. Use the copy button instead."));
 
   const commands: Command[] = [
@@ -273,6 +277,8 @@ export function Workspace() {
       ? [
           { id: "xray", label: `Turn X-Ray ${xray ? "off" : "on"}`, keywords: "highlight risk heat map", icon: ScanEye, run: () => { setTab("message"); setXray(!xray); } },
           { id: "invented", label: "Generic AI Diff", keywords: "see what generic ai would invent compare hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
+          { id: "rerun", label: "Re-run Live", keywords: "again fresh new answer bypass saved cache ai", icon: RotateCw, run: rerun },
+          { id: "copy-report", label: "Copy Proof Report", keywords: "clipboard markdown audit evidence sha fingerprint verify", icon: FileCheck2, run: () => void copy("Proof report", report()) },
           { id: "copy-brief", label: "Copy Brief", keywords: "clipboard markdown", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state))) },
           {
             id: "copy-questions",
@@ -298,16 +304,14 @@ export function Workspace() {
       <Suspense fallback={null}>
         <SampleLink onRun={reviewSample} />
       </Suspense>
-      {calm === false && <DepthScene />}
+      {calm === false && !reviewed && !loading && <DepthScene />}
       <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[40rem]">
         <TopBar
           piiOn={state.piiOn}
           names={state.names}
           telemetry={reviewed?.response.telemetry ?? null}
-          clarity={clarity}
           attacksStopped={attacksStopped}
           loading={loading}
-          onJump={jumpTo}
           onAttack={() => setOverlay("gate")}
           onPalette={() => setOverlay("palette")}
           onClear={clear}
@@ -319,6 +323,8 @@ export function Workspace() {
           compact={loading || Boolean(reviewed)}
           proof={proof}
           pipeline={pipeline}
+          note={reviewed && !loading && proof?.state === "same" ? <ResultNote key={run} telemetry={reviewed.response.telemetry} /> : null}
+          onRerun={rerun}
           loading={loading}
           error={error}
           onChange={(text) => {
@@ -371,7 +377,7 @@ export function Workspace() {
               </TabsContent>
               <TabsContent forceMount value="review" className={panelClass}>
                 {loading ? (
-                  <Pane n="02" title="Verified 7-dimension review"><PaneSkeleton rows={7} /></Pane>
+                  <Pane title="Verified 7-dimension review"><PaneSkeleton rows={7} /></Pane>
                 ) : reviewed && (
                   <ReviewPane
                     key={run}
@@ -393,12 +399,16 @@ export function Workspace() {
               </TabsContent>
               <TabsContent forceMount value="brief" className={panelClass}>
                 {loading ? (
-                  <Pane n="03" title="Draft brief & client reply"><PaneSkeleton rows={6} /></Pane>
+                  <Pane title="Draft brief & client reply"><PaneSkeleton rows={6} /></Pane>
                 ) : reviewed && (
                   <BriefPane
+                    key={run}
                     state={state}
+                    fresh={run > 0}
                     highlighted={highlighted}
+                    getReport={report}
                     onCompare={() => setOverlay("invented")}
+                    onJump={jumpTo}
                     onHover={hoverFromReview}
                     onSelect={selectFromReview}
                   />
@@ -455,3 +465,9 @@ export function Workspace() {
 }
 
 const NO_PROOF_CHANGES = {};
+
+/** The age is read once, when the answer appears. */
+function ResultNote({ telemetry }: { telemetry: Telemetry }) {
+  const [now] = useState(() => new Date());
+  return <span data-result={telemetry.cached ? "saved" : "live"}>{resultNote(telemetry, now)}</span>;
+}

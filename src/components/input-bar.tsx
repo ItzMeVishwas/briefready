@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CircleAlert, Link2, LoaderCircle, ScanSearch } from "lucide-react";
+import { ChevronDown, CircleAlert, Link2, LoaderCircle, RotateCw, ScanSearch } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,11 @@ interface Props {
   compact: boolean;
   /** The live proof check against the text in the box, or null before a review. */
   proof: ProofCheck | null;
-  /** Shown beside the samples when there is room. */
+  /** Shown beside the samples while a review runs, when there is room. */
   pipeline: ReactNode;
+  /** Where the answer on screen came from, or null when there is none for this text. */
+  note: ReactNode;
+  onRerun: () => void;
   loading: boolean;
   error: string | null;
   onChange: (text: string) => void;
@@ -32,8 +35,8 @@ interface Props {
   onSample: (sample: Sample) => void;
 }
 
-export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loading, error, onChange, onSubmit, onCancel, onSample }: Props) {
-  /** On a small screen the box folds away after a review, so the results start near the top. */
+export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, loading, error, onChange, onSubmit, onRerun, onCancel, onSample }: Props) {
+  /** The box folds away after a review, so the message is on screen once and the results start near the top. */
   const [open, setOpen] = useState(false);
   const stale = proof !== null && proof.state !== "same";
   const excess = draft.length - MAX_INPUT_CHARS;
@@ -41,12 +44,28 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
   const empty = !draft.trim();
   const blocked = loading || over;
   const folded = compact && !open && !error;
+  const section = useRef<HTMLElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const submit = () => {
     setOpen(false);
     onSubmit();
     if (empty) box.current?.focus();
+    // The box is about to fold away, so its button takes the focus.
+    else requestAnimationFrame(() => section.current?.querySelector<HTMLElement>("[data-fold]:not(:disabled)")?.focus({ preventScroll: true }));
   };
+  const toggle = () => {
+    setOpen(folded);
+    if (folded) requestAnimationFrame(() => box.current?.focus());
+  };
+  const answer = note && (
+    <p className="flex items-center gap-1 whitespace-nowrap text-body">
+      <span className="lg:max-xl:sr-only">{note}</span>
+      <Button variant="ghost" onClick={onRerun} title="Ask the AI again, without any saved answer" className="h-8 px-2 text-primary max-lg:h-10">
+        <RotateCw aria-hidden />
+        Re-run Live
+      </Button>
+    </p>
+  );
 
   // Text pasted before the page has finished loading is only in the box itself. Keep it.
   const keepEarlyText = useEffectEvent((text: string) => {
@@ -55,13 +74,13 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
   useLayoutEffect(() => keepEarlyText(box.current?.value ?? ""), []);
 
   return (
-    <section aria-label="Client message" className="relative mx-3 mb-3 shrink-0 rounded-lg px-4 py-3">
+    <section ref={section} aria-label="Client message" className={cn("relative mx-3 mb-3 shrink-0 rounded-lg px-4", compact ? "py-2" : "py-3")}>
       <Glass />
       {compact && (
         <button
           type="button"
           aria-expanded={!folded}
-          onClick={() => setOpen(folded)}
+          onClick={toggle}
           className={cn("relative flex min-h-10 w-full items-center gap-3 text-left lg:hidden", !folded && "mb-2")}
         >
           <span className="min-w-0 flex-1 truncate font-client text-base text-foreground">{draft || "No message"}</span>
@@ -71,13 +90,14 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
           </span>
         </button>
       )}
-      <div className={cn(folded && "max-lg:hidden")}>
+      {folded && answer && <div className="relative lg:hidden">{answer}</div>}
+      <div>
         {!compact && (
           <p className="relative mb-3 text-[0.9375rem] text-foreground">
-                        Paste one raw client message, or start with a sample.
+            Paste one raw client message, or start with a sample.
           </p>
         )}
-        <div className="relative mb-2.5 flex items-center gap-2">
+        <div className={cn("relative flex items-center gap-2", folded ? "max-lg:hidden" : "mb-2.5")}>
           <span id="samples-label" className={compact ? "shrink-0 text-body max-sm:sr-only" : "sr-only"}>Samples</span>
           <motion.div layoutScroll role="group" aria-labelledby="samples-label" className="flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none]">
             {SAMPLES.map((s) => (
@@ -94,10 +114,18 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
               </button>
             ))}
           </motion.div>
-          {compact && <div className="ml-auto max-[1399px]:hidden">{pipeline}</div>}
+          {compact && (
+            <div className="ml-auto flex items-center gap-3 max-lg:hidden">
+              {loading ? <div className="max-[1399px]:hidden">{pipeline}</div> : answer}
+              <Button data-fold variant="outline" aria-expanded={!folded} onClick={toggle} className="h-8 bg-transparent px-3 dark:bg-transparent">
+                {folded ? "Change Message" : "Close"}
+                <ChevronDown aria-hidden className={cn("transition-transform", !folded && "rotate-180")} />
+              </Button>
+            </div>
+          )}
         </div>
 
-        <div className="relative flex gap-3 max-md:flex-col">
+        <div className={cn("relative flex gap-3 max-md:flex-col", folded && "hidden")}>
           <Textarea
             ref={box}
             value={draft}
@@ -115,7 +143,7 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
             placeholder="Paste one client message from WhatsApp, Slack or email…"
             className={cn(
               "field-sizing-fixed flex-1 resize-y bg-background/70 px-3 py-2 font-client text-[1.0625rem] leading-relaxed text-foreground md:text-[1.0625rem] dark:bg-background/70",
-              compact ? "h-17 min-h-17" : "h-44 min-h-24 lg:h-52",
+              compact ? "h-28 min-h-17" : "h-44 min-h-24 lg:h-52",
             )}
           />
           <div className="flex shrink-0 gap-3 max-md:items-center md:w-40 md:flex-col">
@@ -127,14 +155,14 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
               {loading ? <LoaderCircle aria-hidden className="animate-spin" /> : <ScanSearch aria-hidden />}
               {loading ? "Reviewing…" : "Review Brief"}
             </Button>
-            <p id="char-count" className={cn("measure text-center", over ? "font-medium text-missing" : "text-muted-foreground")}>
+            <p id="char-count" className={cn("measure text-center", over ? "font-medium text-missing" : "text-muted-foreground", draft.length < MAX_INPUT_CHARS * 0.8 && "sr-only")}>
               {draft.length.toLocaleString("en-US")} / {MAX_INPUT_CHARS.toLocaleString("en-US")}
-              {!compact && <span className="mt-1 block max-md:hidden">Ctrl+Enter</span>}
             </p>
+            {!compact && <p className="text-center text-[0.8125rem] text-muted-foreground max-md:hidden">or press Ctrl+Enter</p>}
           </div>
         </div>
 
-        <div className="relative mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
+        <div className={cn("relative mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden", folded && "hidden")}>
           {!compact && !draft && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 text-body">
               No message to hand?
@@ -157,8 +185,8 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, loadin
               {error}
             </p>
           )}
-          {stale && !loading && <ProofLine proof={proof} />}
         </div>
+        {stale && !loading && <div className="relative mt-2"><ProofLine proof={proof} /></div>}
       </div>
       {loading && <div className="relative"><SlowNotice onCancel={onCancel} /></div>}
     </section>

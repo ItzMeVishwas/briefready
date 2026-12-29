@@ -29,7 +29,13 @@ export function StatusBadge({ status, label = status }: { status: Status; label?
   );
 }
 
-export const ToBeConfirmedBadge = () => <StatusBadge status="Missing" label={TO_BE_CONFIRMED} />;
+/** Quieter than a status badge, because an honest gap is a normal part of a brief. Still icon, word and colour. */
+export const ToBeConfirmedBadge = () => (
+  <span role="img" aria-label={`Status: ${TO_BE_CONFIRMED}`} className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-missing">
+    <StatusIcon status="Missing" />
+    {TO_BE_CONFIRMED}
+  </span>
+);
 
 export function AddedByYou() {
   return (

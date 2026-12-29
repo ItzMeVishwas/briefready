@@ -2,7 +2,7 @@
 
 import { Ban, ChevronDown, Link2Off, ShieldX, Undo2, Unplug } from "lucide-react";
 import { motion } from "motion/react";
-import { useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -14,9 +14,11 @@ import type { Replacement } from "@/lib/pii/masker";
 import { STATUSES, type Span, type Status, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
+import { segmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceText } from "@/lib/workspace/trace";
+import { MARK_CLASS } from "./original-pane";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
@@ -60,7 +62,6 @@ export function ReviewPane({
 
   return (
     <Pane
-      n="02"
       title="Verified 7-dimension review"
       bodyClassName="py-1"
       toolbar={<Segmented name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="w-full lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
@@ -106,6 +107,9 @@ export function ReviewPane({
   );
 }
 
+/** The same underline as in the message, without the colour behind it until it is pointed at. */
+const UNLIT = { "--mark-bg": "transparent" } as CSSProperties;
+
 const ACTIVE_RING: Record<Status, string> = {
   Confirmed: "ring-confirmed",
   Unclear: "ring-unclear",
@@ -129,7 +133,11 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
   /** Set while the user types what the client confirmed, for items the message never mentioned. */
   const [writing, setWriting] = useState<Status | null>(null);
   const detailInput = useRef<HTMLInputElement>(null);
-  const trace = useMemo(() => gateTrace(text, item, vagueTerms), [text, item, vagueTerms]);
+  // A quote shows its checks beside the message. A blocked claim has no place there, so its checks stay here.
+  const trace = useMemo(() => (item.span ? null : gateTrace(text, item, vagueTerms)), [text, item, vagueTerms]);
+  const { span } = item;
+  const vague = (span && vagueTerms.find((t) => t.start < span[1] && t.end > span[0])) ?? null;
+  const kind = segmentKind({ items: [item], vague });
 
   const choose = (status: Status, excluded?: boolean) => {
     if (status !== "Missing" && !item.label && !item.sourceQuote) setWriting(status);
@@ -155,9 +163,11 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             onFocus={() => onHover(item.id)}
             onBlur={() => onHover(null)}
             aria-label={`${item.sourceQuote}. Show in the original message`}
-            className="min-w-0 rounded-md border border-input bg-background px-2 py-0.5 text-left font-client text-base leading-snug break-words text-foreground transition-colors hover:border-primary"
+            className="min-w-0 py-0.5 text-left font-client text-[1.0625rem] leading-relaxed break-words text-foreground"
           >
-            “{item.span ? <PiiText text={text} span={item.span} details={details} hidden={piiOn} /> : item.sourceQuote}”
+            <span className={cn("evidence", kind && MARK_CLASS[kind])} style={active ? undefined : UNLIT}>
+              {item.span ? <PiiText text={text} span={item.span} details={details} hidden={piiOn} /> : item.sourceQuote}
+            </span>
           </button>
         ) : (
           <p className={cn("min-w-0 py-1 break-words", item.label ? "text-foreground" : "text-muted-foreground")}>

@@ -10,6 +10,7 @@ import type { VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
+import { gateTrace, traceText } from "@/lib/workspace/trace";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
@@ -35,10 +36,10 @@ interface Props {
 const messageClass = (text: string) =>
   cn(
     "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
-    text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+    text.length < 200 ? "text-[1.625rem] max-lg:text-xl lg:max-xl:text-xl" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
   );
 
-const MARK_CLASS: Record<SegmentKind, string> = {
+export const MARK_CLASS: Record<SegmentKind, string> = {
   confirmed: "evidence-confirmed",
   unclear: "evidence-unclear",
   vague: "evidence-vague",
@@ -49,11 +50,11 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
+  const trace = active && gateTrace(text, active, vagueTerms);
   const marks = segments.filter(segmentKind);
 
   return (
     <Pane
-      n="01"
       title="Original message"
       actions={
         <Button
@@ -61,7 +62,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
           aria-pressed={xray}
           onClick={() => onXray(!xray)}
           title="Dim every word that no review item quotes"
-          className="h-8 bg-background/60 aria-pressed:border-primary aria-pressed:bg-[#0C2A3F] aria-pressed:text-foreground max-lg:h-10 dark:bg-background/60 dark:aria-pressed:bg-[#0C2A3F]"
+          className="h-8 bg-background/60 aria-pressed:border-primary aria-pressed:bg-selected aria-pressed:text-foreground max-lg:h-10 dark:bg-background/60 dark:aria-pressed:bg-selected"
         >
           <ScanEye aria-hidden className={xray ? "text-primary" : undefined} />
           X-Ray
@@ -69,14 +70,14 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
       }
       toolbar={<EvidenceMap segments={segments} length={text.length} highlighted={highlighted} />}
       footer={
-        <div className="grid min-h-6 items-center text-body *:[grid-area:1/1]">
+        <div className="grid min-h-9 items-center text-body *:[grid-area:1/1]">
           {/* Both lines share one cell, so the footer never changes height. */}
           <p className={cn("transition-opacity", match && "opacity-0")} aria-hidden={match ? true : undefined}>
-            Select any marked phrase to trace its proof
+            Select any marked phrase to see the checks it went through
           </p>
           {match && (
             <p data-readout className="measure text-foreground">
-              Characters {match.from} to {match.to}: {match.matched} of {match.length} match
+              {trace ? traceText(trace) : `Characters ${match.from} to ${match.to}: ${match.matched} of ${match.length} match`}
             </p>
           )}
         </div>
@@ -140,7 +141,7 @@ function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; l
 export function ScanningPane({ text, names, piiOn, done }: { text: string; names: string[]; piiOn: boolean; done: PipelineProgress }) {
   const details = useMemo(() => maskPII(text, names).replacements, [text, names]);
   return (
-    <Pane n="01" title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
+    <Pane title="Original message" bodyClassName="overflow-hidden lg:overflow-hidden max-lg:min-h-72">
       <Pipeline vertical running done={done} piiOn={piiOn} className="mb-5 min-[1400px]:hidden" />
       <p className={cn(messageClass(text), "text-body")}>
         <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />

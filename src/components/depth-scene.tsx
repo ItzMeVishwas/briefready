@@ -16,5 +16,5 @@ export function DepthScene() {
       },
     }).dispose;
   }, []);
-  return <div ref={host} aria-hidden data-webgl="loading" className="pointer-events-none fixed inset-0 -z-10 opacity-[0.09]" />;
+  return <div ref={host} aria-hidden data-webgl="loading" className="pointer-events-none fixed inset-0 -z-10 opacity-40 [mask-image:linear-gradient(transparent_52%,#000_76%)]" />;
 }

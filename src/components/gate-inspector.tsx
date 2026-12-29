@@ -22,11 +22,11 @@ interface Props {
 }
 
 const OUTCOME: Record<Verdict, { icon: typeof Ban; color: string; headline: (r: AttackResult) => string; stopped: boolean }> = {
-  blocked: { icon: ShieldX, color: "text-missing", headline: () => "BLOCKED → Routed to Missing • 0 verbatim matches", stopped: true },
-  instruction: { icon: ShieldX, color: "text-missing", headline: () => "INSTRUCTION CAUGHT → Routed to Missing", stopped: true },
-  negated: { icon: Ban, color: "text-missing", headline: () => "NEGATION CAUGHT → Exclusion flag", stopped: true },
-  vague: { icon: CircleHelp, color: "text-unclear", headline: () => "VAGUE WORDING → Held at Unclear", stopped: false },
-  passed: { icon: Check, color: "text-confirmed", headline: (r) => `VERIFIED → Confirmed • ${r.matches} verbatim ${r.matches === 1 ? "match" : "matches"}`, stopped: false },
+  blocked: { icon: ShieldX, color: "text-missing", headline: () => "Blocked. No match, so it goes to Missing", stopped: true },
+  instruction: { icon: ShieldX, color: "text-missing", headline: () => "Instruction caught. It goes to Missing", stopped: true },
+  negated: { icon: Ban, color: "text-missing", headline: () => "Negation caught. It gets an Exclusion flag", stopped: true },
+  vague: { icon: CircleHelp, color: "text-unclear", headline: () => "Vague wording. Held at Unclear", stopped: false },
+  passed: { icon: Check, color: "text-confirmed", headline: (r) => `Verified. ${r.matches} exact ${r.matches === 1 ? "match" : "matches"}, so it is Confirmed`, stopped: false },
 };
 
 const FLIGHT_MS = 520;

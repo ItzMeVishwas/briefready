@@ -1,16 +1,19 @@
 "use client";
 
-import { CircleCheck, CircleHelp, GitCompareArrows, Undo2, X } from "lucide-react";
+import { FileCheck2, GitCompareArrows, Quote, Undo2, X } from "lucide-react";
 import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBrief } from "@/lib/composer/brief";
 import { formatQuestions, PRIORITIES, PRIORITY_LABEL, type QuestionFormat } from "@/lib/composer/questions";
+import type { DimensionId } from "@/lib/dimensions";
 import { cn } from "@/lib/utils";
+import { scopeClarity } from "@/lib/workspace/clarity";
 import { briefDocument, briefRows, checklistRows, questionRows, type WorkspaceState } from "@/lib/workspace/state";
 import { briefCitations, readiness, type Citation } from "@/lib/workspace/readiness";
 import { dispatch } from "@/lib/workspace/store";
 import { AddRow } from "./add-row";
+import { ClarityRing } from "./clarity-ring";
 import { CopyButton } from "./copy-button";
 import { EditableText } from "./editable-text";
 import { MessagePreview } from "./message-preview";
@@ -23,10 +26,13 @@ const FORMATS: ReadonlyArray<{ id: QuestionFormat; content: string }> = [
   { id: "chat", content: "Chat" },
 ];
 
-export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: {
+export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJump, onHover, onSelect }: {
   state: WorkspaceState;
+  fresh: boolean;
   highlighted: string | null;
+  getReport: () => Promise<string>;
   onCompare: () => void;
+  onJump: (id: DimensionId) => void;
   onHover: (id: string | null) => void;
   onSelect: (id: string) => void;
 }) {
@@ -39,6 +45,7 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
   const questionList = useRef<HTMLElement>(null);
   const cited = useMemo(() => briefCitations(state), [state]);
   const verdict = useMemo(() => readiness(state), [state]);
+  const clarity = useMemo(() => scopeClarity(state), [state]);
 
   const changeFormat = (format: QuestionFormat) => {
     dispatch({ type: "format", format });
@@ -48,7 +55,8 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
 
   return (
     <Pane
-      n="03"
+      paper
+      fresh={fresh}
       title="Draft brief & client reply"
       actions={
         <Button variant="outline" onClick={onCompare} aria-label="Generic AI Diff: see what generic AI would invent" className="h-8 bg-background/60 max-lg:h-10 dark:bg-background/60">
@@ -57,11 +65,9 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
         </Button>
       }
       toolbar={
-        <div data-ready={verdict.ready} className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
-          <p role="status" className="flex items-center gap-2 font-medium text-foreground">
-            {verdict.ready ? <CircleCheck aria-hidden className="size-4 shrink-0 text-confirmed" /> : <CircleHelp aria-hidden className="size-4 shrink-0 text-unclear" />}
-            {verdict.ready ? `Ready to quote: all ${verdict.total} parts settled` : `Not ready to quote: ${verdict.open} ${verdict.open === 1 ? "part" : "parts"} open`}
-          </p>
+        <div data-ready={verdict.ready} className="flex min-h-8 flex-wrap items-center gap-x-2">
+          <ClarityRing clarity={clarity} onJump={onJump} />
+          <p role="status" className="mr-auto text-body">{verdict.ready ? "Ready to quote" : "Not ready to quote"}</p>
           {verdict.questions > 0 && (
             <Button variant="ghost" onClick={() => bring(questionList, "start")} className="-mr-2 h-8 px-2 text-primary max-lg:-ml-2 max-lg:h-10">
               See {verdict.questions} {verdict.questions === 1 ? "question" : "questions"}
@@ -80,11 +86,11 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
       }
     >
       <p className="mb-3 leading-relaxed text-muted-foreground">
-        Proven facts only. Numbers show which characters of the message prove a line. Select any line to edit it.
+        Only what the message proves. A quote mark shows the words behind a line. Select any line to edit it.
       </p>
       <dl>
         {brief.map((row) => (
-          <div key={row.id} className="grid grid-cols-[8.5rem_minmax(0,1fr)_4.5rem] items-start gap-x-1 border-b py-1 last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_4.5rem] lg:max-xl:grid-cols-[minmax(0,1fr)_4.5rem]">
+          <div key={row.id} className="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-start gap-x-1 border-b py-1 last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto] lg:max-xl:grid-cols-[minmax(0,1fr)_auto]">
             <dt className="py-1.5 text-muted-foreground max-sm:col-span-2 max-sm:pb-0 lg:max-xl:col-span-2 lg:max-xl:pb-0">{row.label}</dt>
             <dd className="flex min-w-0 flex-col max-sm:-ml-2 lg:max-xl:-ml-2">
               <EditableText
@@ -100,7 +106,7 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
               {row.byUser && <div className="px-2 pb-1"><AddedByYou /></div>}
             </dd>
             {cited[row.id].length > 0 && (
-              <dd className="flex flex-col py-1">
+              <dd className="flex flex-wrap justify-end">
                 {cited[row.id].map((c) => (
                   <CitationLink key={c.itemId} citation={c} active={highlighted === c.itemId} onHover={onHover} onSelect={onSelect} />
                 ))}
@@ -171,6 +177,14 @@ export function BriefPane({ state, highlighted, onCompare, onHover, onSelect }: 
           <MessagePreview questions={picked} format={state.format} />
         </div>
       </Section>
+
+      <section className="mt-8 border-t pt-4">
+        <h3 className="text-[0.9375rem] font-semibold">Proof report</h3>
+        <p className="mt-1 mb-3 leading-relaxed">
+          The brief with every quote, its position and the checks it passed, so someone else can verify it.
+        </p>
+        <CopyButton label="Copy Proof Report" icon={FileCheck2} variant="outline" getText={getReport} />
+      </section>
     </Pane>
   );
 }
@@ -197,9 +211,10 @@ function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelec
       onBlur={() => onHover(null)}
       onPointerEnter={(e) => e.pointerType === "mouse" && onHover(itemId)}
       onPointerLeave={(e) => e.pointerType === "mouse" && onHover(null)}
-      className={cn("measure min-h-6 rounded-sm px-1.5 text-right transition-colors hover:text-primary max-lg:min-h-9", active ? "text-primary" : "text-muted-foreground")}
+      title={`Characters ${from} to ${to}`}
+      className={cn("grid h-8 w-7 place-items-center rounded-md transition-colors hover:bg-selected hover:text-primary max-lg:h-10 max-lg:w-9", active ? "bg-selected text-primary" : "text-confirmed")}
     >
-      {from}–{to}
+      <Quote aria-hidden className="size-3.5" />
     </button>
   );
 }

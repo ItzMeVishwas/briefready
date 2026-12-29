@@ -1,7 +1,7 @@
 import { rulerPath } from "@/lib/landing/ruler";
 import { cn } from "@/lib/utils";
 
-const TONE = { confirmed: "#34D399", unclear: "#FBBF24", missing: "#FB7185" } as const;
+const TONE = { confirmed: "var(--confirmed)", unclear: "var(--unclear)", missing: "var(--missing)" } as const;
 const HEIGHT = 24;
 
 export interface RulerSpan {

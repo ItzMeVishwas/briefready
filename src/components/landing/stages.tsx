@@ -10,13 +10,13 @@ export function Stages() {
         <h2 id="stages-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
           Three stages between a message and a promise.
         </h2>
-        <Stage n="01" title="Local PII Guard" text="Emails, phone numbers and names you list are swapped for tokens before anything leaves your browser. The map that puts them back never leaves it either.">
+        <Stage n={1} title="Local PII Guard" text="Emails, phone numbers and names you list are swapped for tokens before anything leaves your browser. The map that puts them back never leaves it either.">
           <OffsetMap />
         </Stage>
-        <Stage n="02" title={<span>Deterministic <span className="whitespace-nowrap">Quote-Span</span> &amp; Negation Gate</span>} text="The AI can only suggest. Plain code searches your client’s message for each quote, character by character, and looks nearby for words like “don't”. Try to get something past it.">
+        <Stage n={2} title={<span>Deterministic <span className="whitespace-nowrap">Quote-Span</span> &amp; Negation Gate</span>} text="The AI can only suggest. Plain code searches your client’s message for each quote, character by character, and looks nearby for words like “don't”. Try to get something past it.">
           <LiveGate text={GATE_SAMPLE.text} />
         </Stage>
-        <Stage n="03" title="Ready-to-Send Ranked Questions" text="Every gap becomes one clear question. Scope comes first, then dates, then polish. Copy them as an email or a chat message.">
+        <Stage n={3} title="Ready-to-Send Ranked Questions" text="Every gap becomes one clear question. Scope comes first, then dates, then polish. Copy them as an email or a chat message.">
           <RankedQuestions />
         </Stage>
       </div>
@@ -24,12 +24,12 @@ export function Stages() {
   );
 }
 
-function Stage({ n, title, text, children }: { n: string; title: ReactNode; text: string; children: ReactNode }) {
+function Stage({ n, title, text, children }: { n: number; title: ReactNode; text: string; children: ReactNode }) {
   return (
     <section className="col-span-12 mt-16 grid grid-cols-subgrid gap-y-8 border-t pt-8 lg:mt-24">
       <div className="col-span-12 lg:col-span-4">
         <h3 className="flex items-baseline gap-3 text-[1.375rem] leading-snug font-semibold tracking-tight text-balance">
-          <span className="measure font-normal text-body">{n}</span>
+          <span className="text-primary tabular-nums">{n}</span>
           {title}
         </h3>
         <p className="mt-3 max-w-[44ch] text-base leading-relaxed text-body">{text}</p>
@@ -78,14 +78,14 @@ const REACH = { P1: 100, P2: 62, P3: 34 };
 
 function RankedQuestions() {
   return (
-    <ol>
+    <ol className="paper sheet rounded-[3px] px-5 py-3 sm:px-8 sm:py-5">
       {topQuestions(STORY_SAMPLE.text).map((q) => (
-        <li key={q.id} className="grid grid-cols-8 items-baseline gap-x-6 gap-y-2 border-b py-5 first:pt-0">
+        <li key={q.id} className="grid grid-cols-8 items-baseline gap-x-6 gap-y-2 border-b py-5 last:border-b-0">
           <div className="col-span-8 md:col-span-2">
             <p className="font-semibold text-foreground">{PRIORITY_LABEL[q.priority]}</p>
             <svg aria-hidden viewBox="0 0 100 4" preserveAspectRatio="none" className="mt-2 h-1 w-full max-w-40">
-              <path d="M0 2H100" stroke="#1E293B" strokeWidth={4} />
-              <path data-rank d={`M0 2H${REACH[q.priority]}`} stroke="#38BDF8" strokeWidth={4} />
+              <path d="M0 2H100" stroke="var(--border)" strokeWidth={4} />
+              <path data-rank d={`M0 2H${REACH[q.priority]}`} stroke="var(--primary)" strokeWidth={4} />
             </svg>
           </div>
           <p className="col-span-8 max-w-[52ch] text-lg leading-snug text-foreground md:col-span-6">{q.text}</p>

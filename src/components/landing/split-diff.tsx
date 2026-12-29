@@ -32,13 +32,17 @@ export function SplitDiff() {
         </div>
 
         <div data-diff className="col-span-12 mt-14 lg:col-span-8 lg:mt-20 lg:pl-8">
-          <div aria-hidden className="grid grid-cols-8 gap-x-6 pb-3 font-semibold text-foreground max-md:hidden">
-            <span className="col-span-4">What generic AI would assume</span>
-            <span className="col-span-4">What BriefReady writes</span>
+          <div className="relative">
+            {/* One sheet behind the right-hand column. On a phone each answer gets its own. */}
+            <span aria-hidden className="paper sheet absolute inset-y-0 right-0 left-1/2 rounded-[3px] max-md:hidden" />
+            <div aria-hidden className="relative grid grid-cols-2 pt-5 pb-3 text-base font-semibold text-foreground max-md:hidden">
+              <span>What generic AI would assume</span>
+              <span className="paper pl-7 text-foreground!">What BriefReady writes</span>
+            </div>
+            <dl className="relative">
+              {rows.map((row) => <DiffRow key={row.id} row={row} />)}
+            </dl>
           </div>
-          <dl>
-            {rows.map((row) => <DiffRow key={row.id} row={row} />)}
-          </dl>
         </div>
       </div>
     </section>
@@ -47,40 +51,39 @@ export function SplitDiff() {
 
 function DiffRow({ row }: { row: StoryRow }) {
   return (
-    <div data-diff-row={row.id} className="border-t py-5">
-      <dt className="mb-2 text-muted-foreground">{row.label}</dt>
-      <div className="grid grid-cols-8 gap-x-6 gap-y-3">
-        <dd className="col-span-8 md:col-span-4">
-          <span className="mb-1 block font-medium text-foreground md:sr-only">Generic AI would assume</span>
-          <s data-strike className="strike text-base leading-relaxed text-missing">{row.invented}</s>
-          <span className="mt-1 flex items-center gap-1.5 text-body">
-            <SearchX aria-hidden className="size-3.5 shrink-0" />
-            Not in the message
-          </span>
-        </dd>
-        <dd className="col-span-8 space-y-2 md:col-span-4">
-          <span className="mb-1 block font-medium text-foreground md:sr-only">BriefReady writes</span>
-          {row.confirmed.map((q) => (
-            <p key={q.from} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-client text-lg leading-snug text-foreground">“{q.text}”</span>
-              <StatusBadge status="Confirmed" />
-              <span className="measure text-body">{q.from}–{q.to}</span>
-            </p>
-          ))}
-          {row.confirmed.length === 0 && <p><ToBeConfirmedBadge /></p>}
-          {row.unclear.length > 0 && (
-            <p className="leading-relaxed text-body">
-              Too vague to promise:{" "}
-              {row.unclear.map((q, i) => (
-                <span key={q.from}>
-                  {i > 0 && ", "}
-                  <span className="font-client text-base text-foreground">“{q.text}”</span>
-                </span>
-              ))}
-            </p>
-          )}
-        </dd>
-      </div>
+    <div data-diff-row={row.id} className="grid md:grid-cols-2 max-md:border-t max-md:py-6">
+      <dt className="sr-only">{row.label}</dt>
+      <dd className="py-5 pr-7 max-md:pt-0 max-md:pr-0 md:border-t">
+        <span aria-hidden className="mb-1.5 block text-muted-foreground">{row.label}</span>
+        <span className="mb-1 block font-medium text-foreground md:sr-only">Generic AI would assume</span>
+        <s data-strike className="strike text-base leading-relaxed text-missing">{row.invented}</s>
+        <span className="mt-1 flex items-center gap-1.5 text-body">
+          <SearchX aria-hidden className="size-3.5 shrink-0" />
+          Not in the message
+        </span>
+      </dd>
+      <dd className="paper space-y-2 border-border px-7 py-5 max-md:rounded-[3px] max-md:sheet max-md:px-5 md:border-t">
+        <span aria-hidden className="mb-1.5 block text-muted-foreground max-md:hidden">{row.label}</span>
+        <span className="mb-1 block font-medium text-foreground md:sr-only">BriefReady writes</span>
+        {row.confirmed.map((q) => (
+          <p key={q.from} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-client text-lg leading-snug text-foreground">“{q.text}”</span>
+            <StatusBadge status="Confirmed" />
+          </p>
+        ))}
+        {row.confirmed.length === 0 && <p><ToBeConfirmedBadge /></p>}
+        {row.unclear.length > 0 && (
+          <p className="leading-relaxed text-body">
+            Too vague to promise:{" "}
+            {row.unclear.map((q, i) => (
+              <span key={q.from}>
+                {i > 0 && ", "}
+                <span className="font-client text-base text-foreground">“{q.text}”</span>
+              </span>
+            ))}
+          </p>
+        )}
+      </dd>
     </div>
   );
 }

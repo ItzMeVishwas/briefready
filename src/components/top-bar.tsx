@@ -7,29 +7,24 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { DimensionId } from "@/lib/dimensions";
 import type { Telemetry } from "@/lib/schema";
-import type { Clarity } from "@/lib/workspace/clarity";
 import { AnimatedNumber } from "./animated-number";
 import { Brand } from "./brand";
-import { ClarityRing } from "./clarity-ring";
 import { PiiGuard } from "./pii-guard";
 
 interface Props {
   piiOn: boolean;
   names: string[];
   telemetry: Telemetry | null;
-  clarity: Clarity;
   /** Attacks the user launched and the gate stopped. Never mixed into the review's own counts. */
   attacksStopped: number;
   loading: boolean;
-  onJump: (id: DimensionId) => void;
   onAttack: () => void;
   onPalette: () => void;
   onClear: () => void;
 }
 
-export function TopBar({ piiOn, names, telemetry, clarity, attacksStopped, loading, onJump, onAttack, onPalette, onClear }: Props) {
+export function TopBar({ piiOn, names, telemetry, attacksStopped, loading, onAttack, onPalette, onClear }: Props) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 px-4 py-2 max-sm:gap-x-1 max-sm:px-3 lg:gap-x-3 lg:px-5">
       <h1 className="sr-only">BriefReady workspace</h1>
@@ -40,12 +35,7 @@ export function TopBar({ piiOn, names, telemetry, clarity, attacksStopped, loadi
           Checking quotes…
         </span>
       ) : (
-        telemetry && (
-          <>
-            <div className="max-sm:order-last"><GatePill telemetry={telemetry} attacksStopped={attacksStopped} /></div>
-            <ClarityRing clarity={clarity} onJump={onJump} />
-          </>
-        )
+        telemetry && <div className="max-sm:order-last"><GatePill telemetry={telemetry} attacksStopped={attacksStopped} /></div>
       )}
       <div className="max-sm:order-last max-sm:mr-auto max-sm:-ml-2">
         <PiiGuard on={piiOn} names={names} />
@@ -127,11 +117,11 @@ function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; atta
         >
           <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground max-sm:hidden" />
           <span>
-            <span className="max-xl:hidden">{engine} • </span>
-            <AnimatedNumber value={t.verifiedQuotes} /> quotes<span className="max-xl:hidden"> verified</span><span className="max-sm:hidden"> • <AnimatedNumber value={stopped} /> blocked/negated</span>
+            <span className="max-xl:hidden">{engine}, </span>
+            <AnimatedNumber value={t.verifiedQuotes} /> quotes<span className="max-xl:hidden"> verified</span><span className="max-sm:hidden">, <AnimatedNumber value={stopped} /> blocked/negated</span>
             {attacksStopped > 0 && (
               <span data-attacks={attacksStopped} className="text-missing">
-                {" "}• <AnimatedNumber value={attacksStopped} /> {attacksStopped === 1 ? "attack" : "attacks"} stopped
+                {", "}<AnimatedNumber value={attacksStopped} /> {attacksStopped === 1 ? "attack" : "attacks"} stopped
               </span>
             )}
           </span>

@@ -1,15 +1,16 @@
 "use client";
 
-import { Check, Copy, TriangleAlert } from "lucide-react";
+import { Check, Copy, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { writeClipboard } from "@/lib/client/clipboard";
 
-export function CopyButton({ label, getText, disabled, variant }: {
+export function CopyButton({ label, getText, disabled, variant, icon = Copy }: {
   label: string;
-  getText: () => string;
+  getText: () => string | Promise<string>;
   disabled?: boolean;
   variant?: "default" | "outline";
+  icon?: LucideIcon;
 }) {
   const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
 
@@ -20,7 +21,7 @@ export function CopyButton({ label, getText, disabled, variant }: {
   }, [result]);
 
   const copy = () => writeClipboard(getText()).then(() => setResult("copied"), () => setResult("failed"));
-  const Icon = result === "copied" ? Check : result === "failed" ? TriangleAlert : Copy;
+  const Icon = result === "copied" ? Check : result === "failed" ? TriangleAlert : icon;
 
   return (
     <Button onClick={copy} disabled={disabled} variant={variant} className="h-9 min-w-36 px-3 max-lg:h-11 max-sm:min-w-0 max-sm:px-2">
