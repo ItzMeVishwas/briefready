@@ -30,6 +30,8 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Overnight work, 29 to 30 December 2026:** Vishwas Cheedalla wrote the list of features and limits. Claude Code worked through it alone and built the phrases you can point at in the 3D scene, the proof trace, the claim field in the attack lab, the message tones, the Markdown and JSON copies, the list of recent reviews and the messy-input tests.
 
+- **Second polish, 30 December 2026:** Vishwas Cheedalla asked for a full test, a stronger first view, a transition between the landing page and the workspace, and a cleaner workspace. Claude Code tested the app, chose the design and built it: the glass that wipes one page into the other, the single top bar, the frameless review, the empty brief on the first screen and the full-width 3D scene.
+
 ## Example content
 
 The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
