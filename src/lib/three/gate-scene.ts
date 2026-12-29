@@ -1,8 +1,9 @@
 import {
-  BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Scene,
+  BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Plane, Raycaster, Scene, Vector2,
+  Vector3,
 } from "three";
 import { TO_BE_CONFIRMED } from "../dimensions";
-import { messagePieces, type StoryRow } from "../landing/story";
+import { heroPhrases, messagePieces, type StoryRow } from "../landing/story";
 import { Label, rgb } from "./label";
 import type { Verdict } from "../redteam/attacks";
 import { Sheet } from "./sheet";
@@ -13,7 +14,8 @@ import type { StageScene } from "./stage";
  * The hero scene. A real message floats in the dark. A sheet of paper slides out of a slab of glass, and
  * confirmed phrases pass through the glass onto it, turning to ink letter by letter. Each lands on one of seven
  * lines, one for each part of a brief. Vague phrases are held in front of the glass: like everywhere else in the
- * product, they never reach the brief. Claims the client never made hit the glass, are struck out, and fall.
+ * product, they never reach the brief. Claims the client never made hit the glass, are struck out, and fall. They
+ * are listed again beside the finished brief, so every phrase can be pointed at and asked about.
  * Parts with nothing confirmed end as "To be confirmed". It plays once, can be scrubbed, and rests on the
  * finished brief. The last line of the sheet is for claims the visitor throws at it.
  */
@@ -76,9 +78,13 @@ interface Traveller {
   offset: number;
   /** Where a vague phrase waits in front of the glass. */
   held: { x: number; y: number; scale: number };
+  /** Where a struck-out guess is listed once the brief is finished. */
+  listed: { x: number; y: number; scale: number };
   /** A phrase wider than its column starts smaller, so it never begins inside the glass. */
   home: { x: number; y: number; tilt: number; scale: number };
   start: number;
+  /** The vague phrases that will come to wait where this one starts. */
+  under: number[];
 }
 
 /** One claim from the visitor, on its way to the glass. */
@@ -91,6 +97,8 @@ interface Thrown {
 export interface GateStageScene extends StageScene {
   /** Sends a claim at the glass. The verdict comes from the real gate: the scene only acts it out. */
   throwClaim: (text: string, verdict: Verdict) => void;
+  /** Frames one phrase, by its place in `heroPhrases`. */
+  focus: (phrase: number | null) => void;
 }
 
 export function createGateScene(
@@ -124,6 +132,8 @@ export function createGateScene(
   let view = WIDE;
   let distance = 16;
   const railY = (rail: number) => ((LINES - 1) / 2 - rail) * view.railGap;
+  const grid = wall();
+  world.add(grid);
   const sheet = new Sheet();
   sheet.renderOrder = 0.5;
   world.add(sheet);
@@ -139,18 +149,7 @@ export function createGateScene(
       : add(new Label(TO_BE_CONFIRMED, { font: fonts.ui, weight: 500, size: 0.32 }, MISSING_INK, MISSING_INK, MISSING_INK), 2),
   );
 
-  const sorted = rows
-    .flatMap((row, rail) => [
-      ...row.confirmed.map((quote) => ({ ...quote, kind: "confirmed" as const, rail })),
-      ...row.unclear.map((quote) => ({ ...quote, kind: "unclear" as const, rail })),
-    ])
-    .sort((a, b) => a.from - b.from);
-  // One made-up claim after every second real phrase, so both outcomes stay in view.
-  const queue = sorted.flatMap((entry, i) => {
-    const claim = i % 2 === 1 ? invented[(i - 1) / 2] : undefined;
-    return claim ? [entry, { text: claim, from: 0, kind: "invented" as const, rail: (i * 3 + 1) % 7 }] : [entry];
-  });
-
+  const queue = heroPhrases(rows, invented);
   const used = rows.map(() => 0);
   const travellers = queue.map(({ text, kind, rail }, i): Traveller => {
     // The serif belongs to the client. A guess is set in the interface font, so it never looks like a quote.
@@ -160,7 +159,7 @@ export function createGateScene(
     if (kind === "unclear") label.set("uDashes", label.width * 5);
     const offset = used[rail];
     if (kind === "confirmed") used[rail] += label.width + 0.22;
-    return { label, kind, rail, offset, start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0, scale: 1 }, held: { x: 0, y: 0, scale: 1 } };
+    return { label, kind, rail, offset, under: [], start: OPENING + i * STEP, home: { x: 0, y: 0, tilt: 0, scale: 1 }, held: { x: 0, y: 0, scale: 1 }, listed: { x: 0, y: 0, scale: 1 } };
   });
 
   /** The message in reading order. Quoted phrases are the travellers above, so only their places are kept. */
@@ -169,14 +168,19 @@ export function createGateScene(
     const traveller = piece.quoted ? travellers[queue.findIndex((entry) => entry.from === piece.from)] : undefined;
     if (traveller) return { label: traveller.label, traveller };
     const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, MUTED, MUTED, MUTED), 5);
-    return { label, home: { x: 0, y: 0 } };
+    return { label, home: { x: 0, y: 0 }, under: [] as number[] };
   });
   const claims = travellers.filter((t) => t.kind === "invented");
   const waiting = travellers.filter((t) => t.kind === "unclear");
-  const heading = (text: string) => add(new Label(text, { font: fonts.ui, weight: 600, size: 0.3 }, SKY, SKY, SKY), 5);
+  const heading = (text: string) => {
+    const label = add(new Label(text, { font: fonts.ui, weight: 600, size: 0.3 }, SKY, SKY, SKY), 5);
+    label.set("uHeld", 1); // at full strength on the dark side
+    return label;
+  };
   const wrote = heading("The client wrote");
   const guessed = heading("An AI would guess");
   const vague = heading("Too vague to promise");
+  const refused = heading("Not in the message");
 
   const lastStart = OPENING + (queue.length - 1) * STEP;
   const landed = OPENING + (queue.length - 1) * STEP + TRAVEL;
@@ -187,6 +191,16 @@ export function createGateScene(
   let edge = 0;
   let rest = 0;
   let pan = 0;
+  /** How far the vague phrases move down at the end, to make room for the list of refused guesses above them. */
+  let makeRoom = 0;
+  /** Where the camera ends up: once the message has gone, it moves in on what is left. */
+  let close = { distance: 16, shift: 0 };
+  let vagueTop = 0;
+  let focused: number | null = null;
+  const rims = travellers.map(() => 0);
+  const ray = new Raycaster();
+  const spot = new Vector3();
+  const flat = new Plane();
 
   /** Sets the message in lines between the left edge and the glass, with the made-up claims below it. Returns its height. */
   function compose(left: number, right: number) {
@@ -229,8 +243,52 @@ export function createGateScene(
       phrase.held = { x: right - phrase.label.width * scale, y: railY(3) + ((waiting.length - 1) / 2 - i) * view.lineHeight, scale };
     });
     vague.scale.setScalar(fit(vague));
-    vague.place(right - vague.width * vague.scale.x, railY(3) + ((waiting.length - 1) / 2) * view.lineHeight + 0.66, 0);
+    const vagueAt = railY(3) + ((waiting.length - 1) / 2) * view.lineHeight + 0.66;
+    vague.place(right - vague.width * vague.scale.x, vagueAt, 0);
+    vagueTop = vagueAt;
+    refused.scale.setScalar(fit(refused));
+    const listTop = railY(0) + 0.62;
+    refused.place(right - refused.width * refused.scale.x, listTop, 0);
+    claims.forEach((claim, i) => {
+      const scale = Math.min(0.9, fit(claim.label));
+      claim.listed = { x: right - claim.label.width * scale, y: listTop - 0.6 - i * 0.54, scale };
+    });
+    makeRoom = Math.max(0, vagueAt - (listTop - 0.6 - (claims.length - 1) * 0.54 - 0.85));
+    // Words that a waiting phrase will stand on have to be gone by the time it gets there.
+    const covers = (label: Label, at: { x: number; y: number }, scale = 1) =>
+      waiting.flatMap(({ label: over, held }, i) =>
+        Math.abs(held.y - at.y) < 0.55 && held.x < at.x + label.width * scale && at.x < held.x + over.width * held.scale ? [i] : [],
+      );
+    for (const word of words) if (word.home) word.under = covers(word.label, word.home);
+    travellers.forEach((t) => (t.under = covers(t.label, t.home, t.home.scale).filter((i) => waiting[i] !== t)));
     return height;
+  }
+
+  /** The nearest view that still holds the finished brief, the glass and the lists beside it. */
+  function closeUp(aspect: number): typeof close {
+    const half = Math.tan((FOV * Math.PI) / 360);
+    const top = sheet.position.y + sheet.size.y / 2;
+    const bottom = sheet.position.y - sheet.size.y / 2;
+    const reach = (gate.scale.y * 7.5) / 2;
+    const first = Math.min(-GLASS_REACH - 3, ...claims.map((t) => t.listed.x), ...waiting.map((t) => t.held.x), refused.position.x, vague.position.x);
+    const corners = [
+      [first, top, 0], [first, bottom, 0], [sheetWidth, top, 0], [sheetWidth, bottom, 0],
+      [0, reach, SLAB_DEPTH / 2], [0, -reach, SLAB_DEPTH / 2],
+    ];
+    const seen = (from: number, shift: number) =>
+      corners.map(([x, y, z]) => {
+        const away = from - (z * Math.cos(view.yaw) - x * Math.sin(view.yaw));
+        return { x: (x * Math.cos(view.yaw) + z * Math.sin(view.yaw) + shift) / away / half / aspect, y: y / away / half };
+      });
+    for (let from = distance * 0.55; from < distance; from *= 1.02) {
+      let shift = rest;
+      for (let i = 0; i < 4; i++) {
+        const xs = seen(from, shift).map((p) => p.x);
+        shift -= ((Math.min(...xs) + Math.max(...xs)) / 2) * from * half * aspect;
+      }
+      if (seen(from, shift).every((p) => Math.abs(p.x) < 0.96 && Math.abs(p.y) < 0.95)) return { distance: from, shift };
+    }
+    return { distance, shift: rest };
   }
 
   /** Acts out one thrown claim. Returns whether it is still moving. */
@@ -279,6 +337,26 @@ export function createGateScene(
     scene,
     camera,
     duration: end,
+    focus(phrase) {
+      focused = phrase;
+    },
+    pick(x, y) {
+      ray.setFromCamera(new Vector2(x, y), camera);
+      flat.setFromNormalAndCoplanarPoint(new Vector3(0, 0, 1).transformDirection(world.matrixWorld), world.position);
+      if (!ray.ray.intersectPlane(flat, spot)) return null;
+      world.worldToLocal(spot);
+      // Boxes rather than the planes themselves: a plane is taller than its text and overlaps the line above.
+      let best: number | null = null;
+      let nearest = 0.36;
+      travellers.forEach(({ label }, i) => {
+        const along = spot.x - label.position.x;
+        const away = Math.abs(spot.y - label.position.y) / label.scale.x;
+        if (label.opacity < 0.3 || along < -0.1 || along > label.width * label.scale.x + 0.1 || away > nearest) return;
+        best = i;
+        nearest = away;
+      });
+      return best;
+    },
     throwClaim(text, verdict) {
       if (thrown) {
         world.remove(thrown.label);
@@ -292,7 +370,7 @@ export function createGateScene(
     },
     resize(width, height) {
       const aspect = width / height;
-      view = width < 900 || aspect < 1.3 ? NARROW : WIDE;
+      view = width < 600 || aspect < 1.15 ? NARROW : WIDE;
       const spread = (tall: number) => {
         const half = (tall / 2) * aspect;
         // The gate stands left of centre, so the finished brief gets the room.
@@ -337,6 +415,7 @@ export function createGateScene(
       yours.scale.setScalar(view.nameSize);
       yours.place(RAIL_START, railY(LINES - 1) - 0.06 + (view.values ? 0 : 0.5), 0);
       gaps.forEach((label, rail) => label?.place(valueStart, railY(rail), 0));
+      close = closeUp(aspect);
     },
 
     update(time, pointer, scroll, step) {
@@ -354,13 +433,20 @@ export function createGateScene(
       // Once phrases start to leave, the words around them step back, so nothing legible is crossed.
       const dim = 1 - 0.7 * clamp((now - OPENING + 0.3) / 0.8);
       vague.set("uOpacity", waiting.length > 0 ? 1 - left : 0);
+      const listed = claims.length > 0 ? ease(clamp((now - landed) / SETTLE)) : 0;
+      refused.set("uOpacity", listed);
+      vague.position.y = vagueTop - makeRoom * listed;
+      const arrival = waiting.map(({ start }) => clamp((ease(clamp(((now - start) / TRAVEL) * 1.5)) - 0.35) / 0.2));
+      const covered = (under: number[]) => 1 - Math.max(0, ...under.map((i) => arrival[i]));
+      let easing = false;
 
       // The view starts centred on the message and turned towards it, and ends almost square to the sheet.
       const arrived = ease(clamp((now - TURN_FROM) / TURN));
-      world.position.x = rest + pan * (1 - arrived);
+      const near = ease(clamp((now - lastStart - 0.4) / (end - lastStart - 0.4)));
+      world.position.x = mix(rest + pan * (1 - arrived), close.shift, near);
       world.rotation.y = view.yaw * mix(1.5, 1, arrived) + pointer.x * 0.05 - scroll * 0.3;
       world.rotation.x = pointer.y * 0.02 + scroll * 0.05;
-      camera.position.set(0, 0, distance - scroll * 0.8);
+      camera.position.set(0, 0, mix(distance, close.distance, near) - scroll * 0.8);
       slabs.forEach((slab) => slab.light.set(pointer.x, pointer.y));
       gate.contacts.forEach((contact) => contact.setY(0));
 
@@ -373,12 +459,12 @@ export function createGateScene(
       };
 
       const clear = rows.map(() => 1);
-      travellers.forEach(({ label, kind, rail, offset, home, held, start }, i) => {
+      travellers.forEach(({ label, kind, rail, offset, home, held, listed: place, start, under }, i) => {
         const progress = clamp((now - start) / TRAVEL);
         const lift = ease(clamp(progress * 2.4));
         const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
         // A phrase still waiting its turn is as quiet as the words around it, so the one on the move stands out.
-        let opacity = mix(Math.max(0.4, dim), 1, clamp(progress * 8));
+        let opacity = mix(Math.max(0.4, dim) * covered(under), 1, clamp(progress * 8));
         label.scale.setScalar(mix(home.scale, 1, lift));
 
         if (kind === "invented") {
@@ -392,6 +478,12 @@ export function createGateScene(
           opacity *= 1 - drop;
           label.place(x, homeY - drop * drop * 1.6, 0);
           if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), TONES.invented);
+          if (listed > 0) {
+            label.rotation.z = 0;
+            label.scale.setScalar(place.scale);
+            label.place(place.x - (1 - listed) * 0.5, place.y, 0);
+            opacity = listed;
+          }
         } else if (kind === "unclear") {
           const at = ease(clamp(progress * 1.5));
           label.set("uHeld", clamp((at - 0.6) / 0.4));
@@ -399,7 +491,7 @@ export function createGateScene(
           label.rotation.z = home.tilt * (1 - lift);
           // It fades out where it was and arrives at the glass from close by, so it never slides across other words.
           const leaving = at < 0.5;
-          label.place(leaving ? home.x + at * 0.6 : held.x - (1 - at) * 1.4, leaving ? homeY : held.y, 0);
+          label.place(leaving ? home.x + at * 0.6 : held.x - (1 - at) * 1.4, leaving ? homeY : held.y - makeRoom * listed, 0);
           opacity *= leaving ? 1 - clamp(at / 0.3) : clamp((at - 0.6) / 0.25);
           if (at > 0.6 && progress < 1) light(held.y, Math.sin(((at - 0.6) / 0.4) * Math.PI * 0.5) * (1 - progress) * 2, TONES.unclear);
         } else {
@@ -411,15 +503,20 @@ export function createGateScene(
           const over = view.values ? Math.min(x + label.width - RAIL_START, RAIL_START + names[rail].width - x) : 0;
           clear[rail] = Math.min(clear[rail], 1 - clamp(over * 2.5));
         }
+        const wanted = focused === i ? 1 : 0;
+        const rim = rims[i] + (wanted - rims[i]) * (1 - Math.exp(-step / 0.07));
+        rims[i] = Math.abs(wanted - rim) < 0.01 ? wanted : rim;
+        if (rims[i] !== wanted) easing = true;
+        label.set("uRim", rims[i]);
         label.set("uTime", now);
-        label.set("uOpacity", opacity);
+        label.set("uOpacity", opacity > 0.3 ? mix(opacity, 1, rims[i]) : opacity);
       });
       names.forEach((label, rail) => label.set("uOpacity", clear[rail] * written));
 
-      words.forEach(({ label, home }, i) => {
+      words.forEach(({ label, home, under }, i) => {
         if (!home) return;
         label.place(home.x, home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03, 0);
-        label.set("uOpacity", left * dim);
+        label.set("uOpacity", left * dim * covered(under ?? []));
       });
 
       const lastClaim = claims.at(-1);
@@ -427,12 +524,40 @@ export function createGateScene(
       const settled = clamp((now - landed) / SETTLE);
       gaps.forEach((label) => label?.set("uOpacity", settled));
 
-      if (!thrown) return false;
+      if (!thrown) return easing;
       thrown.clock += step;
       const moving = fly(thrown, light);
       // Its line is only on the finished brief, so it leaves when the scene is wound back.
       if (now < end) thrown.label.set("uOpacity", 0);
-      return moving;
+      return moving || easing;
     },
   };
+}
+
+/** Faint squared paper far behind the scene, one square for each line of the brief. It fades out before its edges. */
+function wall(): LineSegments {
+  const places: number[] = [];
+  const colors: number[] = [];
+  const reach = { x: 14, y: 8 };
+  const line = (from: [number, number], to: [number, number]) => {
+    // Cut into short pieces, so the fade can follow the line.
+    const cuts = 16;
+    for (let i = 0; i < cuts; i++) {
+      for (const t of [i / cuts, (i + 1) / cuts]) {
+        const x = mix(from[0], to[0], t);
+        const y = mix(from[1], to[1], t);
+        places.push(x, y, -3.2);
+        colors.push(0.22, 0.74, 0.97, clamp(1 - Math.hypot(x / reach.x, y / reach.y)) ** 1.5);
+      }
+    }
+  };
+  const gap = WIDE.railGap * 1.5;
+  for (let x = -Math.floor(reach.x / gap) * gap; x <= reach.x; x += gap) line([x, -reach.y], [x, reach.y]);
+  for (let y = -Math.floor(reach.y / gap) * gap; y <= reach.y; y += gap) line([-reach.x, y], [reach.x, y]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(places, 3));
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 4));
+  const grid = new LineSegments(geometry, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false }));
+  grid.renderOrder = -1;
+  return grid;
 }

@@ -2,7 +2,13 @@ import type { StoryRow } from "@/lib/landing/story";
 import { cn } from "@/lib/utils";
 
 /** The client's message with every quoted phrase marked. `data-row` ties a mark to its row in the diff. */
-export function QuotedMessage({ text, rows, className }: { text: string; rows: StoryRow[]; className?: string }) {
+export function QuotedMessage({ text, rows, chosen, className }: {
+  text: string;
+  rows: StoryRow[];
+  /** The first character of a phrase to single out. */
+  chosen?: number;
+  className?: string;
+}) {
   const marks = rows
     .flatMap((row) => [
       ...row.confirmed.map((q) => ({ ...q, row: row.id, kind: "evidence-confirmed" })),
@@ -14,7 +20,7 @@ export function QuotedMessage({ text, rows, className }: { text: string; rows: S
       {marks.map((m, i) => (
         <span key={m.from}>
           {text.slice(marks[i - 1]?.to ?? 0, m.from - 1)}
-          <mark data-row={m.row} className={cn("evidence text-inherit", m.kind)}>{m.text}</mark>
+          <mark data-row={m.row} className={cn("evidence text-inherit", m.kind, chosen === m.from && "evidence-active")}>{m.text}</mark>
         </span>
       ))}
       {text.slice(marks.at(-1)?.to ?? 0)}

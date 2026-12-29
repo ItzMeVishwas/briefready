@@ -20,6 +20,8 @@ export interface StageScene {
    * is the time since the last frame. Returns whether something besides the timeline is still moving.
    */
   update: (time: number, pointer: Pointer, scroll: number, step: number) => boolean;
+  /** Which of its parts lies under a point on the canvas, given from -1 to 1 with y upwards. */
+  pick?: (x: number, y: number) => number | null;
   dispose?: () => void;
 }
 
@@ -30,6 +32,8 @@ interface StageOptions {
   onMotion?: (motion: Motion) => void;
   /** The place on the timeline, 0 to 1, after each frame that moved it. */
   onProgress?: (at: number) => void;
+  /** The mouse has come to rest on another part of the scene, or a finger has tapped one. */
+  onPick?: (part: number) => void;
 }
 
 export interface Stage {
@@ -53,7 +57,7 @@ const SLOW_FRAME_MS = 34;
  * Next.js hides a page rather than unmounting it, and runs effects again when it returns. A canvas
  * whose context was released can never draw again, so each run makes a new one.
  */
-export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress }: StageOptions): Stage {
+export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress, onPick }: StageOptions): Stage {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
@@ -86,6 +90,9 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   let drawn = false;
   let slow = 0;
   let sampled = 0;
+  /** Where the mouse is over the canvas, and what lay under it in the last frame. */
+  let over: Pointer | null = null;
+  let under: number | null = null;
 
   const draw = (now: number) => {
     frame = 0;
@@ -113,10 +120,23 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
       drawn = true;
       onStatus("ready");
     }
+    // Asked after each frame, because the scene can move under a mouse that stays still.
+    if (over) point(over);
     if (motion === "playing") easeOff(gap);
     const settling = Math.abs(goal.x - pointer.x) + Math.abs(goal.y - pointer.y) > 0.004;
     if (motion === "playing" || glideTo !== null || busy || settling) schedule();
     else last = 0;
+  };
+  const point = ({ x, y }: Pointer) => {
+    const part = stage.pick?.(x, y) ?? null;
+    if (part === under) return;
+    under = part;
+    host.style.cursor = part === null ? "" : "pointer";
+    if (part !== null) onPick?.(part);
+  };
+  const place = (event: MouseEvent): Pointer => {
+    const box = host.getBoundingClientRect();
+    return { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 };
   };
   const setMotion = (next: Motion) => {
     motion = next;
@@ -181,6 +201,17 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     goal.y = (event.clientY / window.innerHeight) * 2 - 1;
     schedule();
   };
+  const onOver = (event: PointerEvent) => {
+    if (event.pointerType === "mouse") over = place(event);
+  };
+  const onOut = () => {
+    over = under = null;
+    host.style.cursor = "";
+  };
+  const onTap = (event: MouseEvent) => {
+    under = null;
+    point(place(event));
+  };
   const onLost = (event: Event) => {
     event.preventDefault();
     pause();
@@ -195,6 +226,9 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pointermove", onPointer, { passive: true });
   window.addEventListener("scroll", schedule, { passive: true });
+  host.addEventListener("pointermove", onOver, { passive: true });
+  host.addEventListener("pointerleave", onOut);
+  host.addEventListener("click", onTap);
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 
@@ -206,6 +240,10 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("pointermove", onPointer);
     window.removeEventListener("scroll", schedule);
+    host.removeEventListener("pointermove", onOver);
+    host.removeEventListener("pointerleave", onOut);
+    host.removeEventListener("click", onTap);
+    onOut();
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);
     stage.dispose?.();

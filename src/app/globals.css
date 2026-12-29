@@ -249,6 +249,24 @@
   }
 }
 
+/* A line of a headline that rises from behind its own baseline. The space for it is there from the start. */
+@utility line-mask {
+  display: block;
+  overflow: clip;
+  /* Room for the tails of letters, which hang below the line. */
+  padding-block: 0.06em 0.16em;
+  margin-block: -0.06em -0.16em;
+  > span {
+    display: block;
+    animation: line-rise 900ms var(--ease-settle) backwards;
+  }
+}
+@keyframes line-rise {
+  from {
+    transform: translate3d(0, 108%, 0);
+  }
+}
+
 /* A thumb cut like the gate: a thin upright pane on a line that fills as the message becomes the brief. */
 @utility scrubber {
   appearance: none;

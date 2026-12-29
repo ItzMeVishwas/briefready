@@ -14,7 +14,7 @@ export function SplitDiff() {
   return (
     <section aria-labelledby="diff-title" className="border-t py-24 lg:py-32">
       <div className="page-grid">
-        <h2 id="diff-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
+        <h2 data-rise id="diff-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
           Generic AI fills the gaps. BriefReady shows them.
         </h2>
         <p className="col-span-12 mt-5 max-w-[60ch] text-base leading-relaxed text-body">
@@ -49,6 +49,18 @@ export function SplitDiff() {
   );
 }
 
+/** Where the quote sits in the message. The brackets close on it as it locks in. */
+function Offsets({ from, to }: { from: number; to: number }) {
+  return (
+    <span className="measure inline-flex text-muted-foreground">
+      <span className="sr-only">characters </span>
+      <span aria-hidden data-tick="open" className="text-primary">[</span>
+      {from}–{to}
+      <span aria-hidden data-tick="close" className="text-primary">]</span>
+    </span>
+  );
+}
+
 function DiffRow({ row }: { row: StoryRow }) {
   return (
     <div data-diff-row={row.id} className="grid md:grid-cols-2 max-md:border-t max-md:py-6">
@@ -56,7 +68,8 @@ function DiffRow({ row }: { row: StoryRow }) {
       <dd className="py-5 pr-7 max-md:pt-0 max-md:pr-0 md:border-t">
         <span aria-hidden className="mb-1.5 block text-muted-foreground">{row.label}</span>
         <span className="mb-1 block font-medium text-foreground md:sr-only">Generic AI would assume</span>
-        <s data-strike className="strike text-base leading-relaxed text-missing">{row.invented}</s>
+        {/* The block moves and the text inside it is struck, line by line. */}
+        <span data-guess className="block origin-left"><s data-strike className="strike text-base leading-relaxed text-missing">{row.invented}</s></span>
         <span className="mt-1 flex items-center gap-1.5 text-body">
           <SearchX aria-hidden className="size-3.5 shrink-0" />
           Not in the message
@@ -66,9 +79,10 @@ function DiffRow({ row }: { row: StoryRow }) {
         <span aria-hidden className="mb-1.5 block text-muted-foreground max-md:hidden">{row.label}</span>
         <span className="mb-1 block font-medium text-foreground md:sr-only">BriefReady writes</span>
         {row.confirmed.map((q) => (
-          <p key={q.from} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p key={q.from} data-lock className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-client text-lg leading-snug text-foreground">“{q.text}”</span>
             <StatusBadge status="Confirmed" />
+            <Offsets {...q} />
           </p>
         ))}
         {row.confirmed.length === 0 && <p><ToBeConfirmedBadge /></p>}

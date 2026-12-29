@@ -14,7 +14,7 @@ export function Closing() {
     <>
       <section aria-labelledby="proof-title" className="border-t py-24 lg:py-32">
         <div className="page-grid">
-          <h2 id="proof-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-4">
+          <h2 data-rise id="proof-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-4">
             Built to be checked.
           </h2>
           <dl className="col-span-12 mt-10 lg:col-span-8 lg:mt-2 lg:pl-8">
@@ -31,7 +31,7 @@ export function Closing() {
       </section>
       <section aria-labelledby="start-title" className="border-t py-24 lg:py-32">
         <div className="page-grid items-end gap-y-10">
-          <h2 id="start-title" className="display col-span-12 text-[clamp(2.25rem,5.6vw,5rem)] lg:col-span-8">
+          <h2 data-rise id="start-title" className="display col-span-12 text-[clamp(2.25rem,5.6vw,5rem)] lg:col-span-8">
             Bring the message you’re not sure how to quote.
           </h2>
           <Actions className="col-span-12 lg:col-span-4 lg:flex-col" />

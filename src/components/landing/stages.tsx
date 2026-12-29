@@ -2,21 +2,22 @@ import type { ReactNode } from "react";
 import { GATE_SAMPLE, PII_LINE, piiStory, STORY_SAMPLE, topQuestions } from "@/lib/landing/story";
 import { PRIORITY_LABEL } from "@/lib/composer/questions";
 import { LiveGate } from "./live-gate";
+import { StageDiagram, type StageDiagramName } from "./stage-diagram";
 
 export function Stages() {
   return (
     <section aria-labelledby="stages-title" className="border-t py-24 lg:py-32">
       <div className="page-grid">
-        <h2 id="stages-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
+        <h2 data-rise id="stages-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
           Three stages between a message and a promise.
         </h2>
-        <Stage n={1} title="Local PII Guard" text="Emails, phone numbers and names you list are swapped for tokens before anything leaves your browser. The map that puts them back never leaves it either.">
+        <Stage n={1} diagram="mask" title="Local PII Guard" text="Emails, phone numbers and names you list are swapped for tokens before anything leaves your browser. The map that puts them back never leaves it either.">
           <OffsetMap />
         </Stage>
-        <Stage n={2} title={<span>Deterministic <span className="whitespace-nowrap">Quote-Span</span> &amp; Negation Gate</span>} text="The AI can only suggest. Plain code searches your client’s message for each quote, character by character, and looks nearby for words like “don't”. Try to get something past it.">
-          <LiveGate text={GATE_SAMPLE.text} />
+        <Stage n={2} diagram="gate" title={<span>Deterministic <span className="whitespace-nowrap">Quote-Span</span> &amp; Negation Gate</span>} text="The AI can only suggest. Plain code searches your client’s message for each quote, character by character, and looks nearby for words like “don't”. Try to get something past it.">
+          <LiveGate start={GATE_SAMPLE.id} />
         </Stage>
-        <Stage n={3} title="Ready-to-Send Ranked Questions" text="Every gap becomes one clear question. Scope comes first, then dates, then polish. Copy them as an email or a chat message.">
+        <Stage n={3} diagram="rank" title="Ready-to-Send Ranked Questions" text="Every gap becomes one clear question. Scope comes first, then dates, then polish. Copy them as an email or a chat message.">
           <RankedQuestions />
         </Stage>
       </div>
@@ -24,15 +25,16 @@ export function Stages() {
   );
 }
 
-function Stage({ n, title, text, children }: { n: number; title: ReactNode; text: string; children: ReactNode }) {
+function Stage({ n, title, text, diagram, children }: { n: number; diagram: StageDiagramName; title: ReactNode; text: string; children: ReactNode }) {
   return (
     <section className="col-span-12 mt-16 grid grid-cols-subgrid gap-y-8 border-t pt-8 lg:mt-24">
       <div className="col-span-12 lg:col-span-4">
         <h3 className="flex items-baseline gap-3 text-[1.375rem] leading-snug font-semibold tracking-tight text-balance">
-          <span className="text-primary tabular-nums">{n}</span>
+          <span className="text-primary tabular-nums">0{n}</span>
           {title}
         </h3>
         <p className="mt-3 max-w-[44ch] text-base leading-relaxed text-body">{text}</p>
+        <StageDiagram name={diagram} />
       </div>
       <div className="col-span-12 min-w-0 lg:col-span-8 lg:pl-8">{children}</div>
     </section>

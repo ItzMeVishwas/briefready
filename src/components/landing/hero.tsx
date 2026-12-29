@@ -3,7 +3,6 @@ import { Brand } from "@/components/brand";
 import { HERO_INVENTED, storyRows, STORY_SAMPLE } from "@/lib/landing/story";
 import { Actions } from "./cta";
 import { GateStage } from "./gate-stage";
-import { StageFallback } from "./stage-fallback";
 
 export function Hero() {
   const rows = storyRows(STORY_SAMPLE.text);
@@ -19,11 +18,11 @@ export function Hero() {
       </div>
 
       <div className="page-grid pt-[clamp(1.25rem,3.5svh,2.5rem)]">
-        <h1 className="hero-rise display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)]">
-          If your client didn’t write&nbsp;it, <br className="max-lg:hidden" />
-          it isn’t in the&nbsp;brief.
+        <h1 className="display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)]">
+          <span className="line-mask"><span>If your client didn’t write&nbsp;it, </span></span>
+          <span className="line-mask"><span className="[animation-delay:90ms]">it isn’t in the&nbsp;brief.</span></span>
         </h1>
-        <div className="hero-rise col-span-12 mt-5 grid grid-cols-subgrid items-center gap-y-6 [animation-delay:80ms]">
+        <div className="hero-rise col-span-12 mt-5 grid grid-cols-subgrid items-center gap-y-6 [animation-delay:220ms]">
           <p className="col-span-12 max-w-[52ch] text-lg leading-relaxed text-body lg:col-span-6">
             For freelancers and agencies. Paste a messy client message, and get a brief backed by their exact words and a question for every gap.
           </p>
@@ -31,9 +30,7 @@ export function Hero() {
         </div>
       </div>
 
-      <GateStage message={STORY_SAMPLE.text} rows={rows} invented={HERO_INVENTED}>
-        <StageFallback message={STORY_SAMPLE.text} rows={rows} />
-      </GateStage>
+      <GateStage message={STORY_SAMPLE.text} rows={rows} invented={HERO_INVENTED} />
     </header>
   );
 }

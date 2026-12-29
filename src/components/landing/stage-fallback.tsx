@@ -7,10 +7,10 @@ import { QuotedMessage } from "./quoted-message";
  * The gate as a still picture. It is in the first HTML, stands in when WebGL or motion is off,
  * and stays as the text description when the 3D scene runs.
  */
-export function StageFallback({ message, rows }: { message: string; rows: StoryRow[] }) {
+export function StageFallback({ message, rows, chosen }: { message: string; rows: StoryRow[]; chosen?: number }) {
   return (
-    <div className="page-grid h-full items-center py-6">
-      <QuotedMessage text={message} rows={rows} className="col-span-12 text-xl leading-[1.6] sm:col-span-5 lg:col-span-4 lg:text-2xl lg:leading-[1.6]" />
+    <div className="page-grid h-full items-center px-0 py-6">
+      <QuotedMessage text={message} rows={rows} chosen={chosen} className="col-span-12 text-xl leading-[1.6] sm:col-span-5 lg:col-span-4 lg:text-2xl lg:leading-[1.6]" />
       <svg aria-hidden viewBox="0 0 80 300" className="col-span-2 ml-auto h-[min(24rem,100%)] max-sm:hidden lg:col-span-2 lg:-mr-10">
         <path d="M18 26 58 6v268L18 294Z" fill="#132A44" stroke="#38BDF8" strokeWidth={1.25} />
         <path d="M18 26 24 28v268L18 294Z" fill="#7DD3FC" />
