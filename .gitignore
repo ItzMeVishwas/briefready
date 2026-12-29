@@ -47,3 +47,7 @@ next-env.d.ts
 
 # local tool logs
 youtube_uploader_mcp.log
+
+# overnight working notes and submission drafts, local only
+/OVERNIGHT_PROGRESS.md
+/_submission_assets/

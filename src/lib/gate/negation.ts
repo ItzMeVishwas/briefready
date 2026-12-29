@@ -19,8 +19,8 @@ const CUES = new RegExp(
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
       "hold(?:ing)? off", "hardly", "hates?", "stop(?:ped|ping)? (?:using|doing|running|sending)",
-      "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
-      "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}out", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
+      "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
+      "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never", "except", "out of scope", "leave out", "instead of", "rather than", "neither", "nor",
     ].join("|") +
@@ -37,22 +37,22 @@ const JOINS = /[,/&]|\b(?:and|or|nor)\b/;
 const NEW_THOUGHT =
   /\b(?:but|we|i|you|it|they|needs?|wants?|please|pls|just|only|instead|then|so|also|include|add|make|build|give|show|use|keep|launch|is|are|should|will|would|must|can|worry|mind|rush|hurry|problem|issue)\b/;
 
-/** Words after a cue that point back at what came before it: "a blog, not needed", "a blog, not for now". */
-const POINTS_BACK =
-  "(?:the|our|my|your|usual|same|needed|required|necessary|now|yet|for|on|in|at|to|of|that|this|those|these|it|them|something|anything|until|important|essential|part|sure|priority)";
 const THING =
   "(?:websites?|sites?|apps?|blogs?|shops?|stores?|pages?|forms?|newsletters?|galler(?:y|ies)|forums?|chat|log-?in|payments?|gateway|logos?|maps?|dashboard|calendar|buttons?|system|checkout|booking|videos?|photos?|testimonials|reviews)";
+/** Words that may stand between the entries of a plain list. Anything else could change what the sentence means. */
+const LISTED = `(?:\\s|,|&|(?:and|with|an?|some|new|online|contact|booking|photo|mobile|live|landing|search|simple|${THING})(?![\\p{L}]))*`;
 /**
- * The cue follows "but" and names something else: "a gallery but no blog". After a mere comma the guard stays
- * cautious and asks, because "a gallery, no blog" is too easily misread.
+ * "A gallery and a map, but no blog": the cue follows "but" and names its own thing, and nothing except a list stands
+ * between it and the quote. "A shop would be great but we can't" does not qualify. After a mere comma the guard also
+ * stays cautious and asks, because "a gallery, no blog" is too easily misread.
  */
-const NEW_CLAUSE = /\bbut\s+(?:(?:please|we|i)\s+)*$/;
+const LIST_THEN_BUT = new RegExp(`^${LISTED}(?:but\\s+)?$`, "u");
 const OWN_OBJECT = new RegExp(
-  `^\\s+(?:(?:add|include|build|make|want|need|have|use)(?:ing)?\\s+)?(?:(?:an?|any)\\s+)?(?:(?!${POINTS_BACK}\\b)[\\p{L}-]+\\s+){0,2}${THING}\\b`,
+  `^\\s+(?:an?\\s+|any\\s+)?(?:(?!(?:the|our|my|your|usual|same|for|on|in|at|to|of|priority)(?![\\p{L}]))[\\p{L}-]+\\s+)?${THING}(?![\\p{L}])`,
   "u",
 );
-/** "No blog, but please add a contact form": the client has turned to what they do want. */
-const BUT_WANTED = /\bbut\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\s+)*(?:add|include|need|want|like)\b(?!.*\b(?:maybe|perhaps|possibly)\b)/;
+/** "No blog, but please add a contact form": the client has turned to what they do want, and names it at once. */
+const BUT_WANTED = new RegExp(`\\bbut\\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\\s+)*(?:add|include|need|want|like)\\b${LISTED}$`, "u");
 
 export interface NegationTrigger {
   /** The wording that set off the guard, as offsets into the message. */
@@ -84,8 +84,10 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   const isAboutSomethingElse = ([cueStart, cueEnd]: Span, [start, end]: Span) => {
     if (cueEnd <= start) return BUT_WANTED.test(normalizeText(text.slice(cueEnd, start)).norm);
     if (cueStart < end) return false;
-    const opensClause = NEW_CLAUSE.test(normalizeText(text.slice(end, cueStart)).norm) || /^without$/i.test(text.slice(cueStart, cueEnd));
-    return opensClause && OWN_OBJECT.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, cueEnd))).norm);
+    const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;
+    const between = normalizeText(text.slice(end, cueStart)).norm;
+    const turns = cue === "without" || (/^(?:no|not)$/.test(cue) && /\bbut\s+$/.test(between));
+    return turns && LIST_THEN_BUT.test(between) && OWN_OBJECT.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, cueEnd))).norm);
   };
 
   const trigger = ([start, end]: Span): NegationTrigger | null => {

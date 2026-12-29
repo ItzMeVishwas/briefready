@@ -1,7 +1,8 @@
 import { DIMENSIONS, type DimensionId } from "../dimensions";
 import { rulesOnly } from "../fallback/rulesOnly";
-import { NEGATION_WINDOW } from "../gate/negation";
+import { createNegationGuard, NEGATION_WINDOW, type NegationTrigger } from "../gate/negation";
 import { sentenceEnd, sentenceStart } from "../gate/sentences";
+import { UNDECIDED } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
 import { customAttack, runAttack, type Verdict } from "../redteam/attacks";
 import { inventedFor } from "../redteam/invented";
@@ -78,6 +79,38 @@ export function messagePieces(text: string, rows: StoryRow[]): Array<{ text: str
 /** Short forms of the invented examples, for the claims that bounce off the gate in the hero. */
 export const HERO_INVENTED = ["Five pages", "Online payments", "Budget of $2,500", "Launch in 4 weeks"];
 
+export interface HeroPhrase {
+  text: string;
+  kind: "confirmed" | "unclear" | "invented";
+  /** The line of the brief it belongs to, 0 to 6. */
+  rail: number;
+  /** Its first character, counted from 1. 0 for a guess, which is nowhere. */
+  from: number;
+}
+
+/** The phrases that travel in the hero, in reading order, with a guess after every second one. */
+export function heroPhrases(rows: StoryRow[], invented: string[]): HeroPhrase[] {
+  const real = rows
+    .flatMap((row, rail) => [
+      ...row.confirmed.map(({ text, from }) => ({ text, from, kind: "confirmed" as const, rail })),
+      ...row.unclear.map(({ text, from }) => ({ text, from, kind: "unclear" as const, rail })),
+    ])
+    .sort((a, b) => a.from - b.from);
+  return real.flatMap((entry, i): HeroPhrase[] => {
+    const guess = i % 2 === 1 ? invented[(i - 1) / 2] : undefined;
+    return guess ? [entry, { text: guess, from: 0, kind: "invented", rail: (i * 3 + 1) % 7 }] : [entry];
+  });
+}
+
+/** Ready-made claims for the live gate. A real phrase brings up the message it came from. */
+export const SANDBOX_CLAIMS: ReadonlyArray<{ claim: string; sample?: string; made?: boolean }> = [
+  { claim: "booking form", sample: "case-2" },
+  { claim: "next week if possible", sample: "case-2" },
+  { claim: "Don't include a blog", sample: "case-4" },
+  { claim: "$2,500 budget", made: true },
+  { claim: "10-page site", made: true },
+];
+
 /** A made-up line with personal details, and what leaves the browser when PII Guard is on. */
 export const PII_LINE = "Ask Asha, 98765 43210";
 const PII_NAMES = ["Asha"];
@@ -89,16 +122,23 @@ export interface GateReading {
   span: Span | null;
   /** The stretch searched for words such as "don't", when the claim was found. */
   window: Span | null;
+  /** The client's wording that rules the claim out. */
+  trigger: (Pick<NegationTrigger, "distance" | "where"> & { cue: string; span: Span }) | null;
+  /** Found, but the client is still weighing it up. */
+  undecided: boolean;
 }
 
 /** Puts one typed claim through the gate that every review uses. */
 export function readClaim(text: string, claim: string): GateReading {
   const { verdict, matches, item } = runAttack(text, customAttack(claim));
   const { span } = item;
+  const found = span && verdict === "negated" ? createNegationGuard(text).trigger(span) : null;
   return {
     verdict,
     matches,
     span,
+    trigger: found && { cue: text.slice(...found.cue), span: found.cue, distance: found.distance, where: found.where },
+    undecided: item.reason === UNDECIDED,
     window: span && [
       Math.max(span[0] - NEGATION_WINDOW, sentenceStart(text, span[0])),
       Math.min(span[1] + NEGATION_WINDOW, sentenceEnd(text, span[1])),
