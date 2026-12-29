@@ -11,11 +11,16 @@ const CUES = new RegExp(
       "(?:don'?t|do not)(?! forget| rush)",
       "doesn'?t", "does not", "won'?t", "will not",
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
-      "not(?! (?:only|just|later than|more than|less than|urgent|in a (?:rush|hurry)))",
-      "(?:should|would|must|is|are|was)n'?t(?! (?:\\w+ )?more than)",
+      "not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)))",
+      "(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than)",
       "(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| (?:\\w+ )?more than)",
-      "remov(?:e|es|ed|ing)", "get(?:ting)? rid of", "tak(?:e|en|ing) (?:out|off|down)", "scrap(?:ped)?", "ditch", "omit(?:ted)?",
+      "remov(?:e|es|ed|ing)", "get(?:ting)? rid of", "tak(?:e|en|ing) (?:out|off|down)", "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
+      "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
+      "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
+      "hold(?:ing)? off", "hardly", "hates?", "stop(?:ped|ping)? (?:using|doing|running|sending)",
+      "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
+      "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}out", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never", "except", "out of scope", "leave out", "instead of", "rather than", "neither", "nor",
     ].join("|") +
@@ -32,10 +37,9 @@ const JOINS = /[,/&]|\b(?:and|or|nor)\b/;
 const NEW_THOUGHT =
   /\b(?:but|we|i|you|it|they|needs?|wants?|please|pls|just|only|instead|then|so|also|include|add|make|build|give|show|use|keep|launch|is|are|should|will|would|must|can|worry|mind|rush|hurry|problem|issue)\b/;
 
-
 /** Words after a cue that point back at what came before it: "a blog, not needed", "a blog, not for now". */
 const POINTS_BACK =
-  "(?:needed|required|necessary|now|yet|for|on|in|at|to|of|that|this|those|these|it|them|something|anything|until|important|essential|part|sure|priority)";
+  "(?:the|our|my|your|usual|same|needed|required|necessary|now|yet|for|on|in|at|to|of|that|this|those|these|it|them|something|anything|until|important|essential|part|sure|priority)";
 const THING =
   "(?:websites?|sites?|apps?|blogs?|shops?|stores?|pages?|forms?|newsletters?|galler(?:y|ies)|forums?|chat|log-?in|payments?|gateway|logos?|maps?|dashboard|calendar|buttons?|system|checkout|booking|videos?|photos?|testimonials|reviews)";
 /**
@@ -44,11 +48,11 @@ const THING =
  */
 const NEW_CLAUSE = /\bbut\s+(?:(?:please|we|i)\s+)*$/;
 const OWN_OBJECT = new RegExp(
-  `^\\s+(?:(?:add|include|build|make|want|need|have|use)(?:ing)?\\s+)?(?:(?:an?|any|the)\\s+)?(?:(?!${POINTS_BACK}\\b)[\\p{L}-]+\\s+){0,2}${THING}\\b`,
+  `^\\s+(?:(?:add|include|build|make|want|need|have|use)(?:ing)?\\s+)?(?:(?:an?|any)\\s+)?(?:(?!${POINTS_BACK}\\b)[\\p{L}-]+\\s+){0,2}${THING}\\b`,
   "u",
 );
 /** "No blog, but please add a contact form": the client has turned to what they do want. */
-const BUT_WANTED = /\bbut\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\s+)*(?:add|include|need|want|keep|have|like|use)\b(?!.*\b(?:maybe|perhaps|possibly)\b)/;
+const BUT_WANTED = /\bbut\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\s+)*(?:add|include|need|want|like)\b(?!.*\b(?:maybe|perhaps|possibly)\b)/;
 
 export interface NegationTrigger {
   /** The wording that set off the guard, as offsets into the message. */

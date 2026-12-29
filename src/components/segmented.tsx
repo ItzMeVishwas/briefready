@@ -39,7 +39,7 @@ export function Segmented<T extends string>({ name, label, options, value, onCha
             onChange={() => onChange(o.id)}
             className="peer sr-only"
           />
-          <span className="relative flex h-7 items-center justify-center gap-1.5 rounded-md px-2.5 whitespace-nowrap text-body transition-colors hover:text-foreground peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring max-lg:h-9 max-sm:px-2 max-[379px]:px-1.5">
+          <span className="relative flex h-7 items-center justify-center gap-1.5 rounded-md px-2.5 whitespace-nowrap text-body transition-colors hover:text-foreground peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring max-lg:h-9 max-sm:px-2 max-[379px]:px-1.5 max-[379px]:text-[0.8125rem]">
             {o.content}
           </span>
         </label>

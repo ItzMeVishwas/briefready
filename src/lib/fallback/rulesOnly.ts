@@ -55,9 +55,6 @@ const LIMIT = new RegExp(`^(?:${RULES.constraints.join("|")})$`, "iu");
 /** Whether a quote is nothing but a budget, platform or technical limit, such as "mobile-friendly". */
 export const isLimit = (quote: string) => LIMIT.test(quote.trim());
 
-/** "Maybe a gallery" is an idea, not a decision. */
-const UNDECIDED = /\b(?:maybe|perhaps|possibly|might (?:want|need|add|like)|thinking (?:about|of)|considering)\s+(?:(?:an?|the|some|adding)\s+)*$/i;
-
 export function rulesOnly(text: string): Proposal[] {
   const normalized = normalizeText(text);
   const proposals = (Object.keys(RULES) as DimensionId[]).flatMap((dimension) => {
@@ -70,7 +67,7 @@ export function rulesOnly(text: string): Proposal[] {
       .sort((a, b) => a[0] - b[0])
       .map(([start, end]): Proposal => {
         const quote = text.slice(start, end).trim();
-        return { dimension, claim: quote, status: UNDECIDED.test(text.slice(0, start)) ? "Unclear" : "Confirmed", sourceQuote: quote };
+        return { dimension, claim: quote, status: "Confirmed", sourceQuote: quote };
       });
   });
   const promised = proposals.filter((p) => p.dimension === "responsibilities" && SUPPLIES.test(p.sourceQuote!));

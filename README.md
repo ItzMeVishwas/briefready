@@ -61,6 +61,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
 | B. Negation | A cue such as "don't", "no", "without", "remove" or "not sure" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. Only plain wording frees a phrase: "a gallery but no blog" flags the blog alone. After a comma, as in "a gallery, no blog", both are flagged and you are asked. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
+| D. Undecided | An open question or an idea, as in "do we need a blog?" or "maybe a gallery", is capped at `Unclear`. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
