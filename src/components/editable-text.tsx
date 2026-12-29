@@ -76,7 +76,7 @@ export function EditableText({ name, value, startWith = value, multiline, onSave
       <span className="min-w-0 break-words whitespace-pre-line">{children ?? value}</span>
       <Pencil
         aria-hidden
-        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover/edit:text-primary"
+        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-[color,opacity] group-hover/edit:text-primary pointer-fine:opacity-0 pointer-fine:group-hover/edit:opacity-100 pointer-fine:group-focus-visible/edit:opacity-100"
       />
     </button>
   );

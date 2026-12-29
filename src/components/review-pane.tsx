@@ -42,10 +42,12 @@ interface Props {
   onFilter: (filter: StatusFilter) => void;
   onHover: (id: string | null) => void;
   onSelect: (id: string) => void;
+  /** Asks the AI again after the built-in rules had to answer. */
+  onRetry: () => void;
 }
 
 export function ReviewPane({
-  text, items, vagueTerms, engine, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect,
+  text, items, vagueTerms, engine, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -70,8 +72,13 @@ export function ReviewPane({
       {engine === RULES_ONLY_ENGINE && (
         <p role="status" className="my-3 flex gap-2 rounded-lg border border-unclear-border bg-unclear-surface p-3 leading-relaxed text-unclear">
           <Unplug aria-hidden className="mt-0.5 size-4 shrink-0" />
-          No AI model could be reached, so built-in rules made this review. Every quote is still checked, but a detail
-          may be missed or filed under the wrong part.
+          <span>
+            No AI model could be reached, so built-in rules made this review. Every quote is still checked, but a detail
+            may be missed or filed under the wrong part.{" "}
+            <button type="button" onClick={onRetry} className="font-medium text-foreground underline underline-offset-4 max-lg:py-2">
+              Try the AI Again
+            </button>
+          </span>
         </p>
       )}
       <div onKeyDown={walkQuotes}>

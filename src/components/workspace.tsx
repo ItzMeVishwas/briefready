@@ -418,6 +418,7 @@ export function Workspace() {
                     onFilter={setFilter}
                     onHover={hoverFromReview}
                     onSelect={selectFromReview}
+                    onRetry={rerun}
                   />
                 )}
               </TabsContent>

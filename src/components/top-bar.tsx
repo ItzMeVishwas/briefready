@@ -7,6 +7,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Telemetry } from "@/lib/schema";
 import { describeEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { useHistory } from "@/lib/workspace/store";
@@ -130,7 +131,7 @@ function RecentReviews({ piiOn, names, onScreen, onOpen }: Pick<Props, "piiOn" |
 }
 
 function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; attacksStopped: number }) {
-  const engine = t.engine.split("/").pop();
+  const engine = t.engine === RULES_ONLY_ENGINE ? "built-in rules" : t.engine.split("/").pop();
   const stopped = t.blockedClaims + t.negatedClaims;
   const rows: Array<[string, string]> = [
     ["Engine", t.engine],
@@ -151,7 +152,7 @@ function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetry; atta
           <Gauge aria-hidden className="size-4 shrink-0 text-muted-foreground max-lg:hidden" />
           <span>
             <span className="max-sm:block max-sm:leading-tight">{engine}<span className="max-sm:hidden">, </span></span>
-            <AnimatedNumber value={t.verifiedQuotes} /><span className="max-sm:hidden"> {t.verifiedQuotes === 1 ? "quote" : "quotes"}</span> found, <AnimatedNumber value={stopped} /> blocked<span className="max-sm:hidden">/negated</span>
+            <AnimatedNumber value={t.verifiedQuotes} /><span className="max-sm:hidden"> {t.verifiedQuotes === 1 ? "quote" : "quotes"}</span> found, <AnimatedNumber value={stopped} /> blocked<span className="max-sm:hidden"> or negated</span>
             <span className="sr-only">. Show gate results</span>
             {attacksStopped > 0 && (
               <span data-attacks={attacksStopped} className="text-missing max-sm:hidden">
