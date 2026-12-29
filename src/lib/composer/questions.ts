@@ -134,6 +134,41 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 }
 
 export type QuestionFormat = "email" | "chat";
+export const TONES = ["concise", "warm", "direct"] as const;
+export type QuestionTone = (typeof TONES)[number];
+
+/** The words around the questions. The questions themselves are the user's to edit, so a tone never touches them. */
+const WORDING: Record<QuestionFormat, Record<QuestionTone, { subject: string | null; opening: string[]; closing: string[] }>> = {
+  chat: {
+    concise: { subject: null, opening: ["A few questions before we start:"], closing: ["Thanks!"] },
+    warm: { subject: null, opening: ["Hi! Quick questions before we start:"], closing: ["Short answers are fine. Thanks!"] },
+    direct: {
+      subject: null,
+      opening: ["Before we can quote this, we need answers to these:"],
+      closing: ["Reply here and we will send a brief for your approval."],
+    },
+  },
+  email: {
+    concise: {
+      subject: "Questions before we start",
+      opening: ["Hi,", "A few questions before we start:"],
+      closing: ["Thanks,\n[Your name]"],
+    },
+    warm: {
+      subject: "Questions about your project before we start",
+      opening: [
+        "Hi,",
+        "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
+      ],
+      closing: ["Short answers are fine. Once we have these, we will send you a brief to approve.", "Best regards,\n[Your name]"],
+    },
+    direct: {
+      subject: "Answers needed before we can quote",
+      opening: ["Hi,", "Before we can quote and plan this, we need answers to the points below. They are in order of importance."],
+      closing: ["Once these are answered, we will send a brief for your approval.", "Regards,\n[Your name]"],
+    },
+  },
+};
 
 export interface ClientMessage<Q> {
   /** Null for chat, which has no subject line. */
@@ -147,6 +182,7 @@ export interface ClientMessage<Q> {
 export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   questions: Q[],
   format: QuestionFormat,
+  tone: QuestionTone = "warm",
 ): ClientMessage<Q> | null {
   const usable = questions.filter((q) => q.text.trim());
   if (usable.length === 0) return null;
@@ -157,30 +193,16 @@ export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
     return own.length === 0 ? [] : [{ priority, questions: own.map((q) => ({ ...q, text: q.text.trim(), n: ++n })) }];
   });
 
-  if (format === "chat") {
-    return {
-      subject: null,
-      opening: ["Hi! Quick questions before we start:"],
-      groups,
-      closing: ["Short answers are fine. Thanks!"],
-    };
-  }
-  return {
-    subject: "Questions about your project before we start",
-    opening: [
-      "Hi,",
-      "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
-    ],
-    groups,
-    closing: [
-      "Short answers are fine. Once we have these, we will send you a brief to approve.",
-      "Best regards,\n[Your name]",
-    ],
-  };
+  const { subject, opening, closing } = WORDING[format][tone];
+  return { subject, opening, groups, closing };
 }
 
-export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
-  const message = composeMessage(questions, format);
+export function formatQuestions(
+  questions: Array<Pick<Question, "priority" | "text">>,
+  format: QuestionFormat,
+  tone?: QuestionTone,
+): string {
+  const message = composeMessage(questions, format, tone);
   if (!message) return "";
   const { subject, opening, groups, closing } = message;
   const lines = groups.map((g) => ({ ...g, text: g.questions.map((q) => `${q.n}. ${q.text}`).join("\n") }));

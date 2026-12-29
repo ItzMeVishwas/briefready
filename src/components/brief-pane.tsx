@@ -1,11 +1,14 @@
 "use client";
 
-import { FileCheck2, GitCompareArrows, Quote, Undo2, X } from "lucide-react";
-import { useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { Braces, FileCheck2, FileText, GitCompareArrows, Quote, Undo2, X } from "lucide-react";
+import { useMemo, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBrief } from "@/lib/composer/brief";
-import { formatQuestions, PRIORITIES, PRIORITY_LABEL, type QuestionFormat } from "@/lib/composer/questions";
+import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
+import { lengthNote } from "@/lib/composer/length";
+import { fingerprint } from "@/lib/composer/proof-report";
+import { formatQuestions, PRIORITIES, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
 import type { DimensionId } from "@/lib/dimensions";
 import { cn } from "@/lib/utils";
 import { scopeClarity } from "@/lib/workspace/clarity";
@@ -25,6 +28,11 @@ const FORMATS: ReadonlyArray<{ id: QuestionFormat; content: string }> = [
   { id: "email", content: "Email" },
   { id: "chat", content: "Chat" },
 ];
+const TONE_OPTIONS: ReadonlyArray<{ id: QuestionTone; content: string }> = [
+  { id: "concise", content: "Concise" },
+  { id: "warm", content: "Warm" },
+  { id: "direct", content: "Direct Agency" },
+];
 
 export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJump, onHover, onSelect }: {
   state: WorkspaceState;
@@ -40,7 +48,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
   const checklist = useMemo(() => checklistRows(state), [state]);
   const questions = useMemo(() => questionRows(state), [state]);
   const picked = useMemo(() => questions.filter((q) => q.included), [questions]);
-  const message = formatQuestions(picked, state.format);
+  const message = formatQuestions(picked, state.format, state.tone);
   const preview = useRef<HTMLDivElement>(null);
   const questionList = useRef<HTMLElement>(null);
   const cited = useMemo(() => briefCitations(state), [state]);
@@ -175,16 +183,25 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
               <span className="font-normal text-body tabular-nums"> ({picked.length} of {questions.length} questions)</span>
             )}
           </h4>
-          <MessagePreview questions={picked} format={state.format} />
+          <Segmented name="question-tone" label="Tone of the message" options={TONE_OPTIONS} value={state.tone} onChange={(tone) => dispatch({ type: "tone", tone })} className="mb-3" />
+          <MessagePreview questions={picked} format={state.format} tone={state.tone} />
+          {message && <p data-length className="mt-2 text-[0.8125rem] text-body">{lengthNote(message)}</p>}
         </div>
       </Section>
 
       <section className="mt-8 border-t pt-4">
-        <h3 className="text-base font-semibold">Proof report</h3>
-        <p className="mt-1 mb-3 leading-relaxed">
-          The brief with every quote, its position and the checks it passed, so someone else can verify it.
-        </p>
-        <CopyButton label="Copy Proof Report" icon={FileCheck2} variant="outline" getText={getReport} />
+        <h3 className="mb-3 text-base font-semibold">Export</h3>
+        <div className="space-y-3">
+          <Export label="Copy as Markdown" icon={FileText} getText={() => briefMarkdown(state)}>
+            The brief, its open points, quotes and questions, for a document or a ticket.
+          </Export>
+          <Export label="Copy JSON Receipt" icon={Braces} getText={async () => jsonReceipt(state, await fingerprint(state))}>
+            The same for software, with the position of each quote.
+          </Export>
+          <Export label="Copy Proof Report" icon={FileCheck2} getText={getReport}>
+            How each quote was checked, for someone who was not there.
+          </Export>
+        </div>
       </section>
     </Pane>
   );
@@ -193,6 +210,15 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
 function bring(target: RefObject<HTMLElement | null>, block: ScrollLogicalPosition) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   target.current?.scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
+}
+
+function Export({ children, ...button }: Pick<ComponentProps<typeof CopyButton>, "label" | "icon" | "getText"> & { children: ReactNode }) {
+  return (
+    <div className="grid items-center gap-x-4 gap-y-1.5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:max-xl:grid-cols-1 [&_button]:w-full max-sm:[&_button]:w-fit max-sm:[&_button]:px-3">
+      <CopyButton {...button} variant="outline" />
+      <p className="leading-snug text-body">{children}</p>
+    </div>
+  );
 }
 
 /** The characters that prove a line. Pointing at it lights the client's words. */

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { briefText, checklistItems, itemText, type BriefDocument } from "../composer/brief";
-import { composeQuestions, PRIORITIES, type Priority, type QuestionFormat } from "../composer/questions";
+import { composeQuestions, PRIORITIES, TONES, type Priority, type QuestionFormat, type QuestionTone } from "../composer/questions";
 import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
 import { reviewResponseSchema, STATUSES, type ReviewItem, type ReviewResponse, type Status } from "../schema";
 
@@ -8,11 +8,13 @@ import { reviewResponseSchema, STATUSES, type ReviewItem, type ReviewResponse, t
  * The review itself is never changed. User decisions are stored beside it and
  * combined on read, so every edit can be traced and undone.
  */
-const stateSchema = z.object({
+export const stateSchema = z.object({
   draft: z.string(),
   piiOn: z.boolean(),
   names: z.array(z.string()),
   format: z.enum(["email", "chat"]),
+  /** The default keeps older saved sessions readable. */
+  tone: z.enum(TONES).default("warm"),
   reviewed: z.object({
     text: z.string(),
     response: reviewResponseSchema,
@@ -50,7 +52,7 @@ const NO_EDITS = {
 } satisfies Partial<WorkspaceState>;
 
 export const initialState: WorkspaceState = {
-  draft: "", piiOn: true, names: [], format: "email", reviewed: null, ...NO_EDITS,
+  draft: "", piiOn: true, names: [], format: "email", tone: "warm", reviewed: null, ...NO_EDITS,
 };
 
 export type Action =
@@ -59,6 +61,7 @@ export type Action =
   | { type: "addName"; name: string }
   | { type: "removeName"; name: string }
   | { type: "format"; format: QuestionFormat }
+  | { type: "tone"; tone: QuestionTone }
   | { type: "reviewed"; text: string; response: ReviewResponse; guarded?: boolean }
   | { type: "override"; id: string; status: Status; label?: string; excluded?: boolean }
   | { type: "undoOverride"; id: string }
@@ -96,6 +99,8 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
       return { ...state, names: state.names.filter((n) => n !== action.name) };
     case "format":
       return { ...state, format: action.format };
+    case "tone":
+      return { ...state, tone: action.tone };
     case "reviewed":
       return { ...state, ...NO_EDITS, reviewed: { text: action.text, response: action.response, guarded: action.guarded ?? state.piiOn } };
     case "override": {

@@ -49,13 +49,13 @@ export function ReviewPane({
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
-    { id: "all" as const, content: <>All <AnimatedNumber value={items.length} /></> },
+    { id: "all" as const, content: <span>All <AnimatedNumber value={items.length} /></span> },
     ...STATUSES.map((status) => ({
       id: status,
       content: (
         <>
           <StatusIcon status={status} className="max-sm:hidden lg:max-xl:hidden" />
-          {status} <AnimatedNumber value={items.filter((i) => i.status === status).length} />
+          <span>{status} <AnimatedNumber value={items.filter((i) => i.status === status).length} /></span>
         </>
       ),
     })),

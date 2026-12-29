@@ -1,13 +1,15 @@
 "use client";
 
-import { Command, Eraser, FlaskConical, Gauge, LoaderCircle, ShieldAlert } from "lucide-react";
-import { useRef } from "react";
+import { Check, Command, Eraser, History, FlaskConical, Gauge, LoaderCircle, ShieldAlert } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Telemetry } from "@/lib/schema";
+import { describeEntry, type HistoryEntry } from "@/lib/workspace/history";
+import { useHistory } from "@/lib/workspace/store";
 import { AnimatedNumber } from "./animated-number";
 import { Brand } from "./brand";
 import { PiiGuard } from "./pii-guard";
@@ -19,12 +21,15 @@ interface Props {
   /** Attacks the user launched and the gate stopped. Never mixed into the review's own counts. */
   attacksStopped: number;
   loading: boolean;
+  /** The message whose review is on screen. */
+  onScreen: string | null;
   onAttack: () => void;
   onPalette: () => void;
+  onOpen: (entry: HistoryEntry) => void;
   onClear: () => void;
 }
 
-export function TopBar({ piiOn, names, telemetry, attacksStopped, loading, onAttack, onPalette, onClear }: Props) {
+export function TopBar({ piiOn, names, telemetry, attacksStopped, loading, onScreen, onAttack, onPalette, onOpen, onClear }: Props) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-2 px-4 py-2 max-lg:gap-x-1 max-sm:px-3 lg:gap-x-3 lg:px-5">
       <h1 className="sr-only">BriefReady workspace</h1>
@@ -40,14 +45,14 @@ export function TopBar({ piiOn, names, telemetry, attacksStopped, loading, onAtt
       <div className="max-lg:order-1 max-lg:mr-auto max-lg:-ml-2">
         <PiiGuard on={piiOn} names={names} />
       </div>
-      <ToolsMenu onAttack={onAttack} onPalette={onPalette} onClear={onClear} />
+      <ToolsMenu piiOn={piiOn} names={names} onScreen={onScreen} onAttack={onAttack} onPalette={onPalette} onOpen={onOpen} onClear={onClear} />
       {/* Below lg there are always two rows, so nothing moves when a result arrives. */}
       <span aria-hidden className="basis-full lg:hidden" />
     </header>
   );
 }
 
-function ToolsMenu({ onAttack, onPalette, onClear }: Pick<Props, "onAttack" | "onPalette" | "onClear">) {
+function ToolsMenu({ onAttack, onPalette, onOpen, onClear, ...rest }: Pick<Props, "piiOn" | "names" | "onScreen" | "onAttack" | "onPalette" | "onOpen" | "onClear">) {
   const trigger = useRef<HTMLButtonElement>(null);
   /**
    * Overlays give focus back to whatever had it when they opened. A menu item is gone by then,
@@ -87,6 +92,7 @@ function ToolsMenu({ onAttack, onPalette, onClear }: Pick<Props, "onAttack" | "o
           <span className="flex-1 font-medium text-foreground">Command palette</span>
           <kbd className="measure text-muted-foreground">Ctrl K</kbd>
         </DropdownMenuItem>
+        <RecentReviews {...rest} onOpen={(entry) => (chosen.current = () => onOpen(entry))} />
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onClear} className="gap-2.5 px-2.5 py-2">
           <Eraser aria-hidden />
@@ -94,6 +100,32 @@ function ToolsMenu({ onAttack, onPalette, onClear }: Pick<Props, "onAttack" | "o
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** The last few reviews, kept in this browser only. The menu mounts this each time it opens, so the ages are fresh. */
+function RecentReviews({ piiOn, names, onScreen, onOpen }: Pick<Props, "piiOn" | "names" | "onScreen" | "onOpen">) {
+  const history = useHistory();
+  const [now] = useState(() => Date.now());
+  if (history.length === 0) return null;
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="px-2.5 pt-2 pb-1 text-[0.8125rem] font-normal text-muted-foreground">Recent reviews, kept in this browser only</DropdownMenuLabel>
+      {history.map((entry) => {
+        const { title, note } = describeEntry(entry, now, { piiOn, names });
+        const current = entry.reviewed.text === onScreen;
+        return (
+          <DropdownMenuItem key={entry.reviewed.text} data-history onSelect={() => onOpen(entry)} className="items-start gap-2.5 px-2.5 py-1.5">
+            {current ? <Check aria-hidden className="mt-1 text-primary" /> : <History aria-hidden className="mt-1" />}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-client text-base text-foreground">{title}</span>
+              <span className="block text-[0.8125rem] text-muted-foreground">{current && <span className="sr-only">On screen. </span>}{note}</span>
+            </span>
+          </DropdownMenuItem>
+        );
+      })}
+    </>
   );
 }
 

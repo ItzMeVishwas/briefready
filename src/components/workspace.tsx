@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, RotateCw, ScanEye, ShieldAlert, ShieldCheck, ShieldOff,
+  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, RotateCw, ScanEye, ShieldAlert, ShieldCheck, ShieldOff,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
@@ -11,6 +11,7 @@ import { writeClipboard } from "@/lib/client/clipboard";
 import { useCalm } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
 import { formatBrief } from "@/lib/composer/brief";
+import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
@@ -18,11 +19,12 @@ import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import type { Telemetry } from "@/lib/schema";
+import { openEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
 import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
-import { currentState, dispatch, useWorkspace } from "@/lib/workspace/store";
+import { currentHistory, currentState, dispatch, setHistory, useWorkspace } from "@/lib/workspace/store";
 import { BriefPane } from "./brief-pane";
 import { ColdStart } from "./cold-start";
 import type { Command } from "./command-palette";
@@ -57,6 +59,7 @@ type OverlayId = "palette" | "gate" | "invented";
 const REPLACED = {
   review: { text: "This review replaced your edits.", button: "Bring Them Back" },
   sample: { text: "The sample replaced your message.", button: "Bring It Back" },
+  history: { text: "The saved review replaced your message.", button: "Bring It Back" },
   clear: { text: "Session cleared.", button: "Bring It Back" },
 };
 
@@ -86,7 +89,7 @@ export function Workspace() {
   const [overlay, setOverlay] = useState<OverlayId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   /** The work that a new review or a cleared session took away, until the user brings it back or moves on. */
-  const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED } | null>(null);
+  const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED; history?: HistoryEntry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef<AbortController | null>(null);
   const panes = useRef<HTMLDivElement>(null);
@@ -193,6 +196,7 @@ export function Workspace() {
   const bringBack = () => {
     if (!replaced) return;
     cancel();
+    if (replaced.history) setHistory(replaced.history);
     dispatch({ type: "restore", state: replaced.state });
     setReplaced(null);
     resetSelection();
@@ -201,10 +205,25 @@ export function Workspace() {
     setTab(replaced.state.reviewed ? "brief" : "message");
   };
 
-  const clear = () => {
-    // Kept in this tab's memory only. The saved copy is gone at once.
+  const openPast = (entry: HistoryEntry) => {
     const before = currentState();
-    setReplaced(before.reviewed || before.draft.trim() ? { state: before, by: "clear" } : null);
+    cancel();
+    setReplaced(hasUnsentDraft(before) ? { state: before, by: "history" } : null);
+    dispatch({ type: "restore", state: openEntry(before, entry) });
+    setRun((n) => n + 1);
+    setError(null);
+    setSettling(false);
+    resetSelection();
+    setFilter("all");
+    setTab("review");
+    leaveSampleLink(entry.reviewed.text);
+  };
+
+  const clear = () => {
+    // Kept in this tab's memory only. The saved copies are gone at once.
+    const before = currentState();
+    const history = currentHistory();
+    setReplaced(before.reviewed || before.draft.trim() || history.length > 0 ? { state: before, by: "clear", history } : null);
     cancel();
     setSettling(false);
     setError(null);
@@ -280,14 +299,16 @@ export function Workspace() {
           { id: "invented", label: "Generic AI Diff", keywords: "see what generic ai would invent compare hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
           { id: "rerun", label: "Re-run Live", keywords: "again fresh new answer bypass saved cache ai", icon: RotateCw, run: rerun },
           { id: "copy-report", label: "Copy Proof Report", keywords: "clipboard markdown audit evidence sha fingerprint verify", icon: FileCheck2, run: () => void copy("Proof report", report()) },
-          { id: "copy-brief", label: "Copy Brief", keywords: "clipboard markdown", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state))) },
+          { id: "copy-markdown", label: "Copy as Markdown", keywords: "clipboard export document notion quotes scope", icon: FileText, run: () => void copy("Markdown", briefMarkdown(state)) },
+          { id: "copy-json", label: "Copy JSON Receipt", keywords: "clipboard export software data offsets", icon: Braces, run: () => void copy("JSON receipt", fingerprint(state).then((hash) => jsonReceipt(state, hash))) },
+          { id: "copy-brief", label: "Copy Brief", keywords: "clipboard text", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state))) },
           {
             id: "copy-questions",
             label: `Copy Questions as ${state.format === "email" ? "an email" : "a chat message"}`,
             keywords: "clipboard follow-up client",
             icon: ClipboardCopy,
             run: () => {
-              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format);
+              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone);
               if (text) void copy("Questions", text);
               else setNotice("Tick at least one question first");
             },
@@ -313,8 +334,10 @@ export function Workspace() {
           telemetry={reviewed?.response.telemetry ?? null}
           attacksStopped={attacksStopped}
           loading={loading}
+          onScreen={loading ? null : (reviewed?.text ?? null)}
           onAttack={() => setOverlay("gate")}
           onPalette={() => setOverlay("palette")}
+          onOpen={openPast}
           onClear={clear}
         />
         <InputBar

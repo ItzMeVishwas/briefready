@@ -4,7 +4,7 @@ import { createNegationGuard, NEGATION_WINDOW, type NegationTrigger } from "../g
 import { sentenceEnd, sentenceStart } from "../gate/sentences";
 import { UNDECIDED } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
-import { customAttack, runAttack, type Verdict } from "../redteam/attacks";
+import { customAttack, runAttack, type AttackResult, type Verdict } from "../redteam/attacks";
 import { inventedFor } from "../redteam/invented";
 import { buildReview } from "../review";
 import { SAMPLES } from "../samples";
@@ -129,8 +129,10 @@ export interface GateReading {
 }
 
 /** Puts one typed claim through the gate that every review uses. */
-export function readClaim(text: string, claim: string): GateReading {
-  const { verdict, matches, item } = runAttack(text, customAttack(claim));
+export const readClaim = (text: string, claim: string) => readResult(runAttack(text, customAttack(claim)));
+
+/** The gate's answer as the readouts show it. */
+export function readResult({ testedText: text, verdict, matches, item }: AttackResult): GateReading {
   const { span } = item;
   const found = span && verdict === "negated" ? createNegationGuard(text).trigger(span) : null;
   return {

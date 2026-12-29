@@ -10,7 +10,8 @@ import { gateTrace, traceText } from "../workspace/trace";
 export function proofReport(state: WorkspaceState, hash: string | null): string {
   if (!state.reviewed) return "";
   const { text, response: { telemetry: t, vagueTerms } } = state.reviewed;
-  const hide = hider(state);
+  const hideRaw = hider(state);
+  const hide = (value: string) => tidy(hideRaw(value));
   const items = effectiveItems(state);
   const stopped = t.blockedClaims + t.negatedClaims;
 
@@ -51,12 +52,12 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
   ].join("\n\n");
 }
 
-const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+export const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
 const key = (value: string) => tidy(value).toLowerCase();
 
-/** Swaps personal details for the same tokens the app shows. Details found only in the user's own edits get the next ones. */
-function hider(state: WorkspaceState): (text: string) => string {
-  if (!state.piiOn || !state.reviewed) return tidy;
+/** Swaps personal details for the same tokens the app shows, and leaves everything else as it is. Details found only in the user's own edits get the next ones. */
+export function hider(state: WorkspaceState): (text: string) => string {
+  if (!state.piiOn || !state.reviewed) return (text) => text;
   const edits = [...effectiveItems(state).flatMap((i) => [i.label, i.blockedClaim]), ...Object.values(state.briefEdits)];
   const { replacements } = maskPII([state.reviewed.text, ...edits.filter(Boolean)].join("\n"), state.names);
   const tokens = new Map(replacements.map((r) => [key(r.value), r.token]));
@@ -67,7 +68,7 @@ function hider(state: WorkspaceState): (text: string) => string {
       shown += text.slice(from, r.start) + (tokens.get(key(r.value)) ?? `[${r.kind}]`);
       from = r.end;
     }
-    return tidy(shown + text.slice(from));
+    return shown + text.slice(from);
   };
 }
 
