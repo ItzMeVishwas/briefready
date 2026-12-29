@@ -1,8 +1,9 @@
 import { DIMENSIONS, type DimensionId } from "../dimensions";
 import { rulesOnly } from "../fallback/rulesOnly";
 import { createNegationGuard, NEGATION_WINDOW, type NegationTrigger } from "../gate/negation";
+import { normalizeText } from "../gate/normalize";
 import { sentenceEnd, sentenceStart } from "../gate/sentences";
-import { UNDECIDED } from "../gate/verifier";
+import { hasSubstance, UNDECIDED } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
 import { customAttack, runAttack, type AttackResult, type Verdict } from "../redteam/attacks";
 import { inventedFor } from "../redteam/invented";
@@ -126,13 +127,15 @@ export interface GateReading {
   trigger: (Pick<NegationTrigger, "distance" | "where"> & { cue: string; span: Span }) | null;
   /** Found, but the client is still weighing it up. */
   undecided: boolean;
+  /** Nothing but words such as "with a", which any message contains. */
+  common: boolean;
 }
 
 /** Puts one typed claim through the gate that every review uses. */
 export const readClaim = (text: string, claim: string) => readResult(runAttack(text, customAttack(claim)));
 
 /** The gate's answer as the readouts show it. */
-export function readResult({ testedText: text, verdict, matches, item }: AttackResult): GateReading {
+export function readResult({ testedText: text, verdict, matches, item, words }: AttackResult): GateReading {
   const { span } = item;
   const found = span && verdict === "negated" ? createNegationGuard(text).trigger(span) : null;
   return {
@@ -141,6 +144,7 @@ export function readResult({ testedText: text, verdict, matches, item }: AttackR
     span,
     trigger: found && { cue: text.slice(...found.cue), span: found.cue, distance: found.distance, where: found.where },
     undecided: item.reason === UNDECIDED,
+    common: matches === 0 && !hasSubstance(normalizeText(words.map((w) => w.word + w.gap).join("")).norm),
     window: span && [
       Math.max(span[0] - NEGATION_WINDOW, sentenceStart(text, span[0])),
       Math.min(span[1] + NEGATION_WINDOW, sentenceEnd(text, span[1])),

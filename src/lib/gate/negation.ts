@@ -22,7 +22,7 @@ const CUES = new RegExp(
       "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
-      "never", "except", "out of scope", "leave out", "instead of", "rather than", "neither", "nor",
+      "never", "except", "minus(?! \\d)", "out of scope", "leave out", "instead of", "rather than", "neither", "nor",
     ].join("|") +
     ")(?![\\p{L}\\p{N}])",
   "u",
