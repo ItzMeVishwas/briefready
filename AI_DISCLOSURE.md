@@ -26,7 +26,9 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Final audit:** Vishwas Cheedalla wrote the audit checklist and asked for the gate decision trace, the exclusion trigger, the impact tags, the self-test steps and Undo Remove. Claude Code tested the running app against it, fixed what failed and wrote the tests.
 
-- **Round 2 polish:** Vishwas Cheedalla asked for a research memo and an upgrade within set limits. Claude Code chose and built the paper and glass design, the hero that visitors can scrub and throw claims at, the proof report, the saved or live label with Re-run Live, the shared sample answers, and the second look by the built-in rules. A separate Claude review agent scored the result once (30/40 for design, 15/20 technical), before the fixes that followed.
+- **Round 2 polish:** Vishwas Cheedalla asked for a research memo and an upgrade within set limits. Claude Code chose and built the paper and glass design, the hero that visitors can scrub and throw claims at, the proof report, the saved or live label with Re-run Live, the shared sample answers, and the second look by the built-in rules. A separate Claude review agent scored the result three times, each before the fixes that followed: 30/40 for design and 15/20 technical, then 31 and 16, then 32 and 16.
+
+- **Overnight work, 29 to 30 December 2026:** Vishwas Cheedalla wrote the list of features and limits. Claude Code worked through it alone and built the phrases you can point at in the 3D scene, the proof trace, the claim field in the attack lab, the message tones, the Markdown and JSON copies, the list of recent reviews and the messy-input tests.
 
 ## Example content
 

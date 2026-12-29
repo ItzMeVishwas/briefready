@@ -12,7 +12,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
 4. Select **Change Message** (**Edit** on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.
-5. Untick a question, switch between **Email** and **Chat**, then use **Copy Questions** or **Copy Brief**.
+5. Untick a question, switch between **Email** and **Chat** or change the tone, then use **Copy Questions** or **Copy Brief**.
 
 Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
 
@@ -120,10 +120,15 @@ These features run in the browser. None of them calls an AI model.
 | Generic AI Diff | Typical guesses beside the verified brief. The guesses are examples written for this app, not output from another AI, and each one is checked live against the message. |
 | Readiness verdict | How many of the seven parts are settled or partly settled, "Ready to price" once all of them are, and a jump to the questions that close them. |
 | Brief citations | A quote mark beside each proven brief line. Point at it to light up the words. |
+| Attack lab with your own claim | Type anything the client never said and select **Test Against Gate**. The answer says whether it was blocked, held or found, and why. |
 | Proof report | One copy of the brief with every quote, its position and the checks it passed, plus the engine, the time and a SHA-256 fingerprint of the message. Personal details stay as tokens while PII Guard is on. |
 | Saved or live | Says whether an answer was made for you or saved, and how old it is. **Re-run Live** asks the AI again and skips every saved copy. |
 | Scope clarity ring | The share of the seven dimensions that are settled. Select a segment to jump to that part. |
-| Message preview | The email or chat message exactly as it will be copied, renumbered as you tick questions. |
+| Message preview | The email or chat message exactly as it will be copied, renumbered as you tick questions, with its word count, character count and reading time. |
+| Tone | **Concise**, **Warm** or **Direct Agency**. Only the greeting, opening and closing change, from fixed text. The questions stay word for word the same. |
+| Copy as Markdown | Confirmed scope, open points, exclusions, exact quotes with their positions, and ranked questions, ready for a document or a ticket. |
+| Copy JSON Receipt | The same as structured data, with the engine and the message fingerprint, for other software to read. |
+| Recent reviews | The last five reviews and your edits to them, in this browser only. **Clear Session** removes them, and you have 20 seconds to undo that. |
 
 Code: `src/lib/redteam/`, `src/lib/workspace/`, `src/components/evidence-tether.tsx`.
 
@@ -153,12 +158,15 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+`npm run test` runs 747 tests in 41 files. Many are table rows, so one rule is checked against many messages.
+
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
-- The negation guard looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
+- The negation guard is a set of word rules, not language understanding. It has a list of about 50 ways to say no, and a new way of saying no that is not on the list can still slip through.
+- It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
 - PII Guard finds emails and common Indian, US, UK and international phone formats. It cannot find names or addresses by itself: add names under **Hide names**.
