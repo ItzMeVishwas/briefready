@@ -61,7 +61,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
 | B. Negation | A cue such as "don't", "no", "without", "remove" or "not sure" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. Only plain wording frees a phrase: "a gallery but no blog" flags the blog alone. After a comma, as in "a gallery, no blog", both are flagged and you are asked. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
-| D. Undecided | An open question or an idea, as in "do we need a blog?" or "maybe a gallery", is capped at `Unclear`. |
+| D. Not a request | An open question, an idea or a condition ("do we need a blog?", "either a gallery or a map", "if the budget allows, add a chat") is capped at `Unclear`. So is something only mentioned, such as what a competitor has or what the last agency built. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
@@ -158,7 +158,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 747 tests in 41 files. Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 810 tests in 42 files. Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 

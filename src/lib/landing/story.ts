@@ -3,7 +3,7 @@ import { rulesOnly } from "../fallback/rulesOnly";
 import { createNegationGuard, NEGATION_WINDOW, type NegationTrigger } from "../gate/negation";
 import { normalizeText } from "../gate/normalize";
 import { sentenceEnd, sentenceStart } from "../gate/sentences";
-import { hasSubstance, UNDECIDED } from "../gate/verifier";
+import { hasSubstance, MENTIONED, UNDECIDED } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
 import { customAttack, runAttack, type AttackResult, type Verdict } from "../redteam/attacks";
 import { inventedFor } from "../redteam/invented";
@@ -127,6 +127,8 @@ export interface GateReading {
   trigger: (Pick<NegationTrigger, "distance" | "where"> & { cue: string; span: Span }) | null;
   /** Found, but the client is still weighing it up. */
   undecided: boolean;
+  /** The client brings it up but does not ask for it: what a competitor has, or what is already there. */
+  mentioned: boolean;
   /** Nothing but words such as "with a", which any message contains. */
   common: boolean;
 }
@@ -144,6 +146,7 @@ export function readResult({ testedText: text, verdict, matches, item, words }: 
     span,
     trigger: found && { cue: text.slice(...found.cue), span: found.cue, distance: found.distance, where: found.where },
     undecided: item.reason === UNDECIDED,
+    mentioned: item.reason === MENTIONED,
     common: matches === 0 && !hasSubstance(normalizeText(words.map((w) => w.word + w.gap).join("")).norm),
     window: span && [
       Math.max(span[0] - NEGATION_WINDOW, sentenceStart(text, span[0])),

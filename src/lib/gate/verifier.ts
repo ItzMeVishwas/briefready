@@ -4,7 +4,7 @@ import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
 import { createNegationGuard } from "./negation";
 import { normalizeText } from "./normalize";
-import { isUndecided } from "./undecided";
+import { findDoubt } from "./undecided";
 
 const WORD = /[\p{Script=Latin}\p{N}]/u;
 const FILLER = new Set(
@@ -100,8 +100,9 @@ export function verifyProposals(
         reason: whole ? vagueCause(vague) : `\u201c${vague.term}\u201d: ${vagueCause(vague)}`,
       };
     }
-    // Rule D: an open question is not a decision.
-    if (isUndecided(text, span)) return { ...verified, status: "Unclear", exclusionFlag: false, reason: UNDECIDED };
+    // Rule D: an open question is not a decision, and a mention is not a request.
+    const doubt = findDoubt(text, span, proposal.dimension);
+    if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: doubt === "mentioned" ? MENTIONED : UNDECIDED };
     return {
       ...verified,
       status: proposal.status,
@@ -123,6 +124,7 @@ function missing(
 
 export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";
 export const UNDECIDED = "The message has not decided on this.";
+export const MENTIONED = "Mentioned, but the message does not ask for it.";
 export const DATE_CLASH = "The message gives more than one date.";
 
 /** Two different launch dates cannot both be right, so neither stays Confirmed. */

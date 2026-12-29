@@ -1,5 +1,5 @@
 import type { DimensionId } from "../dimensions";
-import { labelFromQuote } from "../gate/verifier";
+import { labelFromQuote, MENTIONED, UNDECIDED } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
 
 export const PRIORITIES = ["P1", "P2", "P3"] as const;
@@ -112,9 +112,18 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     ask("constraints-missing", "P1", text);
   }
 
+  // Written, but not asked for: "maybe a gallery", "our last agency built a shop".
+  const doubted = unclear.filter(
+    (i) => (i.dimension === "deliverables" || i.dimension === "features") && (i.reason === UNDECIDED || i.reason === MENTIONED),
+  );
+  if (doubted.length > 0) {
+    const things = quotes(doubted);
+    ask("wanted", "P1", things.includes('" and "') ? `Do you want each of these in this project: ${things}?` : `Do you want ${things} in this project?`);
+  }
+
   // Anything the reviewer left Unclear that no other question already covers.
   for (const item of unclear) {
-    if (item.exclusionFlag || item.dimension === "timeline") continue;
+    if (item.exclusionFlag || item.dimension === "timeline" || doubted.includes(item)) continue;
     if (isVague(item, "style", "scope", "budget", "urgency", "soft-date")) continue;
     ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. What exactly do you need there?`);
   }
