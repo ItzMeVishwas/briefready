@@ -4,16 +4,15 @@ import { X } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 
-/** Long enough to read, think and reach the button. */
-const SECONDS = 20;
-
 /**
  * Offers back what was just taken away. The hairline shows the time left, and waits while the toast is pointed
  * at or holds the focus. Without motion there is no hairline, so it stays until it is dismissed.
  */
-export function UndoToast({ text, button, calm, onUndo, onDismiss }: {
+export function UndoToast({ text, button, seconds, calm, onUndo, onDismiss }: {
   text: string;
   button: string;
+  /** Long enough to read, think and reach the button. */
+  seconds: number;
   calm: boolean;
   onUndo: () => void;
   onDismiss: () => void;
@@ -38,7 +37,7 @@ export function UndoToast({ text, button, calm, onUndo, onDismiss }: {
           aria-hidden
           data-countdown
           onAnimationEnd={onDismiss}
-          style={{ animationDuration: `${SECONDS}s` }}
+          style={{ animationDuration: `${seconds}s` }}
           className="countdown absolute inset-x-0 bottom-0 h-0.5 bg-primary group-focus-within/toast:[animation-play-state:paused] group-hover/toast:[animation-play-state:paused]"
         />
       )}

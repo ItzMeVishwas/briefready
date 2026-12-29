@@ -57,10 +57,10 @@ type OverlayId = "palette" | "gate" | "invented";
 
 /** What took the user's work away, and the button that brings it back. */
 const REPLACED = {
-  review: { text: "This review replaced your edits.", button: "Bring Them Back" },
-  sample: { text: "The sample replaced your message.", button: "Bring It Back" },
-  history: { text: "The saved review replaced your message.", button: "Bring It Back" },
-  clear: { text: "Session cleared.", button: "Bring It Back" },
+  review: { text: "This review replaced your edits.", button: "Bring Them Back", seconds: 20 },
+  sample: { text: "The sample replaced your message.", button: "Bring It Back", seconds: 12 },
+  history: { text: "The saved review replaced your message.", button: "Bring It Back", seconds: 12 },
+  clear: { text: "Session cleared.", button: "Bring It Back", seconds: 20 },
 };
 
 /** How long the last two stages stay lit in turn. The results are already on screen by then. */
@@ -184,7 +184,14 @@ export function Workspace() {
     void review(text, hasUnsentDraft(before) ? before : undefined);
   };
 
-  const rerun = () => void review(undefined, undefined, true);
+  const rerun = () => {
+    void review(undefined, undefined, true);
+    // The buttons that start this disappear while it runs, and must not take the focus with them.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      Array.from(document.querySelectorAll<HTMLElement>("[data-fold]")).find((b) => b.offsetParent)?.focus({ preventScroll: true });
+    });
+  };
 
   const cancel = () => {
     inFlight.current?.abort();

@@ -46,7 +46,7 @@ export function DepthScene({ quiet, done, stopped }: { quiet: boolean; done: num
       data-backdrop={quiet ? "quiet" : "open"}
       className={cn(
         "pointer-events-none fixed inset-0 -z-10 transition-opacity duration-700",
-        quiet ? "opacity-15" : "opacity-40 [mask-image:linear-gradient(transparent_52%,#000_76%)]",
+        quiet ? "opacity-15" : "opacity-40 [mask-image:linear-gradient(transparent_70%,#000_90%)] max-lg:opacity-0",
       )}
     />
   );

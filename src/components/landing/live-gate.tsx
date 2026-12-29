@@ -1,14 +1,11 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
 import { GateReadout } from "@/components/gate-readout";
 import { Input } from "@/components/ui/input";
-import { readClaim, SANDBOX_CLAIMS, STORY_SAMPLE, type GateReading } from "@/lib/landing/story";
+import { readClaim, SANDBOX_CLAIMS, type GateReading } from "@/lib/landing/story";
 import { SAMPLES } from "@/lib/samples";
 import { cn } from "@/lib/utils";
-import { sampleHref } from "@/lib/workspace/sample-link";
 import { Ruler } from "./ruler";
 
 const MARK = { passed: "evidence-confirmed", vague: "evidence-unclear", negated: "evidence-excluded", blocked: "", instruction: "" } as const;
@@ -90,12 +87,6 @@ export function LiveGate({ start }: { start: string }) {
             className="h-12 px-3.5 text-base text-foreground md:text-base"
           />
         </div>
-        <p className="col-span-8 flex items-end md:col-span-4">
-          <Link href={sampleHref(STORY_SAMPLE.id)} className="group inline-flex min-h-12 items-center gap-2 rounded-sm text-base font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
-            Try Salon WhatsApp Case
-            <ArrowRight aria-hidden className="size-4 transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
-          </Link>
-        </p>
       </div>
     </div>
   );

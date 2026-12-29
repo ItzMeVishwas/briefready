@@ -39,7 +39,7 @@ export function ScrollStory({ children }: { children: ReactNode }) {
           const locks = inRow("[data-lock]");
           if (locks.length > 0) {
             story
-              .fromTo(locks, { x: -36, opacity: 0.35 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: "power3.out" }, 0.25)
+              .fromTo(locks, { opacity: 0.2 }, { opacity: 1, duration: 0.5, stagger: 0.08, ease: "power3.out" }, 0.25)
               .fromTo(inRow("[data-tick=open]"), { x: -10 }, { x: 0, duration: 0.25, ease: "power2.in" }, 0.65)
               .fromTo(inRow("[data-tick=close]"), { x: 10 }, { x: 0, duration: 0.25, ease: "power2.in" }, 0.65);
           }

@@ -67,11 +67,6 @@ export function InputBar({ draft, piiOn, names, compact, proof, pipeline, note, 
     setOpen(folded);
     if (folded) requestAnimationFrame(() => box.current?.focus());
   };
-  // "Re-run Live" and "Try the AI Again" disappear while the new review runs, and must not take the focus with them.
-  useEffect(() => {
-    if (loading && document.activeElement === document.body) focusFold();
-  }, [loading]);
-
   const answer = note && (
     <p className="flex items-center gap-1 whitespace-nowrap text-body">
       <span className="lg:max-xl:sr-only">{note}</span>

@@ -73,8 +73,7 @@ export function ReviewPane({
         <p role="status" className="my-3 flex gap-2 rounded-lg border border-unclear-border bg-unclear-surface p-3 leading-relaxed text-unclear">
           <Unplug aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
-            No AI model could be reached, so built-in rules made this review. Every quote is still checked, but a detail
-            may be missed or filed under the wrong part.{" "}
+            No AI model could be reached, so built-in rules made this review. They may miss a detail.{" "}
             <button type="button" onClick={onRetry} className="font-medium text-foreground underline underline-offset-4 max-lg:py-2">
               Try the AI Again
             </button>

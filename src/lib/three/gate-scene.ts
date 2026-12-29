@@ -423,7 +423,8 @@ export function createGateScene(
       const out = easeOut(clamp((now - SHEET_FROM) / SHEET_OUT));
       sheet.slide(out);
       sheet.light.set(pointer.x, pointer.y);
-      const written = clamp((out - 0.55) / 0.4);
+      // On a phone the labels reach the edge of the sheet, so they wait until it is nearly all out.
+      const written = clamp((out - (view.values ? 0.55 : 0.9)) / (view.values ? 0.4 : 0.1));
       // The lines run the full width, so they wait until the sheet is all the way out.
       rails.material.opacity = clamp((out - 0.94) / 0.06);
       yours.set("uOpacity", written);
@@ -438,6 +439,17 @@ export function createGateScene(
       vague.position.y = vagueTop - makeRoom * listed;
       const arrival = waiting.map(({ start }) => clamp((ease(clamp(((now - start) / TRAVEL) * 1.5)) - 0.35) / 0.2));
       const covered = (under: number[]) => 1 - Math.max(0, ...under.map((i) => arrival[i]));
+      /** Where each confirmed phrase is while it leaves the message. What it crosses there steps back. */
+      const flights = travellers.flatMap(({ label, kind, rail, offset, home, start }) => {
+        const progress = clamp((now - start) / TRAVEL);
+        if (kind !== "confirmed" || progress === 0 || progress === 1) return [];
+        return [{ x: mix(home.x, valueStart + offset, ease(progress)), y: mix(home.y, railY(rail), ease(clamp(progress * 2.4))), width: label.width, label, strength: clamp(progress * 8) }];
+      });
+      const passed = (label: Label, x: number, y: number) =>
+        1 - 0.95 * Math.max(0, ...flights.map((f) => {
+          if (f.label === label || f.x > x + label.width || f.x + f.width < x) return 0;
+          return clamp((0.75 - Math.abs(f.y - y)) / 0.3) * f.strength;
+        }));
       let easing = false;
 
       // The view starts centred on the message and turned towards it, and ends almost square to the sheet.
@@ -464,7 +476,7 @@ export function createGateScene(
         const lift = ease(clamp(progress * 2.4));
         const homeY = home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03;
         // A phrase still waiting its turn is as quiet as the words around it, so the one on the move stands out.
-        let opacity = mix(Math.max(0.4, dim) * covered(under), 1, clamp(progress * 8));
+        let opacity = mix(Math.max(0.4, dim) * covered(under) * (progress === 0 ? passed(label, home.x, home.y) : 1), 1, clamp(progress * 8));
         label.scale.setScalar(mix(home.scale, 1, lift));
 
         if (kind === "invented") {
@@ -492,7 +504,7 @@ export function createGateScene(
           // It fades out where it was and arrives at the glass from close by, so it never slides across other words.
           const leaving = at < 0.5;
           label.place(leaving ? home.x + at * 0.6 : held.x - (1 - at) * 1.4, leaving ? homeY : held.y - makeRoom * listed, 0);
-          opacity *= leaving ? 1 - clamp(at / 0.3) : clamp((at - 0.6) / 0.25);
+          opacity *= leaving ? (1 - clamp(at / 0.3)) * covered(under) : clamp((at - 0.6) / 0.25);
           if (at > 0.6 && progress < 1) light(held.y, Math.sin(((at - 0.6) / 0.4) * Math.PI * 0.5) * (1 - progress) * 2, TONES.unclear);
         } else {
           const x = mix(home.x, valueStart + offset, ease(progress));
@@ -516,7 +528,7 @@ export function createGateScene(
       words.forEach(({ label, home, under }, i) => {
         if (!home) return;
         label.place(home.x, home.y + Math.sin(now * 0.6 + i * 1.7) * 0.03, 0);
-        label.set("uOpacity", left * dim * covered(under ?? []));
+        label.set("uOpacity", left * dim * covered(under ?? []) * passed(label, home.x, home.y));
       });
 
       const lastClaim = claims.at(-1);

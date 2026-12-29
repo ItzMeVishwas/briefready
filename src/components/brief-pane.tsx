@@ -1,7 +1,7 @@
 "use client";
 
 import { Braces, FileCheck2, FileText, GitCompareArrows, Quote, Undo2, X } from "lucide-react";
-import { useMemo, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBrief } from "@/lib/composer/brief";
@@ -95,7 +95,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
       }
     >
       <p className="mb-3 leading-relaxed text-muted-foreground">
-        Only what the message proves. A quote mark shows the words behind a line. Select any line to edit it.
+        Select a line to edit it, or a quote mark to see its proof.
       </p>
       <dl>
         {brief.map((row) => (
@@ -129,7 +129,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
         {checklist.length === 0 && <div className="py-1.5"><ToBeConfirmedBadge /></div>}
         <ul>
           {checklist.map((row) => (
-            <li key={row.id} className="flex items-start gap-2 py-0.5">
+            <li key={row.id} className="group/row flex items-start gap-2 py-0.5">
               <Checkbox
                 checked={row.done}
                 onCheckedChange={() => dispatch({ type: "toggleCheck", id: row.id })}
@@ -156,7 +156,7 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
             <h4 className="font-medium text-primary">{PRIORITY_LABEL[priority]}</h4>
             <ul>
               {questions.filter((q) => q.priority === priority).map((q) => (
-                <li key={q.id} className={cn("flex items-start gap-1 py-0.5 transition-opacity", !q.included && "opacity-65")}>
+                <li key={q.id} className={cn("group/row flex items-start gap-1 py-0.5 transition-opacity", !q.included && "opacity-65")}>
                   <Checkbox
                     checked={q.included}
                     onCheckedChange={() => dispatch({ type: "toggleQuestion", id: q.id })}
@@ -191,17 +191,14 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
 
       <section className="mt-8 border-t pt-4">
         <h3 className="mb-3 text-base font-semibold">Export</h3>
-        <div className="space-y-3">
-          <Export label="Copy as Markdown" icon={FileText} getText={() => briefMarkdown(state)}>
-            The brief, its open points, quotes and questions, for a document or a ticket.
-          </Export>
-          <Export label="Copy JSON Receipt" icon={Braces} getText={async () => jsonReceipt(state, await fingerprint(state))}>
-            The same for software, with the position of each quote.
-          </Export>
-          <Export label="Copy Proof Report" icon={FileCheck2} getText={getReport}>
-            How each quote was checked, for someone who was not there.
-          </Export>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton variant="outline" label="Copy as Markdown" icon={FileText} getText={() => briefMarkdown(state)} />
+          <CopyButton variant="outline" label="Copy JSON Receipt" icon={Braces} getText={async () => jsonReceipt(state, await fingerprint(state))} />
+          <CopyButton variant="outline" label="Copy Proof Report" icon={FileCheck2} getText={getReport} />
         </div>
+        <p className="mt-3 leading-relaxed text-body">
+          Markdown for a document or ticket, JSON for software, and a report of how each quote was checked.
+        </p>
       </section>
     </Pane>
   );
@@ -210,15 +207,6 @@ export function BriefPane({ state, fresh, highlighted, getReport, onCompare, onJ
 function bring(target: RefObject<HTMLElement | null>, block: ScrollLogicalPosition) {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   target.current?.scrollIntoView({ block, behavior: calm ? "auto" : "smooth" });
-}
-
-function Export({ children, ...button }: Pick<ComponentProps<typeof CopyButton>, "label" | "icon" | "getText"> & { children: ReactNode }) {
-  return (
-    <div className="grid items-center gap-x-4 gap-y-1.5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:max-xl:grid-cols-1 [&_button]:w-full max-sm:[&_button]:w-fit max-sm:[&_button]:px-3">
-      <CopyButton {...button} variant="outline" />
-      <p className="leading-snug text-body">{children}</p>
-    </div>
-  );
 }
 
 /** The characters that prove a line. Pointing at it lights the client's words. */
@@ -306,7 +294,7 @@ function ListRow({ name, text, byUser, struck, onSave, onRemove }: {
           onRemove();
           requestAnimationFrame(() => (neighbour ?? section)?.querySelector<HTMLElement>(neighbour ? "[data-remove]" : "[data-undo]")?.focus());
         }}
-        className="text-muted-foreground max-lg:size-11"
+        className="text-muted-foreground transition-opacity max-lg:size-11 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
       >
         <X aria-hidden />
       </Button>

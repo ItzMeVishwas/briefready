@@ -1,5 +1,6 @@
 import { SearchX } from "lucide-react";
 import { StatusBadge, ToBeConfirmedBadge } from "@/components/status-badge";
+import { cn } from "@/lib/utils";
 import { storyRows, STORY_SAMPLE, type StoryRow } from "@/lib/landing/story";
 import { QuotedMessage } from "./quoted-message";
 import { Ruler } from "./ruler";
@@ -15,10 +16,10 @@ export function SplitDiff() {
     <section aria-labelledby="diff-title" className="border-t py-24 lg:py-32">
       <div className="page-grid">
         <h2 data-rise id="diff-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
-          Generic AI fills the gaps. BriefReady shows them.
+          What a general AI would add to one salon request.
         </h2>
         <p className="col-span-12 mt-5 max-w-[60ch] text-base leading-relaxed text-body">
-          One salon request, read two ways. The guesses are examples we wrote, not output from another product. The
+          The guesses are examples we wrote, not output from another product. The
           quotes and their positions come from BriefReady’s own rules.
         </p>
 
@@ -36,11 +37,11 @@ export function SplitDiff() {
             {/* One sheet behind the right-hand column. On a phone each answer gets its own. */}
             <span aria-hidden className="paper sheet absolute inset-y-0 right-0 left-1/2 rounded-[3px] max-md:hidden" />
             <div aria-hidden className="relative grid grid-cols-2 pt-5 pb-3 text-base font-semibold text-foreground max-md:hidden">
-              <span>What generic AI would assume</span>
+              <span>What a general AI would assume</span>
               <span className="paper pl-7 text-foreground!">What BriefReady writes</span>
             </div>
             <dl className="relative">
-              {rows.map((row) => <DiffRow key={row.id} row={row} />)}
+              {rows.map((row, i) => <DiffRow key={row.id} row={row} extra={i > 3} />)}
             </dl>
           </div>
         </div>
@@ -61,13 +62,14 @@ function Offsets({ from, to }: { from: number; to: number }) {
   );
 }
 
-function DiffRow({ row }: { row: StoryRow }) {
+/** `extra` rows make the same point again, so a phone leaves them out. */
+function DiffRow({ row, extra }: { row: StoryRow; extra: boolean }) {
   return (
-    <div data-diff-row={row.id} className="grid md:grid-cols-2 max-md:border-t max-md:py-6">
+    <div data-diff-row={row.id} className={cn("grid md:grid-cols-2 max-md:border-t max-md:py-6", extra && "max-md:hidden")}>
       <dt className="sr-only">{row.label}</dt>
       <dd className="py-5 pr-7 max-md:pt-0 max-md:pr-0 md:border-t">
         <span aria-hidden className="mb-1.5 block text-muted-foreground">{row.label}</span>
-        <span className="mb-1 block font-medium text-foreground md:sr-only">Generic AI would assume</span>
+        <span className="mb-1 block font-medium text-foreground md:sr-only">A general AI would assume</span>
         {/* The block moves and the text inside it is struck, line by line. */}
         <span data-guess className="block origin-left"><s data-strike className="strike text-base leading-relaxed text-missing">{row.invented}</s></span>
         <span className="mt-1 flex items-center gap-1.5 text-body">

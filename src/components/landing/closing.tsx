@@ -4,8 +4,8 @@ import { Actions } from "./cta";
 const FACTS: Array<[string, string, string]> = [
   [String(FIGURES.tests), "automated tests", "They cover the gate, the masking, the API route, the workspace and this page."],
   [String(FIGURES.adversarialCases), "adversarial cases", "Negation traps, clashing dates and prompt injection, run against bad model output."],
-  ["Zero", "login", "Open the workspace and paste. There is no account to make."],
-  ["Zero", "database", "Your session is saved in this browser only, and one click clears it."],
+  ["No", "login", "Open the workspace and paste. There is no account to make."],
+  ["No", "database", "Your session is saved in this browser only, and one click clears it."],
   ["Groq", "zero data retention", "Turned on for our account, so Groq does not keep what is sent."],
 ];
 
