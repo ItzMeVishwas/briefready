@@ -43,7 +43,7 @@ function Drawn({ link }: { link: string }) {
       <div className="aspect-square w-full overflow-clip rounded-xl bg-white">
         {code && (
           <svg role="img" aria-label="QR code of the answer link" viewBox={`0 0 ${code.size} ${code.size}`} shapeRendering="crispEdges" className="size-full animate-in duration-300 fade-in-0">
-            <path d={code.path} fill="#080D1A" />
+            <path d={code.path} fill="#0A1433" />
           </svg>
         )}
       </div>

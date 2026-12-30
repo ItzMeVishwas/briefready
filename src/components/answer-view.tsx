@@ -331,10 +331,10 @@ function SendBack({ ask, draft, headingRef, onEdit }: { ask: Ask; draft: Draft; 
               <button type="button" onClick={() => onEdit(i)} className="group/answer flex w-full items-start gap-3 py-3 text-left">
                 <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", { clear: "text-confirmed", open: "text-unclear", empty: "text-missing" }[state])} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[0.8125rem] leading-snug text-muted-foreground">{q.text}</span>
+                  <span className="block text-sm leading-snug text-muted-foreground">{q.text}</span>
                   <span className={cn("mt-0.5 block break-words whitespace-pre-line", text ? "text-base text-foreground" : "text-body")}>{text || "Left open"}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 pt-0.5 text-[0.8125rem] font-medium text-primary underline-offset-4 group-hover/answer:underline"><PenLine aria-hidden className="size-3.5" />{text ? "Change" : "Answer"}</span>
+                <span className="flex shrink-0 items-center gap-1 pt-0.5 text-sm font-medium text-primary underline-offset-4 group-hover/answer:underline"><PenLine aria-hidden className="size-3.5" />{text ? "Change" : "Answer"}</span>
               </button>
             </li>
           );

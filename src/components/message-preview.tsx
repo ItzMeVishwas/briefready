@@ -27,7 +27,7 @@ export function MessagePreview({ questions, format, tone, askedBack, link }: { q
     >
       <motion.div layout="position" transition={SPRING} className={cn("flex items-baseline gap-2", email ? "border-b px-4 py-2.5" : "px-4 pt-3 text-on-selected")}>
         {email ? <Mail aria-hidden className="size-4 shrink-0 self-center text-primary" /> : <MessageCircle aria-hidden className="size-4 shrink-0 self-center" />}
-        {email ? <p><span className="text-body">Subject: </span><span className="font-medium">{message.subject}</span></p> : <p className="text-[0.8125rem]">Chat message</p>}
+        {email ? <p><span className="text-body">Subject: </span><span className="font-medium">{message.subject}</span></p> : <p className="text-sm">Chat message</p>}
       </motion.div>
       <div className="space-y-3 px-4 py-3">
         {message.opening.map((line) => (

@@ -71,7 +71,7 @@ function Beside({ rows, index, refused }: { rows: StoryRow[] } & Tried) {
               </motion.div>
             </AnimatePresence>
           </div>
-          <p className="mt-6 max-w-[46ch] text-[0.8125rem] leading-relaxed text-muted-foreground short:mt-3">{HONEST}</p>
+          <p className="mt-6 max-w-[46ch] text-sm leading-relaxed text-muted-foreground short:mt-3">{HONEST}</p>
         </div>
       </div>
       <dl className="sr-only">

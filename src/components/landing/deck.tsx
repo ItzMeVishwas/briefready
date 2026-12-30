@@ -78,7 +78,7 @@ export function Deck({ shots, title, className }: { shots: readonly Shot[]; titl
             <motion.div style={{ transform: turned }} className="relative ml-auto aspect-[1440/900] max-h-[calc(100svh-11rem)] max-w-full transform-3d">
               {shots.map((shot, i) => <Screen key={shot.id} shot={shot} index={i} count={shots.length} progress={scrollYProgress} front={i === current} />)}
             </motion.div>
-            <figcaption className="mt-6 text-right text-[0.8125rem] text-muted-foreground">Real screenshots of the salon sample, answered live.</figcaption>
+            <figcaption className="mt-6 text-right text-sm text-muted-foreground">Real screenshots of the salon sample, answered live.</figcaption>
           </figure>
         </div>
       </div>

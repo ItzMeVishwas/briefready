@@ -174,7 +174,7 @@ function ExportMenu({ state, getReport, onNotice }: { state: WorkspaceState; get
             <Icon aria-hidden className="mt-0.5" />
             <span>
               <span className="block font-medium text-foreground">{label}</span>
-              <span className="block text-[0.8125rem] text-muted-foreground">{means}</span>
+              <span className="block text-sm text-muted-foreground">{means}</span>
             </span>
           </DropdownMenuItem>
         ))}

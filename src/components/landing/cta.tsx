@@ -12,7 +12,7 @@ const base =
 export function Actions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-3 max-sm:flex-col", className)}>
-      <Link href="/workspace" transitionTypes={TO_WORKSPACE} className={cn(base, "[--lit:var(--foreground)] bg-primary text-primary-foreground hover:bg-primary/85")}>
+      <Link href="/workspace" transitionTypes={TO_WORKSPACE} className={cn(base, "[--lit:var(--primary)] bg-action text-on-action hover:bg-action/85")}>
         Open Workspace
         <LinkWait />
       </Link>

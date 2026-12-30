@@ -42,7 +42,7 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
               <dt className="sr-only">{row.label}</dt>
               <dd className="min-w-0 py-3 pr-5 max-sm:pt-0 max-sm:pr-0 sm:border-t">
                 <span aria-hidden className="mb-1 block text-muted-foreground">{row.label}</span>
-                <span className="text-[0.8125rem] text-body sm:sr-only max-sm:block">A generic AI brief<span className="sr-only">: </span></span>
+                <span className="text-sm text-body sm:sr-only max-sm:block">A generic AI brief<span className="sr-only">: </span></span>
                 <span className="relative leading-relaxed text-missing">
                   <motion.s
                     initial={{ backgroundSize: "0% 1px" }}
@@ -54,7 +54,7 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
                   </motion.s>
                 </span>
                 {invented[row.id] && (
-                  <span className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-body">
+                  <span className="mt-1 flex items-center gap-1.5 text-sm text-body">
                     <SearchX aria-hidden className="size-3.5 shrink-0 text-missing" />
                     Not in the message
                   </span>
@@ -62,7 +62,7 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
               </dd>
               <dd className="flex min-w-0 flex-col items-start gap-1.5 px-5 py-3 max-sm:rounded-xl max-sm:sheet sm:border-t">
                 <span aria-hidden className="-mb-0.5 text-muted-foreground max-sm:hidden">{row.label}</span>
-                <span className="text-[0.8125rem] text-body sm:sr-only max-sm:-mb-1.5">BriefReady<span className="sr-only">: </span></span>
+                <span className="text-sm text-body sm:sr-only max-sm:-mb-1.5">BriefReady<span className="sr-only">: </span></span>
                 {row.unresolved ? (
                   <ToBeConfirmedBadge />
                 ) : (

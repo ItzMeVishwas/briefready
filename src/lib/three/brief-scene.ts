@@ -14,7 +14,7 @@ import { GLASS, type StageScene } from "./stage";
  */
 
 const FOV = 24;
-const YAW = -0.34;
+const YAW = -0.2;
 /** Seconds between two bars when a whole review arrives at once. */
 const APART = 0.13;
 /** Seconds the light takes to read one bar. */
@@ -112,7 +112,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
     resize(width, height, room) {
       size = { width, height, above: room.above, below: room.below };
       camera.aspect = width / height;
-      far = distanceFor(shape, size, { width: width * 0.94, height: height * 0.88 }, YAW, FOV);
+      far = distanceFor(shape, size, { width: width * 0.98, height: height * 0.94 }, YAW, FOV);
     },
     update(_time, pointer, _scroll, step, ratio) {
       clock += step;
@@ -132,7 +132,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
 
       const intro = easeOut(clamp(clock / 1.8));
       const yaw = YAW - 0.35 * (1 - intro) + shut * 0.2 + pointer.x * 0.1;
-      const pitch = mix(0.04, tall ? 0.17 : 0.13, intro) + shut * 0.1 - pointer.y * 0.05;
+      const pitch = mix(0.03, tall ? 0.15 : 0.09, intro) + shut * 0.1 - pointer.y * 0.05;
       camera.position.set(Math.sin(yaw) * Math.cos(pitch) * far, Math.sin(pitch) * far + gaze * 0.5 - shut * 0.3, Math.cos(yaw) * Math.cos(pitch) * far);
       camera.lookAt(0, gaze - 0.14 - shut * 0.55, 0);
       const { width, height, above, below } = size;

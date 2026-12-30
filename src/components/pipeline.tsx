@@ -21,7 +21,7 @@ export function Pipeline({ done, piiOn, className }: { done: PipelineProgress; p
     "Verified Result",
   ];
   return (
-    <ol aria-label="Review stages" className={cn("flex flex-col gap-2.5 text-[0.8125rem]", className)}>
+    <ol aria-label="Review stages" className={cn("flex flex-col gap-2.5 text-sm", className)}>
       {stages.map((stage, i) => {
         const finished = i < done;
         const active = i === done;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createTurns } from "@/lib/client/turns";
-import { inTwo } from "@/lib/three/words";
+import { inTwo, shorten } from "@/lib/three/words";
 
 describe("which 3D scene may draw", () => {
   it("starts with the gate, and hands over only once the gate is out of sight", () => {
@@ -53,5 +53,20 @@ describe("a line that needs two rows", () => {
 
   it("stays whole when there is nowhere to break it", () => {
     expect(inTwo("WordPress", width)).toEqual(["WordPress"]);
+  });
+});
+
+describe("a line that is too long for its bar", () => {
+  const upTo = (letters: number) => (part: string) => part.length <= letters;
+
+  it("stays whole when it fits", () => expect(shorten("Logo and 12 photos", upTo(20))).toBe("Logo and 12 photos"));
+
+  it("ends after a whole word, without a comma before the dots", () => {
+    expect(shorten("Mobile-friendly; No blog, no shop, no login", upTo(27))).toBe("Mobile-friendly; No blog…");
+  });
+
+  it("keeps at least its first word", () => {
+    expect(shorten("Mobile-friendly; No blog", upTo(3))).toBe("Mobile-friendly…");
+    expect(shorten("Mobile-friendly", upTo(3))).toBe("Mobile-friendly");
   });
 });

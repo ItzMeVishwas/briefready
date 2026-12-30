@@ -157,8 +157,8 @@ export function Story({ message, rows, invented, beats, children }: {
           <div data-words className="col-span-12 pinned:pointer-events-auto lg:col-span-5">
             {children}
             <figure data-guide="message" className="hero-rise mt-7 max-w-[34rem] [animation-delay:320ms] short:mt-5">
-              <figcaption className="mb-2 text-[0.8125rem] text-muted-foreground">One WhatsApp message from a client</figcaption>
-              <blockquote className="rounded-2xl rounded-tl-md border border-sheet-edge bg-sheet px-4 py-3">
+              <figcaption className="mb-2 text-sm text-muted-foreground">One WhatsApp message from a client</figcaption>
+              <blockquote className="letter rounded-2xl rounded-tl-md px-4 py-3">
                 <QuotedMessage
                   text={message}
                   rows={rows}

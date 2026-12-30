@@ -124,7 +124,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
                     />
                     <p className="min-w-0 leading-relaxed">
                       <q className="font-client text-foreground">{words}</q>
-                      <span className="block text-[0.8125rem] text-body">
+                      <span className="block text-sm text-body">
                         {q.needsScope ? "The reply says you can answer once these points are settled." : "Write your answer where the message says [Your answer]."}
                       </span>
                     </p>
@@ -184,7 +184,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
                   >
                     <span className="min-w-0 flex-1">
                       <span className="font-medium text-foreground">{s.label}</span>
-                      <span className="block text-[0.8125rem] text-body">{s.why}</span>
+                      <span className="block text-sm text-body">{s.why}</span>
                       <span className="sr-only">Adds the question: {s.text}</span>
                     </span>
                     <Plus aria-hidden className="text-primary" />
@@ -212,7 +212,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
               <Button onClick={onBrief} className="mt-3 h-9 px-3 max-lg:h-11">Open the Brief<ArrowRight aria-hidden /></Button>
             </div>
           ) : <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} link={link} />}
-          {message && <p data-length className="mt-2 text-[0.8125rem] text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.</p>}
+          {message && <p data-length className="mt-2 text-sm text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.</p>}
           <TheirAnswers state={state} reminder={reminder(picked, link)} onReply={onReply} />
         </section>
       </div>
@@ -253,7 +253,7 @@ function TheirAnswers({ state, reminder, onReply }: {
           <CopyButton label="Copy a Reminder" getText={() => reminder} variant="outline" icon={BellRing} />
         </div>
       )}
-      <p id="no-answers" role="status" className={cn("text-[0.8125rem] leading-snug text-unclear", text && "mt-2")}>
+      <p id="no-answers" role="status" className={cn("text-sm leading-snug text-unclear", text && "mt-2")}>
         {text && "There is no answer link in this text. Only answers your client gave on the answer page can be read."}
       </p>
       {state.answers.length > 0 && (
@@ -261,7 +261,7 @@ function TheirAnswers({ state, reminder, onReply }: {
           {state.answers.map((a) => (
             <li key={a.id} className="group/row flex items-start gap-2 py-2">
               <p className="min-w-0 flex-1">
-                <span className="block text-[0.8125rem] leading-snug text-muted-foreground">{a.question}</span>
+                <span className="block text-sm leading-snug text-muted-foreground">{a.question}</span>
                 <span className="block font-client text-base leading-snug break-words whitespace-pre-line text-foreground">
                   {a.item && <>{`\u201c${effectiveItems(state).find((i) => i.id === a.item)?.sourceQuote ?? ""}\u201d`}: </>}{a.text}
                 </span>

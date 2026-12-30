@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Actions } from "./cta";
 
 const HONEST = "The answers are examples we wrote. What is accepted and what is sent back is decided by the check your clients get.";
-const NOTE = "max-w-[46ch] text-[0.8125rem] leading-relaxed text-muted-foreground";
+const NOTE = "max-w-[46ch] text-sm leading-relaxed text-muted-foreground";
 const SPRING = { type: "spring", stiffness: 260, damping: 30 } as const;
 /** How long the finished block stays, counted in steps, and when the ways into the product join it. */
 export const STAY = 2.6;

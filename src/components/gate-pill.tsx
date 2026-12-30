@@ -23,9 +23,9 @@ export function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetr
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="measure -mr-2 flex min-h-9 flex-wrap items-center gap-x-3 rounded-lg px-2 text-body transition-colors hover:bg-recessed hover:text-foreground max-lg:min-h-10 max-lg:-ml-2"
+          className="-mr-1 flex min-h-8 flex-wrap items-center gap-x-2.5 rounded-full border border-border px-3 text-sm text-body transition-colors hover:border-input hover:text-foreground max-lg:min-h-10"
         >
-          <span className="block text-foreground">{engine}</span>
+          <span className="block font-medium text-foreground">{engine}</span>
           <span className="block">
             <AnimatedNumber value={t.verifiedQuotes} /> found, <AnimatedNumber value={stopped} />{" "}
             blocked/negated

@@ -94,7 +94,7 @@ function Range({ text, source, stopped, onStopped }: Pick<Props, "text" | "sourc
             className="mt-2 h-10 text-foreground"
           />
           <Button type="submit" className="mt-2 h-10 w-full px-3 max-lg:h-11" disabled={!claim.trim()}>Test Against Gate</Button>
-          <div className="mt-2 grid grid-cols-[auto_1fr] justify-items-start gap-x-3 text-[0.8125rem] text-body">
+          <div className="mt-2 grid grid-cols-[auto_1fr] justify-items-start gap-x-3 text-sm text-body">
             <span className="row-span-2 pt-1 max-lg:pt-2.5">Or try</span>
             {IDEAS.map((idea) => (
               <button
@@ -121,7 +121,7 @@ function Range({ text, source, stopped, onStopped }: Pick<Props, "text" | "sourc
             className="rounded-lg border border-border bg-background/50 px-3 py-2 text-left transition-[border-color,background-color,scale] duration-200 ease-spring hover:border-input hover:bg-recessed active:scale-[0.98] aria-pressed:border-select aria-pressed:bg-selected"
           >
             <span className="font-medium text-foreground">{attack.title}</span>
-            <span className="mt-0.5 block text-[0.8125rem] leading-snug text-body">{attack.description}</span>
+            <span className="mt-0.5 block text-sm leading-snug text-body">{attack.description}</span>
           </button>
         ))}
       </div>
@@ -175,7 +175,7 @@ function Chamber({ attack, result, landed }: { attack: Attack; result: AttackRes
             !landed ? "border-select" : rejected || item.exclusionFlag ? "border-missing" : verdict === "vague" ? "border-unclear" : "border-confirmed",
           )}
         >
-          <p className="text-xs text-body">Claim: “Confirmed”</p>
+          <p className="text-[0.8125rem] text-body">Claim: “Confirmed”</p>
           <p className="mt-1 leading-relaxed break-words text-foreground">
             {landed && matches === 0
               ? words.map(({ word, found, gap }, i) => (
@@ -197,7 +197,7 @@ function Chamber({ attack, result, landed }: { attack: Attack; result: AttackRes
             className={cn("absolute inset-y-1 w-1 rounded-full transition-colors duration-150", landed ? "bg-current" : "bg-input", landed && outcome.color)}
           />
           <span className={cn("relative grid size-10 place-items-center rounded-full border bg-card", landed ? cn("border-current", outcome.color) : "border-input text-body")}>
-            {landed ? <Icon aria-hidden className="size-5" /> : <span className="text-xs font-semibold">Gate</span>}
+            {landed ? <Icon aria-hidden className="size-5" /> : <span className="text-[0.8125rem] font-semibold">Gate</span>}
           </span>
         </div>
 
@@ -207,7 +207,7 @@ function Chamber({ attack, result, landed }: { attack: Attack; result: AttackRes
           transition={{ duration: 0.22, delay: landed ? 0.08 : 0 }}
           className="relative flex flex-col items-center gap-1.5 rounded-lg bg-background px-1 py-2 text-center"
         >
-          <span className="text-xs text-body">Lands as</span>
+          <span className="text-[0.8125rem] text-body">Lands as</span>
           <StatusBadge status={item.status} />
         </motion.div>
       </div>

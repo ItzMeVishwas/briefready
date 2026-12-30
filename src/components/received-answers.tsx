@@ -94,11 +94,11 @@ function Row({ placed: { answer, known, thing, verdict, added }, part, picked, o
     <li data-answer={answer.to} className={cn("flex items-start gap-3 py-3.5 transition-opacity", picked === false && "opacity-65")}>
       {picked !== null && <Checkbox checked={picked} onCheckedChange={onPick} aria-label={`Add this answer: ${answer.text}`} className="mt-1 max-lg:mt-1.5" />}
       <div className="min-w-0 flex-1">
-        <p className="text-[0.8125rem] leading-snug text-muted-foreground">{answer.question}</p>
+        <p className="text-sm leading-snug text-muted-foreground">{answer.question}</p>
         <p className="mt-1 font-client text-lg leading-snug break-words whitespace-pre-line text-foreground">
           {thing && <>{`\u201c${thing}\u201d`}: </>}{answer.text}
         </p>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className={cn("flex items-center gap-1 font-medium", clear ? "text-confirmed" : "text-unclear")}><Icon aria-hidden className="size-3.5" />{verdict.status}</span>
           {known || picked === null ? <span className="text-body">{label}</span> : (
             <span className="flex items-center gap-2 text-body">

@@ -45,7 +45,7 @@ interface Props {
 const messageClass = (text: string) =>
   cn(
     "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
-    text.length < 200 ? "text-[1.75rem] leading-[1.6] max-xl:text-[1.375rem] short:text-2xl" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+    text.length < 200 ? "text-[1.75rem] leading-[1.6] max-xl:text-[1.375rem] short:text-[1.375rem]" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
   );
 
 export const MARK_CLASS: Record<SegmentKind, string> = {
@@ -112,7 +112,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
       }
     >
       <SelectionBar text={text} details={details} area={area} onAdd={onAdd} />
-      <p ref={area} data-xray={xray || undefined} className={messageClass(text)}>
+      <p ref={area} data-xray={xray || undefined} className={cn("letter -mx-1 rounded-2xl rounded-tl-md px-4 py-3", messageClass(text))}>
         {segments.map((segment) => {
           const words = segment.pii ? <PiiValue detail={segment.pii} hidden={piiOn} /> : segment.text;
           const kind = segmentKind(segment);
@@ -172,7 +172,7 @@ export function ScanningPane({ text, names, piiOn, done }: { text: string; names
   return (
     <Pane title={MESSAGE_TITLE} snug bodyClassName="max-lg:min-h-72">
       <div className="relative overflow-hidden pb-3">
-        <p className={cn(messageClass(text), "text-body")}>
+        <p className={cn("letter rounded-2xl rounded-tl-md px-4 py-3", messageClass(text), "text-body")}>
           <PiiText text={text} span={[0, text.length]} details={details} hidden={piiOn} />
         </p>
         <div aria-hidden className="scanline" />

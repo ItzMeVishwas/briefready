@@ -45,7 +45,7 @@ export function SampleTabs({ draft, onSample }: Props) {
           title={s.description}
           aria-pressed={draft === s.text}
           onClick={() => onSample(s)}
-          className="relative h-9 rounded-lg px-3 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground lg:max-xl:px-1.5 lg:max-xl:text-[0.8125rem]"
+          className="relative h-9 rounded-lg px-3 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground lg:max-xl:px-1.5 lg:max-xl:text-sm"
         >
           {draft === s.text && <ActivePill id="sample-tab" className="border-transparent bg-recessed" />}
           <span className="relative">{s.title}</span>

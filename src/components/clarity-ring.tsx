@@ -63,7 +63,7 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
                   className="flex min-h-8 w-full items-center justify-between gap-3 rounded-md px-2 text-left text-foreground transition-colors hover:bg-accent"
                 >
                   {part.label}
-                  <span className={cn("flex items-center gap-1 text-xs font-medium", className)}>
+                  <span className={cn("flex items-center gap-1 text-[0.8125rem] font-medium", className)}>
                     <Icon aria-hidden className="size-3.5" />
                     {word}
                   </span>

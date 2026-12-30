@@ -24,7 +24,7 @@ export function AddTo({ children, onChoose, className, onOpenChange }: {
         <Button variant="outline" className={cn("h-8 px-2.5 max-lg:h-11", className)}>{children}</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56 p-1.5">
-        <DropdownMenuLabel className="px-2 py-1 text-[0.8125rem] font-normal text-muted-foreground">Which part is it about?</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-2 py-1 text-sm font-normal text-muted-foreground">Which part is it about?</DropdownMenuLabel>
         {DIMENSIONS.map((d) => (
           <DropdownMenuItem key={d.id} onSelect={() => onChoose(d.id)} className="min-h-8 px-2 text-foreground max-lg:min-h-11">{d.label}</DropdownMenuItem>
         ))}

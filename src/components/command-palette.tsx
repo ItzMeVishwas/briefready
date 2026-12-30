@@ -86,7 +86,7 @@ function Commands({ commands, onClose }: { commands: Command[]; onClose: () => v
           onKeyDown={onKeyDown}
           className="h-13 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <kbd className="rounded-md border border-input px-1.5 py-0.5 font-sans text-xs text-body max-sm:hidden">Esc</kbd>
+        <kbd className="rounded-md border border-input px-1.5 py-0.5 font-sans text-[0.8125rem] text-body max-sm:hidden">Esc</kbd>
       </div>
       <motion.ul layoutScroll ref={list} id="command-list" role="listbox" aria-label="Commands" className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-2">
         {found.map((command, i) => (

@@ -10,7 +10,7 @@ const STYLES: Record<Status, { icon: LucideIcon; className: string }> = {
 };
 
 export const badgeClass =
-  "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
+  "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap";
 
 export const statusClass = (status: Status) => STYLES[status].className;
 /** The colour alone, for a status that is one of many in a list. The icon and the word still go with it. */

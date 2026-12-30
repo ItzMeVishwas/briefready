@@ -26,7 +26,7 @@ describe("theme", () => {
   });
 
   it("puts a saved light theme on the page before the first paint", () => {
-    expect(firstPaint((...key: unknown[]) => (key[0] === THEME_KEY ? "light" : null))).toEqual({ theme: "light", bar: "#F1F4F9" });
+    expect(firstPaint((...key: unknown[]) => (key[0] === THEME_KEY ? "light" : null))).toEqual({ theme: "light", bar: "#E7EEFA" });
   });
 
   it("leaves the page as it was sent when the theme is dark or storage is blocked", () => {

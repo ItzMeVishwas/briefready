@@ -193,7 +193,7 @@ export function GuideLayer({ steps, guide, calm, waiting = false, paused = false
           </div>
         </div>
         <div className="mt-3 flex items-center gap-1 px-5 pb-4">
-          <p className="mr-auto flex items-center gap-2.5 text-[0.8125rem] whitespace-nowrap text-muted-foreground tabular-nums">
+          <p className="mr-auto flex items-center gap-2.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
             <span aria-hidden className="flex gap-1">
               {Array.from({ length: count }, (_, i) => <span key={i} className={cn("h-1 w-3 rounded-full transition-colors duration-300", i < nth ? "bg-primary" : "bg-edge-lit")} />)}
             </span>

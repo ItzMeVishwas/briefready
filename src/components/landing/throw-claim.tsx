@@ -25,7 +25,7 @@ export function ThrowClaim({ onThrow, className }: { onThrow: (claim: string) =>
       }}
       className={className}
     >
-      <div className="mb-1 flex flex-wrap items-center gap-x-4 text-body lg:max-xl:gap-x-3 lg:max-xl:text-[0.8125rem]">
+      <div className="mb-1 flex flex-wrap items-center gap-x-4 text-body lg:max-xl:gap-x-3 lg:max-xl:text-sm">
         <label htmlFor={id} className="font-medium text-foreground">Throw a claim</label>
         {EXAMPLES.map((example) => (
           <button

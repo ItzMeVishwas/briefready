@@ -23,6 +23,10 @@
   --color-recessed: var(--recessed);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-letter: var(--letter);
+  --color-letter-edge: var(--letter-edge);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -65,62 +69,69 @@
 }
 
 /*
- * One design in two lights. Obsidian is the dark desk and the default. Daylight is the same desk with the blinds
- * open. Every colour a component uses comes from here, so a surface can never be left behind in the other theme.
+ * Ink and letter paper, in two lights. Ink is the dark desk and the default. Daylight is the same desk with the blinds
+ * open. Six parts of ten are the desk, three are the sheets on it, and one is the blue that marks what can be pressed.
+ * Green, amber and rose are never decoration: they only ever say Confirmed, Unclear and Missing. Every colour a component uses comes from here, so a surface can never be left behind in the other theme.
  */
 :root {
-  --background: #080d1a;
-  --card: #0f172a;
-  --recessed: #141f36;
-  --border: #1e293b;
+  --background: #0a1129;
+  --card: #131c3e;
+  /* What a client wrote, wherever it stands: the letter on the desk. */
+  --letter: #1c2547;
+  --letter-edge: #8a8a92;
+  --recessed: #1b2650;
+  --border: #283463;
   /* Control outlines need 3:1 against the surface, which the hairline colour does not reach. */
-  --input: #64748b;
-  --foreground: #f1f5f9;
-  --body: #cbd5e1;
-  --muted-foreground: #94a3b8;
-  --popover: #141f36;
-  --popover-foreground: #f1f5f9;
-  --primary: #38bdf8;
-  --primary-foreground: #080d1a;
-  --secondary: #141f36;
-  --secondary-foreground: #f1f5f9;
-  --muted: #141f36;
-  --accent: #1e293b;
-  --accent-foreground: #f1f5f9;
-  --destructive: #fb7185;
-  --ring: #38bdf8;
-  --select: #38bdf8;
-  --confirmed: #34d399;
-  --confirmed-surface: #052e24;
-  --confirmed-border: #065f46;
-  --unclear: #fbbf24;
-  --unclear-surface: #2e1f05;
-  --unclear-border: #78350f;
-  --missing: #fb7185;
-  --missing-surface: #2c0a14;
-  --missing-border: #881337;
-  --selected: #0c2a3f;
-  --on-selected: #bae6fd;
+  --input: #7888b7;
+  --foreground: #fbf7ec;
+  --body: #dfe2eb;
+  --muted-foreground: #b0bad4;
+  --popover: #1b2650;
+  --popover-foreground: #fbf7ec;
+  --primary: #96b7ff;
+  --primary-foreground: #0a1129;
+  /* The one thing to press next. Paper on the dark desk, ink on the light one, so nothing else looks like it. */
+  --action: #f7efdb;
+  --on-action: #0a1129;
+  --secondary: #1b2650;
+  --secondary-foreground: #fbf7ec;
+  --muted: #1b2650;
+  --accent: #222f5c;
+  --accent-foreground: #fbf7ec;
+  --destructive: #ff8fa0;
+  --ring: #96b7ff;
+  --select: #96b7ff;
+  --confirmed: #45d6a0;
+  --confirmed-surface: #0b3636;
+  --confirmed-border: #1d7463;
+  --unclear: #fcc34a;
+  --unclear-surface: #3a2d18;
+  --unclear-border: #8f6a22;
+  --missing: #ff8fa0;
+  --missing-surface: #431b31;
+  --missing-border: #a04260;
+  --selected: #263d7c;
+  --on-selected: #e3ebff;
   /* The document: a lit surface one step above the desk, never a different material. */
-  --sheet: #111b30;
-  --sheet-top: #16223b;
-  --sheet-edge: #2a3a56;
+  --sheet: #141e43;
+  --sheet-top: #19254f;
+  --sheet-edge: #33447e;
   /* Light on glass, and what falls behind things. */
-  --glint: #bae6fd;
-  --edge-lit: #334155;
-  --shade: 2 6 16;
+  --glint: #f7efdb;
+  --edge-lit: #3b4c89;
+  --shade: 3 7 24;
   --shade-strength: 0.55;
-  --scrim: rgb(5 8 17 / 0.75);
-  --guide-shade: rgb(3 6 14 / 0.62);
-  --scrollbar: rgb(100 116 139 / 0.6);
-  --scrollbar-hover: rgb(148 163 184 / 0.9);
-  --glass-deep: #0c2a3f;
-  --glass-line: #7dd3fc;
+  --scrim: rgb(6 11 29 / 0.76);
+  --guide-shade: rgb(4 8 24 / 0.64);
+  --scrollbar: rgb(123 141 192 / 0.6);
+  --scrollbar-hover: rgb(173 185 217 / 0.9);
+  --glass-deep: #1a2c66;
+  --glass-line: #a9c4ff;
   /* Fills of solid shapes. Text in the same state uses the darker or lighter tone that stays readable. */
-  --confirmed-tone: #34d399;
-  --unclear-tone: #fbbf24;
-  --missing-tone: #fb7185;
-  --pane-lit: #f1f5f9;
+  --confirmed-tone: #45d6a0;
+  --unclear-tone: #fcc34a;
+  --missing-tone: #ff8fa0;
+  --pane-lit: #fbf7ec;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -130,50 +141,54 @@
   --confirmed-tone: #10b981;
   --unclear-tone: #f59e0b;
   --missing-tone: #f43f5e;
-  --background: #f1f4f9;
+  --background: #e7eefa;
   --card: #ffffff;
-  --recessed: #e8edf5;
-  --border: #d3dbe7;
-  --input: #6b7b93;
-  --foreground: #0b1322;
-  --body: #2b3850;
-  --muted-foreground: #4d5c75;
+  --letter: #fffcf4;
+  --letter-edge: #9dadd6;
+  --recessed: #dbe5f5;
+  --border: #c5cfe8;
+  --input: #5f6e9a;
+  --foreground: #0a1433;
+  --body: #1d294e;
+  --muted-foreground: #414d74;
   --popover: #ffffff;
-  --popover-foreground: #0b1322;
-  --primary: #0369a1;
+  --popover-foreground: #0a1433;
+  --primary: #1d46c8;
   --primary-foreground: #ffffff;
-  --secondary: #e8edf5;
-  --secondary-foreground: #0b1322;
-  --muted: #e8edf5;
-  --accent: #e8edf5;
-  --accent-foreground: #0b1322;
+  --action: #1d46c8;
+  --on-action: #ffffff;
+  --secondary: #dbe5f5;
+  --secondary-foreground: #0a1433;
+  --muted: #dbe5f5;
+  --accent: #dbe5f5;
+  --accent-foreground: #0a1433;
   --destructive: #a8123b;
-  --ring: #0369a1;
-  --select: #0369a1;
+  --ring: #1d46c8;
+  --select: #1d46c8;
   --confirmed: #05603f;
-  --confirmed-surface: #d8f1e5;
+  --confirmed-surface: #cfeede;
   --confirmed-border: #6fb59a;
-  --unclear: #854a05;
-  --unclear-surface: #fbebc6;
+  --unclear: #7c4303;
+  --unclear-surface: #fae7b8;
   --unclear-border: #cfa04d;
   --missing: #a8123b;
-  --missing-surface: #fbe0e6;
+  --missing-surface: #fbdce3;
   --missing-border: #d98ba0;
-  --selected: #d9ecfa;
-  --on-selected: #0b4166;
+  --selected: #d3e0ff;
+  --on-selected: #102c78;
   --sheet: #ffffff;
   --sheet-top: #ffffff;
-  --sheet-edge: #d3dbe7;
-  --glint: #0284c7;
-  --edge-lit: #a9b8cc;
-  --shade: 30 48 80;
-  --shade-strength: 0.14;
-  --scrim: rgb(30 41 59 / 0.45);
-  --guide-shade: rgb(30 41 59 / 0.34);
-  --scrollbar: rgb(77 92 117 / 0.45);
-  --scrollbar-hover: rgb(43 56 80 / 0.7);
-  --glass-deep: #cfe6f6;
-  --glass-line: #0369a1;
+  --sheet-edge: #bcc8e6;
+  --glint: #3b63e0;
+  --edge-lit: #9dadd6;
+  --shade: 24 40 96;
+  --shade-strength: 0.18;
+  --scrim: rgb(18 30 72 / 0.45);
+  --guide-shade: rgb(18 30 72 / 0.36);
+  --scrollbar: rgb(65 77 116 / 0.5);
+  --scrollbar-hover: rgb(29 41 78 / 0.75);
+  --glass-deep: #d3dffb;
+  --glass-line: #1d46c8;
 }
 
 @layer base {
@@ -346,6 +361,12 @@
   border: 1px solid var(--sheet-edge);
   background: linear-gradient(178deg, var(--sheet-top), var(--sheet) 12rem);
   box-shadow: 0 24px 48px -28px rgb(var(--shade) / var(--shade-strength)), 0 2px 6px -2px rgb(var(--shade) / calc(var(--shade-strength) * 0.5));
+}
+/* What the client wrote. A letter keeps its own paper, warmer than everything around it, on every screen it is shown on. */
+@utility letter {
+  border: 1px solid var(--letter-edge);
+  background: var(--letter);
+  box-shadow: 0 14px 28px -20px rgb(var(--shade) / var(--shade-strength)), 0 1px 3px -1px rgb(var(--shade) / calc(var(--shade-strength) * 0.5));
 }
 @utility lift {
   box-shadow: 0 20px 40px -12px rgb(var(--shade) / var(--shade-strength)), 0 4px 10px -4px rgb(var(--shade) / calc(var(--shade-strength) * 0.6));

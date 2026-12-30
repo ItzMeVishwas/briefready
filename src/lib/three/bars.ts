@@ -1,7 +1,7 @@
 import { CanvasTexture, LinearMipmapLinearFilter, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import type { Palette } from "./palette";
 import { STUDIO, studioUniforms } from "./studio";
-import { inTwo } from "./words";
+import { shorten } from "./words";
 
 export const BARS = 7;
 /** What a bar measures, and where its words stand in it. Places are in pixels of a row that is 160 high. */
@@ -14,7 +14,7 @@ export interface Shape {
 }
 export const WIDE: Shape = { half: new Vector3(3.25, 0.32, 1.15), gap: 0.14, name: { size: 53, x: 48, y: 98 }, line: { size: 96, x: 630, y: 80 } };
 /** For the workspace, where the bars stand smaller, so their names are written larger. */
-export const DESK: Shape = { half: new Vector3(3.25, 0.34, 1.15), gap: 0.12, name: { size: 57, x: 44, y: 100 }, line: { size: 96, x: 622, y: 80 } };
+export const DESK: Shape = { half: new Vector3(3.25, 0.34, 1.15), gap: 0.12, name: { size: 55, x: 44, y: 99 }, line: { size: 94, x: 636, y: 80 } };
 export const COLUMN: Shape = { half: new Vector3(1.86, 0.36, 0.8), gap: 0.13, name: { size: 45, x: 34, y: 54 }, line: { size: 76, x: 34, y: 112 } };
 /** For a phone: shorter bars, with the name of the part above what the client said. */
 export const TALL: Shape = { half: new Vector3(1.72, 0.36, 0.8), gap: 0.14, name: { size: 44, x: 34, y: 54 }, line: { size: 76, x: 34, y: 112 } };
@@ -141,8 +141,6 @@ const FRAGMENT = /* glsl */ `
     vec3 color = vec3(0.0);
     vec3 left = vec3(1.0);
     int bar = -1;
-    // Words seen straight through the front are drawn apart from the glass, sharper than it can draw them.
-    bool direct = false;
     bool mirrored = false;
     bool ended = false;
 
@@ -163,8 +161,8 @@ const FRAGMENT = /* glsl */ `
           // The lamp stands behind the bars, so what they gather falls towards the reader.
           vec2 fall = vec2(from.x * 0.24, (from.z - uHalf.z - 0.9) * 0.62);
           float web = uShine > 0.12 ? caustic(from.xz * vec2(1.0, 1.5)) * exp(-dot(fall, fall) * 1.5) * uShine : 0.0;
-          dim += mix(uSum, uPale, 0.45) * web * 0.55;
-          pale = mix(pale, mix(uSum, vec3(1.0), 0.35), web * 0.5);
+          dim += mix(uSum, uPale, 0.45) * web * 0.24;
+          pale = mix(pale, mix(uSum, vec3(1.0), 0.35), web * 0.3);
           color += left * mix(pale, dim, uDark);
           // What the floor gives back is fainter the straighter one looks at it, and fades towards its far end.
           left *= mix(0.2, 0.7, pow(1.0 + dir.y, 3.0)) * lit;
@@ -185,14 +183,13 @@ const FRAGMENT = /* glsl */ `
         vec3 at = from - uMiddle[bar];
         vec4 state = uState[bar];
         vec3 normal = surface(at);
-        direct = turn == 0 && normal.z > 0.5;
         float facing = clamp(-dot(normal, dir), 0.0, 1.0);
         float shine = (0.05 + 0.95 * pow(1.0 - facing, 5.0)) * state.x;
         color += left * shine * room(reflect(dir, normal));
         // The cut edge: a fine line, dashed while the bar is open.
         float line = 1.0 - smoothstep(uPixel * 0.7, uPixel * 1.9, toEdge(at));
         float dash = step(fract((at.x + at.z + at.y) * 3.2), 0.56);
-        float drawn = line * mix(dash * mix(0.5, 0.95, state.z), 0.62, state.x) * state.w;
+        float drawn = line * mix(dash * mix(mix(0.85, 0.6, uDark), 0.95, state.z), 0.62, state.x) * state.w;
         vec4 mark = uMark[bar];
         if (mark.z > 0.001 && normal.z > 0.5) {
           // A ring runs along the face from where it was struck.
@@ -214,7 +211,9 @@ const FRAGMENT = /* glsl */ `
       float path = max(0.0, min(reach.x, min(reach.y, reach.z)));
       // The words stand in one plane just behind the front face.
       float crosses = (uHalf.z - ${DEEP.toFixed(3)} - at.z) / dir.z;
-      if (!direct && crosses > 0.0 && crosses < path) {
+      // The reader sees them through the front, where they are drawn apart from the glass. Here only the floor mirrors
+      // them. Inside a bar their reflection on its cut end looks like a smudge.
+      if (mirrored && crosses > 0.0 && crosses < path) {
         vec3 met = at + dir * crosses;
         float shown = 1.0 - smoothstep(-0.25, 0.25, met.x - mix(-uHalf.x - 0.3, uHalf.x + 0.3, state.y));
         vec3 ink = words(bar, met, shown, min(4.0, float(turn) * 0.75));
@@ -227,9 +226,9 @@ const FRAGMENT = /* glsl */ `
       float rim = exp(-toEdge(end) * 11.0);
       float glass = state.x;
       // Light runs along the bar and collects where it was cut.
-      vec3 glow = (mix(tone, uPale, 0.22) * rim * 0.24 + tone * (path * 0.016 + 0.012)) * swept * glass * (1.0 + state.z * 0.8) * mix(0.35, 1.0, uDark);
+      vec3 glow = (mix(tone, uPale, 0.22) * rim * mix(0.24, 0.15, uDark) + tone * (path * 0.016 + 0.012)) * swept * glass * (1.0 + state.z * 0.8) * mix(0.35, 1.0, uDark);
       color += left * glow;
-      left *= mix(vec3(1.0), exp(-(1.0 - tone) * path * mix(0.13, 0.42, uDark) * swept) * 0.985, glass);
+      left *= mix(vec3(1.0), exp(-(1.0 - tone) * path * mix(0.1, 0.42, uDark) * swept) * 0.985, glass);
       color += left * tone * (0.02 + state.z * 0.03) * (1.0 - glass) * state.w;
 
       vec3 wall = surface(end);
@@ -289,8 +288,8 @@ export class Glass extends ShaderMaterial {
 }
 
 const ROW = 160;
-/** The size of the smallest letters, as a part of the full size. */
-const SMALLEST = 0.56;
+/** The size of the smallest letters, as a part of the full size. A longer line ends early instead. */
+const SMALLEST = 0.68;
 
 /** What is engraved in each bar. Its name is drawn in red, the client's words in green and the gap in blue, so the glass can tell them apart. */
 export class Words extends CanvasTexture {
@@ -340,18 +339,11 @@ export class Words extends CanvasTexture {
         pen.font = `400 ${size}px ${fonts.client}`;
         return pen.measureText(text).width;
       };
-      // One row if it fits in letters that are still easy to read, and otherwise two.
-      const alone = Math.min(full, (full * room) / wide(full)(line));
-      const longest = (parts: string[]) => Math.max(...parts.map(wide(full)));
-      let rows = alone < full * 0.74 ? inTwo(line, wide(full)) : [line];
-      // Letters stay large enough to read, so a very long line ends early. The list beside the glass has all of it.
-      for (let words = line.split(" "); longest(rows) * SMALLEST > room && words.length > 2; ) {
-        words = words.slice(0, -1);
-        rows = inTwo(`${words.join(" ").replace(/[\s;,.:]+$/, "")}\u2026`, wide(full));
-      }
-      const size = rows.length === 1 ? alone : Math.min(full * 0.62, (full * room) / longest(rows));
+      const across = wide(full);
+      const shown = shorten(line, (part) => across(part) * SMALLEST <= room);
+      const size = Math.min(full, (full * room) / across(shown));
       pen.font = `400 ${size}px ${fonts.client}`;
-      rows.forEach((row, i) => pen.fillText(row, start, top + middle + size * (0.28 + (i - (rows.length - 1) / 2) * 1.06)));
+      pen.fillText(shown, start, top + middle + size * 0.28);
     }
     pen.restore();
     this.needsUpdate = true;

@@ -141,14 +141,14 @@ function Line({ line: { text, at, to, proof }, lit, onLit, onShow }: { line: Che
           onPointerLeave={(e) => e.pointerType === "mouse" && onLit(null)}
           onFocus={() => onLit(key(at))}
           onBlur={() => onLit(null)}
-          className={cn("mt-0.5 -ml-1.5 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] transition-colors hover:bg-selected hover:text-on-selected max-lg:min-h-11", active ? "bg-selected text-on-selected" : className)}
+          className={cn("mt-0.5 -ml-1.5 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-sm transition-colors hover:bg-selected hover:text-on-selected max-lg:min-h-11", active ? "bg-selected text-on-selected" : className)}
         >
           <Icon aria-hidden className="size-3.5 shrink-0" />
           {words}
           <span className="measure"><span className="sr-only">, characters </span>{at[0] + 1}–{at[1]}</span>
         </button>
       ) : (
-        <p className={cn("mt-1 flex items-start gap-1.5 text-[0.8125rem] leading-snug", className)}>
+        <p className={cn("mt-1 flex items-start gap-1.5 text-sm leading-snug", className)}>
           <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
           <span>{words}{to && <span className="block text-muted-foreground">Asked: {to}</span>}</span>
         </p>

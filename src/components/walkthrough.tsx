@@ -129,7 +129,7 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
 
       <div className="mt-5 flex items-center justify-between border-t pt-3">
         <Button variant="ghost" disabled={at === 0} onClick={() => go(at - 1)} className="-ml-2 h-9 px-2 text-body max-lg:h-11"><ArrowLeft aria-hidden />Back</Button>
-        <p className="text-[0.8125rem] text-muted-foreground max-lg:hidden">Number keys choose, arrow keys move, Ctrl+Z takes a choice back</p>
+        <p className="text-sm text-muted-foreground max-lg:hidden">Number keys choose, arrow keys move, Ctrl+Z takes a choice back</p>
         <Button variant="ghost" disabled={!point} onClick={() => go(at + 1)} className="-mr-2 h-9 px-2 text-body max-lg:h-11">{point?.decision === "open" ? "Decide Later" : "Next"}<ArrowRight aria-hidden /></Button>
       </div>
     </div>
@@ -155,7 +155,7 @@ function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onC
     <div data-review-item={point.quote ? point.id : undefined} className="pt-5">
       <p className="flex items-center gap-2 text-muted-foreground">
         {point.part}
-        <span className={cn("flex items-center gap-1 text-[0.8125rem] font-medium", className)}><Icon aria-hidden className="size-3.5" />{word}</span>
+        <span className={cn("flex items-center gap-1 text-sm font-medium", className)}><Icon aria-hidden className="size-3.5" />{word}</span>
       </p>
       <h3 ref={headingRef} tabIndex={-1} className="mt-2 rounded-sm text-[clamp(1.375rem,1.1rem+1cqi,1.875rem)] leading-snug font-semibold tracking-tight text-balance outline-none">
         {quote ? (
@@ -183,7 +183,7 @@ function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onC
                 <kbd aria-hidden className="measure mt-px grid size-5 shrink-0 place-items-center rounded border border-input text-body max-lg:hidden">{i + 1}</kbd>
                 <span className="min-w-0">
                   <span className="block font-medium text-foreground">{choice.label}</span>
-                  <span className="mt-0.5 block text-[0.8125rem] leading-snug text-body">{choice.means}</span>
+                  <span className="mt-0.5 block text-sm leading-snug text-body">{choice.means}</span>
                 </span>
                 {chosen && <Check aria-hidden className="ml-auto size-4 shrink-0 self-center text-primary" />}
               </button>

@@ -185,7 +185,7 @@ function Unused({ text, items, replaced, details, hidden, onAdd }: { text: strin
   return (
     <section data-unused aria-labelledby="unused" className="mt-6 mb-3 rounded-lg bg-recessed/60 px-3.5 py-3">
       <h3 id="unused" className="font-medium text-foreground">Not used in the review</h3>
-      <p className="mt-0.5 text-[0.8125rem] text-body">The client wrote this, and no item quotes it. Add it if it matters.</p>
+      <p className="mt-0.5 text-sm text-body">The client wrote this, and no item quotes it. Add it if it matters.</p>
       <ul className="mt-2 space-y-1.5">
         {unused.map((span) => (
           <li key={span[0]} className="flex items-center justify-between gap-3">
@@ -281,7 +281,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
           </p>
         )}
         {vague && item.status === "Unclear" && (
-          <span data-impact className="ml-auto hidden shrink-0 py-1.5 text-[0.8125rem] leading-none text-body @xl:block">{impactOf(vague, vagueTerms)}</span>
+          <span data-impact className="ml-auto hidden shrink-0 py-1.5 text-sm leading-none text-body @xl:block">{impactOf(vague, vagueTerms)}</span>
         )}
         <StatusMenu item={item} dimension={dimension} onChoose={choose} focusOnClose={detailInput} />
       </div>
@@ -289,7 +289,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
       {ask && (item.sourceQuote || item.label || item.blockedClaim) && <p className="mt-0.5 max-w-[64ch]"><Ask>{ask}</Ask></p>}
 
       {(proof !== "holds" || fromUser(item) || item.exclusionFlag || item.answer || trace) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
           {proof !== "holds" && (
             <motion.span
               key={proof}
@@ -345,7 +345,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
 
 /** The question that would settle an open item, already in the reply. */
 const Ask = ({ children }: { children: string }) => (
-  <span data-ask className="leading-snug text-muted-foreground max-lg:text-[0.8125rem] short:text-[0.8125rem]"><span className="sr-only">. The reply asks: </span>{children}</span>
+  <span data-ask className="leading-snug text-muted-foreground max-lg:text-sm short:text-sm"><span className="sr-only">. The reply asks: </span>{children}</span>
 );
 
 /** Names the exact wording that raised the flag, so the user can judge it without hunting for it. */
@@ -399,7 +399,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`Status of ${item.label ?? dimension}: ${item.status}. Change status`}
-        className={cn(badgeClass, statusTone(item.status), "-mr-1.5 min-h-7 overflow-hidden border-transparent text-[0.8125rem] transition-colors duration-200 hover:bg-recessed aria-expanded:bg-recessed max-lg:min-h-9 max-lg:px-2")}
+        className={cn(badgeClass, statusTone(item.status), "-mr-1.5 min-h-7 overflow-hidden border-transparent text-sm transition-colors duration-200 hover:bg-recessed aria-expanded:bg-recessed max-lg:min-h-9 max-lg:px-2")}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
@@ -430,7 +430,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
             <StatusIcon status={o.status} className="mt-0.5" />
             <span>
               <span className="block text-foreground">{o.text}</span>
-              <span className="block text-[0.8125rem] text-body">{o.means}</span>
+              <span className="block text-sm text-body">{o.means}</span>
             </span>
           </DropdownMenuItem>
         ))}
