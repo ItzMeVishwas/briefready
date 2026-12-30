@@ -46,7 +46,7 @@ function Side({ title, text, className, children }: { title: string; text: strin
 function OffsetMap() {
   const { masked, replacements } = piiStory();
   const width = Math.max(PII_LINE.length, masked.length);
-  const line = "block font-mono font-stretch-75% text-[clamp(1.05rem,4.6vw,1.75rem)] leading-none whitespace-pre lg:text-[clamp(1.1rem,1.75vw,1.55rem)]";
+  const line = "block font-mono font-stretch-75% text-[clamp(1.05rem,4.6vw,1.75rem)] leading-none whitespace-pre lg:text-[clamp(1.2rem,2.1vw,1.95rem)]";
   const cut = (text: string, spans: Array<readonly [number, number]>, className: string) =>
     spans.flatMap(([from, to], i) => [
       text.slice(spans[i - 1]?.[1] ?? 0, from),
@@ -54,25 +54,31 @@ function OffsetMap() {
       i === spans.length - 1 ? text.slice(to) : "",
     ]);
   return (
-    <figure className="w-fit max-w-full">
-      <p className="mb-3 text-body">In your browser</p>
-      <p className={`${line} text-foreground`}>{cut(PII_LINE, replacements.map((r) => [r.start, r.end] as const), "text-primary")}</p>
-      <div className={line}>
-        <svg aria-hidden data-offset-map viewBox={`0 0 ${width} 10`} preserveAspectRatio="none" className="my-3 h-20 lg:h-44" style={{ width: `${width}ch` }}>
-          {replacements.map((r) => (
-            <path
-              key={r.token}
-              d={`M${r.start} 0H${r.end}C${r.end} 5 ${r.maskedEnd} 5 ${r.maskedEnd} 10H${r.maskedStart}C${r.maskedStart} 5 ${r.start} 5 ${r.start} 0Z`}
-              fill="var(--primary)"
-              fillOpacity={0.14}
-              stroke="var(--primary)"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-        </svg>
+    <figure className="w-fit max-w-full perspective-[1300px]">
+      <div className="transform-3d motion-safe:lg:[transform:rotateX(10deg)_rotateY(13deg)]">
+        <div className="glass-slab relative px-4 py-4 transform-3d lg:px-5">
+          <p className="mb-3 text-body">In your browser</p>
+          <p className={`${line} text-foreground`}>{cut(PII_LINE, replacements.map((r) => [r.start, r.end] as const), "text-primary")}</p>
+        </div>
+        <div className={`${line} px-4 lg:px-5`}>
+          <svg aria-hidden data-offset-map viewBox={`0 0 ${width} 10`} preserveAspectRatio="none" className="mt-5 mb-1 h-20 lg:h-36" style={{ width: `${width}ch` }}>
+            {replacements.map((r) => (
+              <path
+                key={r.token}
+                d={`M${r.start} 0H${r.end}C${r.end} 5 ${r.maskedEnd} 5 ${r.maskedEnd} 10H${r.maskedStart}C${r.maskedStart} 5 ${r.start} 5 ${r.start} 0Z`}
+                fill="var(--primary)"
+                fillOpacity={0.14}
+                stroke="var(--primary)"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </svg>
+        </div>
+        <div className="glass-slab relative px-4 py-4 transform-3d lg:px-5">
+          <p className={`${line} text-foreground`}>{cut(masked, replacements.map((r) => [r.maskedStart, r.maskedEnd] as const), "text-primary")}</p>
+          <figcaption className="mt-3 text-body">What is sent to the AI</figcaption>
+        </div>
       </div>
-      <p className={`${line} text-foreground`}>{cut(masked, replacements.map((r) => [r.maskedStart, r.maskedEnd] as const), "text-primary")}</p>
-      <figcaption className="mt-3 text-body">What is sent to the AI</figcaption>
     </figure>
   );
 }

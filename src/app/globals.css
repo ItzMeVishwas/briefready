@@ -383,6 +383,48 @@
   }
 }
 
+/* A thick sheet of glass that is seen from above and from its right, so its front and right edges show. */
+@utility glass-slab {
+  --edge: color-mix(in oklab, var(--primary) 34%, var(--border));
+  --cut: 20px;
+  border-radius: 3px;
+  background:
+    linear-gradient(112deg, color-mix(in oklab, var(--pane-lit) 9%, transparent), transparent 22% 60%, color-mix(in oklab, var(--pane-lit) 6%, transparent) 61% 70%, transparent 71%),
+    linear-gradient(180deg, color-mix(in oklab, var(--primary) 7%, var(--card)), color-mix(in oklab, var(--primary) 3%, var(--card)));
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  &::after,
+  &::before {
+    content: "";
+    position: absolute;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 52%, var(--card)), color-mix(in oklab, var(--primary) 20%, var(--card)) 30% 74%, color-mix(in oklab, var(--primary) 60%, var(--card)));
+  }
+  &::after {
+    inset-block: 0;
+    right: 0;
+    width: var(--cut);
+    transform-origin: right;
+    transform: rotateY(-90deg);
+  }
+  &::before {
+    inset-inline: 0;
+    top: 100%;
+    height: var(--cut);
+    transform-origin: top;
+    transform: rotateX(-90deg);
+  }
+}
+
+/* The claim, as a small plate that is moved over the message. */
+@utility claim-plate {
+  border: 1.5px solid color-mix(in oklab, var(--tone) 82%, var(--pane-lit));
+  border-radius: 4px;
+  background:
+    linear-gradient(112deg, color-mix(in oklab, var(--pane-lit) 22%, transparent), transparent 34%),
+    color-mix(in oklab, var(--tone) 17%, var(--under, transparent));
+  box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--tone) 46%, transparent);
+  transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
+}
+
 /* One of a row of standing panes, turned a little so its cut edge shows, with its reflection on the floor. */
 @utility try-pane {
   --try-none: color-mix(in oklab, var(--input) 88%, var(--foreground));

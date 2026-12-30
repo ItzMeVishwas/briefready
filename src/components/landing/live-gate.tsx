@@ -1,26 +1,26 @@
 "use client";
 
-import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { GateReadout } from "@/components/gate-readout";
 import { Input } from "@/components/ui/input";
 import { readClaim, SANDBOX_CLAIMS, type GateReading } from "@/lib/landing/story";
 import { SAMPLES } from "@/lib/samples";
 import { cn } from "@/lib/utils";
-import { Ruler } from "./ruler";
+import { Desk } from "./desk";
 
 const MARK = { passed: "evidence-confirmed", vague: "evidence-unclear", negated: "evidence-excluded", blocked: "", instruction: "" } as const;
-const TICKS = { passed: "confirmed", vague: "unclear", negated: "missing", blocked: "missing", instruction: "missing" } as const;
 const messages = SAMPLES.filter((s) => SANDBOX_CLAIMS.some((c) => c.sample === s.id));
 
 /** The real gate, running in the visitor's browser on every keystroke. */
 export function LiveGate({ start }: { start: string }) {
   const [claim, setClaim] = useState("Don't include a blog");
   const [sample, setSample] = useState(start);
+  const picks = useRef(0);
+  const [run, setRun] = useState<number | null>(0);
   const id = useId();
   const checked = useDeferredValue(claim.trim());
   const { text } = messages.find((s) => s.id === sample) ?? messages[0];
   const reading = useMemo(() => (checked ? readClaim(text, checked) : null), [text, checked]);
-  const span = reading?.span ?? null;
 
   const pick = (made: boolean) => SANDBOX_CLAIMS.filter((c) => Boolean(c.made) === made).map((c) => (
     <button
@@ -29,6 +29,7 @@ export function LiveGate({ start }: { start: string }) {
       aria-pressed={claim === c.claim}
       onClick={() => {
         setClaim(c.claim);
+        setRun(++picks.current);
         if (c.sample) setSample(c.sample);
       }}
       className={cn(
@@ -43,30 +44,10 @@ export function LiveGate({ start }: { start: string }) {
   return (
     <div data-sandbox={sample} className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:gap-x-20">
       <div className="min-w-0">
-      {/* Both messages share one cell, so changing between them moves nothing below. */}
-      <div className="grid">
-        {messages.map((s) => {
-          const shown = s.text === text;
-          return (
-            <div key={s.id} className={cn("col-start-1 row-start-1 transition-opacity duration-300", !shown && "invisible opacity-0")}>
-              <p className="mb-3 text-body">{s.title}</p>
-              <p className="font-client text-[1.625rem] leading-[1.5] lg:text-[clamp(1.75rem,2.5vw,2.25rem)] text-foreground">
-                {shown && reading ? <Marked text={text} reading={reading} /> : s.text}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-        <Ruler
-          text={text}
-          className="mt-6 h-9"
-          window={reading?.verdict === "negated" ? reading.window : null}
-          spans={span && reading ? [{ from: span[0] + 1, to: span[1], tone: TICKS[reading.verdict] }] : []}
-        />
-        <p role="status" data-live-verdict={reading?.verdict} className="mt-4 min-h-14 text-base leading-relaxed">
+        <Desk messages={messages} shown={sample} claim={checked} reading={reading} run={run} mark={(words, found) => <Marked text={words} reading={found} />} />
+        <p role="status" data-live-verdict={reading?.verdict} className="min-h-14 text-base leading-relaxed">
           {reading ? <GateReadout reading={reading} length={text.length} /> : <span className="text-body">Type a claim, or pick one.</span>}
         </p>
-
       </div>
       <div className="space-y-7 max-lg:border-t max-lg:pt-6">
         <div>
@@ -82,7 +63,10 @@ export function LiveGate({ start }: { start: string }) {
           <Input
             id={id}
             value={claim}
-            onChange={(e) => setClaim(e.target.value)}
+            onChange={(e) => {
+              setClaim(e.target.value);
+              setRun(null);
+            }}
             maxLength={80}
             autoComplete="off"
             spellCheck={false}
