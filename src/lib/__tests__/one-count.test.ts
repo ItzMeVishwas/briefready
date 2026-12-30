@@ -74,8 +74,8 @@ describe("what the sender wrote is marked wherever the brief goes", () => {
     const text = formatBrief(briefDocument(edited));
     expect(text).toContain("- [ ] Booking form, staff calendar and SMS reminders *");
     expect(text).toContain("- [ ] Loyalty card *");
-    expect(text).toContain("* Written by hand. The client's message does not say this.");
-    expect(formatBrief(briefDocument(start))).not.toContain("*  Written");
+    expect(text).toContain("Lines marked * were written by hand. The client's message does not say them.");
+    expect(formatBrief(briefDocument(start))).not.toContain("written by hand");
     expect(formatBrief(briefDocument(start))).not.toMatch(/ \*$/m);
   });
 

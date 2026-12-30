@@ -87,7 +87,7 @@ function Opened({ brief }: { brief: SharedBrief }) {
               <div key={id} data-part={id} className="grid gap-x-8 gap-y-1.5 border-b py-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
                 <dt className="pt-1 text-muted-foreground">{DIMENSIONS.find((d) => d.id === id)!.label}</dt>
                 <dd className="space-y-3">
-                  {lines.length === 0 ? <ToBeConfirmedBadge /> : lines.map((line, i) => <Line key={i} line={line} lit={lit} onLit={setLit} onShow={show} />)}
+                  {lines.length === 0 ? <div className="pt-1"><ToBeConfirmedBadge /></div> : lines.map((line, i) => <Line key={i} line={line} lit={lit} onLit={setLit} onShow={show} />)}
                 </dd>
               </div>
             ))}

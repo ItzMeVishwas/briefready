@@ -37,7 +37,7 @@ export interface BriefDocument {
 }
 
 const OWN = " *";
-const OWN_MEANS = "* Written by hand. The client's message does not say this.";
+const OWN_MEANS = "Lines marked * were written by hand. The client's message does not say them.";
 
 export function formatBrief({ fields, checklist, openPoints }: BriefDocument): string {
   const sections = [
