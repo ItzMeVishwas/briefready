@@ -22,7 +22,7 @@ export function MessagePreview({ questions, format, tone }: { questions: Questio
       style={{ borderRadius: email ? 10 : 18 }}
       className={cn(
         "overflow-hidden border leading-relaxed break-words text-foreground",
-        email ? "border-input bg-background/80" : "ml-auto w-[92%] border-select bg-selected",
+        email ? "border-input bg-background" : "ml-auto w-[92%] border-select bg-selected",
       )}
     >
       <motion.div layout="position" transition={SPRING} className={cn("flex items-baseline gap-2", email ? "border-b px-4 py-2.5" : "px-4 pt-3 text-on-selected")}>

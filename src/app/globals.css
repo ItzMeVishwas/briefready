@@ -44,6 +44,7 @@
   --color-missing-surface: var(--missing-surface);
   --color-missing-border: var(--missing-border);
   --color-selected: var(--selected);
+  --color-edge-lit: var(--edge-lit);
   --color-on-selected: var(--on-selected);
 
   --radius-sm: 4px;
@@ -285,13 +286,21 @@
   box-shadow: 0 20px 40px -12px rgb(var(--shade) / var(--shade-strength)), 0 4px 10px -4px rgb(var(--shade) / calc(var(--shade-strength) * 0.6));
 }
 
-/* The three columns of the workspace. The brief is the widest, because it is what the user leaves with. */
+/* The workspace: the client's message, a divider, and the work. The message can be put away. */
 @utility bench {
   display: grid;
   min-height: 0;
   @media (width >= 64rem) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr) minmax(0, 1.16fr);
-    column-gap: 0.75rem;
+    grid-template-columns: var(--split, 40%) 1.25rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    transition: grid-template-columns 360ms var(--ease-settle);
+    &[data-message="hidden"] {
+      grid-template-columns: 0% 0rem minmax(0, 1fr);
+    }
+    &[data-dragging] {
+      transition: none;
+      user-select: none;
+    }
   }
 }
 

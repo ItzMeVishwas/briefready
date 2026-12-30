@@ -11,13 +11,13 @@ const COLOR: Record<TetherKind, string> = { confirmed: "var(--confirmed)", uncle
 interface Props {
   itemId: string;
   kind: TetherKind;
-  /** The element holding both panes. The tether is drawn in its coordinates. */
+  /** The element holding both sides. The tether is drawn in its coordinates. */
   stage: RefObject<HTMLElement | null>;
 }
 
 /**
- * A line of light from a review item to the client's exact words. It is drawn between the glass
- * and the text, so it never covers a word. Positions are written straight to the SVG: going
+ * A line of light from the client's exact words to what they prove: a review item, a line of the brief or a
+ * question, whichever is on screen. It is drawn under the text, so it never covers a word. Positions are written straight to the SVG: going
  * through React state would trail one frame behind scrolling.
  */
 export function EvidenceTether({ itemId, kind, stage }: Props) {
@@ -31,8 +31,10 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
     if (!root || !layer) return;
 
     const place = () => {
-      const row = root.querySelector<HTMLElement>(`[data-review-item="${itemId}"]`);
-      const quote = row?.querySelector<HTMLElement>("[data-quote]");
+      const quote = Array.from(
+        root.querySelectorAll<HTMLElement>(`[data-review-item="${itemId}"] [data-quote], [data-citation="${itemId}"], [data-asks~="${itemId}"]`),
+      ).find((end) => end.getClientRects().length > 0);
+      const row = quote?.closest<HTMLElement>("[data-review-item], [data-tether-row]");
       const mark = Array.from(root.querySelectorAll<HTMLElement>(`[data-items~="${itemId}"]`)).at(-1);
       const words = mark && Array.from(mark.getClientRects()).at(-1);
       const messagePane = mark?.closest("[data-pane-body]")?.getBoundingClientRect();
@@ -46,7 +48,8 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
       }
       // From just under the words, so the line runs between two lines of text and never looks like a strikethrough.
       const start = anchorY({ top: words.bottom, bottom: words.bottom + 6 }, messagePane);
-      const end = anchorY(proof, reviewPane);
+      // A question can run over several lines, and the line of light meets the first.
+      const end = anchorY({ top: proof.top, bottom: Math.min(proof.bottom, proof.top + 34) }, reviewPane);
       const from = { x: words.right + 5 - origin.left, y: start.y - origin.top };
       const to = { x: item.left - 5 - origin.left, y: end.y - origin.top };
       layer.style.visibility = end.visible ? "visible" : "hidden";
@@ -59,6 +62,8 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
     place();
     const resized = new ResizeObserver(place);
     resized.observe(root);
+    // The divider moves both sides without changing the size of the whole.
+    root.querySelectorAll("[data-pane-body]").forEach((body) => resized.observe(body));
     const changed = new MutationObserver(place);
     changed.observe(root, { subtree: true, childList: true, characterData: true });
     root.addEventListener("scroll", place, { capture: true, passive: true });

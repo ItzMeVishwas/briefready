@@ -23,13 +23,12 @@ export function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetr
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="measure -mr-2 block rounded-lg px-2 py-1 text-right leading-[1.35] max-lg:mr-auto max-lg:-ml-2 max-lg:flex max-lg:items-center max-lg:gap-3 text-body transition-colors hover:bg-recessed hover:text-foreground max-lg:min-h-10"
+          className="measure -mr-2 flex min-h-9 flex-wrap items-center gap-x-3 rounded-lg px-2 text-body transition-colors hover:bg-recessed hover:text-foreground max-lg:min-h-10 max-lg:-ml-2"
         >
           <span className="block text-foreground">{engine}</span>
           <span className="block">
             <AnimatedNumber value={t.verifiedQuotes} /> found, <AnimatedNumber value={stopped} />{" "}
-            <span className="lg:max-xl:hidden">blocked/negated</span>
-            <span className="hidden lg:max-xl:inline">stopped</span>
+            blocked/negated
             <span className="sr-only">. Show gate results</span>
           </span>
         </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, PencilLine, ScanEye, X } from "lucide-react";
+import { Check, PanelLeftClose, PencilLine, ScanEye, X } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -30,6 +30,8 @@ interface Props {
   highlighted: string | null;
   onXray: (on: boolean) => void;
   onEdit: () => void;
+  /** Gives the work the whole width. */
+  onHide: () => void;
   onHover: (id: string | null) => void;
   /** Select an item. `move` also takes the user to it in the review. */
   onSelect: (id: string, move: boolean) => void;
@@ -39,7 +41,7 @@ interface Props {
 const messageClass = (text: string) =>
   cn(
     "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
-    text.length < 200 ? "text-[1.625rem] max-lg:text-xl lg:max-xl:text-xl" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+    text.length < 200 ? "text-[1.75rem] leading-[1.6] max-xl:text-[1.375rem]" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
   );
 
 export const MARK_CLASS: Record<SegmentKind, string> = {
@@ -49,7 +51,7 @@ export const MARK_CLASS: Record<SegmentKind, string> = {
   excluded: "evidence-excluded",
 };
 
-export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHover, onSelect }: Props) {
+export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHide, onHover, onSelect }: Props) {
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
@@ -69,12 +71,15 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
             title="Dim every word that no review item quotes"
             className="h-8 px-2 text-body aria-pressed:bg-selected aria-pressed:text-foreground max-lg:h-10 dark:aria-pressed:bg-selected"
           >
-            <ScanEye aria-hidden className={cn("lg:max-xl:hidden", xray && "text-primary")} />
+            <ScanEye aria-hidden className={cn(xray && "text-primary")} />
             X-Ray
           </Button>
-          <Button variant="ghost" data-edit onClick={onEdit} className="-mr-2 h-8 px-2 text-body max-lg:h-10">
-            <PencilLine aria-hidden className="lg:max-xl:hidden" />
-            <span>Change<span className="lg:max-xl:sr-only"> Message</span></span>
+          <Button variant="ghost" data-edit onClick={onEdit} aria-label="Change Message" className="h-8 px-2 text-body max-lg:h-10">
+            <PencilLine aria-hidden />
+            Change
+          </Button>
+          <Button variant="ghost" size="icon" data-hide onClick={onHide} aria-label="Hide the message" title="Hide the message" className="-mr-2 text-body max-lg:hidden">
+            <PanelLeftClose aria-hidden />
           </Button>
         </>
       }
@@ -138,7 +143,7 @@ const BAND_CLASS: Record<SegmentKind, string> = {
 function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; length: number; highlighted: string | null }) {
   const share = citedShare(segments);
   return (
-    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative mx-4 h-1 shrink-0 overflow-hidden rounded-full bg-border">
+    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative mx-4 h-1 shrink-0 max-lg:mx-1 overflow-hidden rounded-full bg-border">
         {segments.map((segment) => {
           const kind = segmentKind(segment);
           if (!kind) return null;

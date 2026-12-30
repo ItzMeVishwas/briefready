@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, ChevronDown, Link2Off, RotateCw, ShieldX, Undo2, Unplug } from "lucide-react";
+import { ArrowRight, Ban, ChevronDown, Link2Off, RotateCw, ShieldX, Undo2, Unplug } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
@@ -51,10 +51,11 @@ interface Props {
   onSelect: (id: string) => void;
   /** Asks the AI again after the built-in rules had to answer. */
   onRetry: () => void;
+  onNext: () => void;
 }
 
 export function ReviewPane({
-  text, items, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry,
+  text, items, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -63,7 +64,7 @@ export function ReviewPane({
       id: status,
       content: (
         <>
-          <StatusIcon status={status} className={cn("max-sm:hidden lg:max-xl:hidden", statusTone(status))} />
+          <StatusIcon status={status} className={cn("max-sm:hidden", statusTone(status))} />
           <span>{status} <AnimatedNumber value={items.filter((i) => i.status === status).length} /></span>
         </>
       ),
@@ -72,16 +73,26 @@ export function ReviewPane({
 
   return (
     <Pane
+      work
+      fresh={fresh}
       title={REVIEW_TITLE}
-      actions={<GatePill telemetry={telemetry} attacksStopped={attacksStopped} />}
-      bodyClassName="py-1"
-      toolbar={<Segmented quiet name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="-mx-2 lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
+      bodyClassName="@container py-1"
+      toolbar={
+        <>
+          <Segmented quiet name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="-mx-2 mr-auto" />
+          <GatePill telemetry={telemetry} attacksStopped={attacksStopped} />
+        </>
+      }
       footer={
-        <div className="flex min-h-9 flex-wrap items-center gap-x-3 text-body">
-          <div className="min-w-0 flex-1">{note}</div>
-          <Button variant="ghost" onClick={onRetry} title="Ask the AI again, without any saved answer" className="-mr-2 h-8 px-2 text-primary max-lg:h-10">
+        <div className="flex min-h-9 flex-wrap items-center gap-x-1 gap-y-2 text-body">
+          <div className="min-w-0 max-sm:basis-full">{note}</div>
+          <Button variant="ghost" onClick={onRetry} title="Ask the AI again, without any saved answer" className="h-9 px-2 text-primary max-lg:h-11 max-sm:-ml-2">
             <RotateCw aria-hidden />
             Re-run Live
+          </Button>
+          <Button onClick={onNext} className="ml-auto h-9 px-3 max-lg:h-11">
+            Open the Brief
+            <ArrowRight aria-hidden />
           </Button>
         </div>
       }
@@ -103,8 +114,8 @@ export function ReviewPane({
           const own = shown.filter((i) => i.dimension === d.id);
           if (own.length === 0) return null;
           return (
-            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className={cn("border-b last:border-b-0 max-lg:scroll-mt-16", isGap(own) ? "relative py-1" : "pt-2 pb-1")}>
-              <h3 id={`dim-${d.id}`} className={cn("font-normal text-muted-foreground", isGap(own) && "absolute top-1 left-0 flex h-9 items-center max-lg:h-11")}>{d.label}</h3>
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className={cn("relative border-b py-1 last:border-b-0 max-lg:scroll-mt-16", !isGap(own) && "@max-lg:pt-2")}>
+              <h3 id={`dim-${d.id}`} className={cn("pointer-events-none z-1 flex items-center font-normal text-muted-foreground @lg:absolute @lg:top-1 @lg:left-0 @lg:h-9 max-lg:@lg:h-11", isGap(own) && "absolute top-1 left-0 h-9 max-lg:h-11")}>{d.label}</h3>
               <ul>
                 {own.map((item) => (
                   <ReviewRow
@@ -191,7 +202,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1], delay: Math.min((order ?? 0) * 0.035, 0.42) }}
       onMouseEnter={() => item.span && onHover(item.id)}
       onMouseLeave={() => onHover(null)}
-      className={cn("-mx-2 rounded-lg px-2 py-1 transition-colors", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
+      className={cn("-mx-2 rounded-lg px-2 py-1 transition-colors @lg:pl-[10.5rem]", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
     >
       <div className="flex min-h-7 items-start justify-between gap-3">
         {item.sourceQuote ? (
