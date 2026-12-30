@@ -9,6 +9,7 @@ import {
 import { describeEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { useHistory } from "@/lib/workspace/store";
 import { Brand } from "./brand";
+import { GuideButton } from "./guide-offer";
 import { PiiGuard } from "./pii-guard";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -23,9 +24,10 @@ interface Props {
   onPalette: () => void;
   onOpen: (entry: HistoryEntry) => void;
   onClear: () => void;
+  onGuide: () => void;
 }
 
-export function TopBar({ piiOn, names, samples, onScreen, onAttack, onPalette, onOpen, onClear }: Props) {
+export function TopBar({ piiOn, names, samples, onScreen, onAttack, onPalette, onOpen, onClear, onGuide }: Props) {
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-1 px-5 py-2 max-sm:px-3 lg:gap-x-2">
       <h1 className="sr-only">BriefReady workspace</h1>
@@ -34,7 +36,10 @@ export function TopBar({ piiOn, names, samples, onScreen, onAttack, onPalette, o
       <div className="max-sm:order-1 max-sm:-ml-2 max-sm:basis-full">
         <PiiGuard on={piiOn} names={names} />
       </div>
-      <ThemeSwitch />
+      <div className="flex">
+        <GuideButton onStart={onGuide} className="max-[359px]:hidden" />
+        <ThemeSwitch />
+      </div>
       <ToolsMenu piiOn={piiOn} names={names} onScreen={onScreen} onAttack={onAttack} onPalette={onPalette} onOpen={onOpen} onClear={onClear} />
     </header>
   );

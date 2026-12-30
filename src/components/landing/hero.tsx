@@ -15,7 +15,7 @@ export function Hero() {
         <p className="max-w-[50ch] text-lg leading-relaxed text-pretty text-body short:text-base short:leading-normal">
           BriefReady turns a messy client message into a project brief for freelancers and agencies. Every line quotes the client, and every gap becomes a question they can answer through one link.
         </p>
-        <Actions className="mt-6 short:mt-4" />
+        <div data-guide="actions" className="mt-6 w-fit max-sm:w-auto short:mt-4"><Actions /></div>
       </div>
     </Story>
   );

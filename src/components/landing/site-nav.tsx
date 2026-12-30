@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { LandingGuideButton } from "./landing-guide";
 import { LinkWait } from "@/components/link-wait";
 import { TO_WORKSPACE } from "@/components/page-gate";
 import { ThemeSwitch } from "@/components/theme-switch";
@@ -22,7 +23,10 @@ export function SiteNav() {
             Workspace
             <LinkWait />
           </Link>
-          <ThemeSwitch className="-mr-2 -ml-3" />
+          <div className="-mr-2 -ml-3 flex">
+            <LandingGuideButton className="max-[359px]:hidden" />
+            <ThemeSwitch />
+          </div>
         </nav>
       </div>
     </header>

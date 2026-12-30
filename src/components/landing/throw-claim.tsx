@@ -18,6 +18,7 @@ export function ThrowClaim({ onThrow, className }: { onThrow: (claim: string) =>
 
   return (
     <form
+      data-guide="claim"
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
         send(claim);

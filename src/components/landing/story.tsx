@@ -142,7 +142,7 @@ export function Story({ message, rows, invented, beats, children }: {
         <div className="page-grid flex-1 items-center gap-y-6 pt-[clamp(0.75rem,3svh,2.5rem)] pb-4">
           <div data-words className="col-span-12 pinned:pointer-events-auto lg:col-span-5">
             {children}
-            <figure className="hero-rise mt-7 max-w-[34rem] [animation-delay:320ms] short:mt-5">
+            <figure data-guide="message" className="hero-rise mt-7 max-w-[34rem] [animation-delay:320ms] short:mt-5">
               <figcaption className="mb-2 text-[0.8125rem] text-muted-foreground">One WhatsApp message from a client</figcaption>
               <blockquote className="rounded-2xl rounded-tl-md border border-sheet-edge bg-sheet px-4 py-3">
                 <QuotedMessage
@@ -154,7 +154,7 @@ export function Story({ message, rows, invented, beats, children }: {
               </blockquote>
             </figure>
           </div>
-          <div className="relative col-span-12 h-[29rem] self-stretch max-lg:-mx-[clamp(1.25rem,4vw,3rem)] lg:col-span-7 lg:h-auto pinned:pointer-events-none">
+          <div data-guide="scene" className="relative col-span-12 h-[29rem] self-stretch max-lg:-mx-[clamp(1.25rem,4vw,3rem)] lg:col-span-7 lg:h-auto pinned:pointer-events-none">
             {!wide && canvas}
             {(shown === "static" || shown === "unavailable") && <Still of="brief" className="absolute inset-0 size-full" />}
           </div>

@@ -45,7 +45,7 @@ export function Steer({ status, motion, slider, controls, message, phrases, subj
   };
 
   return (
-    <div data-steer className="page-grid relative items-end gap-y-4 pb-8 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)]">
+    <div data-steer data-guide="steer" className="page-grid relative items-end gap-y-4 pb-8 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)]">
       <div className="col-span-12 lg:col-span-7">
         <div role="status" className="min-h-14 lg:min-h-12">
           {claim ? (

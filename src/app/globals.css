@@ -111,6 +111,7 @@
   --shade: 2 6 16;
   --shade-strength: 0.55;
   --scrim: rgb(5 8 17 / 0.75);
+  --guide-shade: rgb(3 6 14 / 0.62);
   --scrollbar: rgb(100 116 139 / 0.6);
   --scrollbar-hover: rgb(148 163 184 / 0.9);
   --glass-deep: #0c2a3f;
@@ -168,6 +169,7 @@
   --shade: 30 48 80;
   --shade-strength: 0.14;
   --scrim: rgb(30 41 59 / 0.45);
+  --guide-shade: rgb(30 41 59 / 0.34);
   --scrollbar: rgb(77 92 117 / 0.45);
   --scrollbar-hover: rgb(43 56 80 / 0.7);
   --glass-deep: #cfe6f6;
@@ -268,6 +270,54 @@
 @keyframes countdown {
   to {
     transform: scaleX(0);
+  }
+}
+
+/* The guide. Its light is a hole in the dark around it, so the part itself is never covered and still works. */
+[data-guide] {
+  /* Clear of the bar that stays at the top of the page. */
+  scroll-margin-top: 4.75rem;
+}
+.guide-light,
+.guide-cue {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
+}
+.guide-light {
+  border-radius: 14px;
+  outline: 2px solid var(--primary);
+  box-shadow: 0 0 0 200vmax var(--guide-shade);
+}
+/* Says "press this", three times, and then leaves only the ring. */
+.guide-cue {
+  outline: 2px solid var(--primary);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--primary);
+    border-radius: inherit;
+    opacity: 0;
+    animation: guide-press 1.3s ease-out 500ms 3;
+  }
+}
+@keyframes guide-press {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.12, 1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-cue::after {
+    animation: none;
   }
 }
 

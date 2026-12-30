@@ -1,3 +1,4 @@
+import { Compass } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useWide } from "@/lib/client/media";
@@ -7,7 +8,7 @@ import { BlankBrief } from "./blank-brief";
  * The first screen. The box on the left, and on the right the sheet it is going to fill, already in the place
  * where the finished brief will be.
  */
-export function ColdStart({ editor, draft, names, onAttack }: { editor: ReactNode; draft: string; names: string[]; onAttack: () => void }) {
+export function ColdStart({ editor, draft, names, onAttack, onGuide }: { editor: ReactNode; draft: string; names: string[]; onAttack: () => void; onGuide: () => void }) {
   const wide = useWide() ?? true;
   return (
     <div style={{ "--split": "58%" } as CSSProperties} className="bench flex-1 px-3 pb-3 max-lg:pt-2 lg:pl-5">
@@ -18,7 +19,10 @@ export function ColdStart({ editor, draft, names, onAttack }: { editor: ReactNod
         {editor}
         {!wide && draft.trim() && <BlankBrief text={draft} names={names} className="sheet mt-6 shrink-0 rounded-xl" />}
         <section aria-labelledby="self-test" className="mt-[clamp(1rem,3.4svh,2rem)] shrink-0 border-t pt-4 max-lg:mt-8">
-          <h3 id="self-test" className="mb-2.5 text-[0.9375rem] font-semibold">30-Second Self-Test</h3>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-4">
+            <h3 id="self-test" className="text-[0.9375rem] font-semibold">30-Second Self-Test</h3>
+            <Button variant="ghost" data-guide-start onClick={onGuide} className="-mr-2.5 h-9 px-2.5 text-primary max-lg:-ml-2.5 max-lg:h-11"><Compass aria-hidden />First time here? Show Me Around</Button>
+          </div>
           <ol className="grid gap-x-8 gap-y-3 text-body md:grid-cols-3">
             <Step n={1}>Pick a sample above, then click any quote to see its proof.</Step>
             <Step n={2}>

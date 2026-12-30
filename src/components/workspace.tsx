@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, MessageCircleReply, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
+  Braces, ClipboardCopy, Compass, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, MessageCircleReply, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
   ShieldOff, Sun, Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
@@ -12,6 +12,7 @@ import { refOf } from "@/lib/answers/ask";
 import { isReplyLink, openReply } from "@/lib/answers/link";
 import { findReview } from "@/lib/answers/receive";
 import { writeClipboard } from "@/lib/client/clipboard";
+import { arriveAt, currentGuide, declineGuide, moveGuide, shouldAsk, startGuide, stopGuide, useGuide } from "@/lib/client/guide";
 import { takeEarlyPress } from "@/lib/client/early";
 import { useCalm, useWide } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
@@ -21,6 +22,7 @@ import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
+import { WORKSPACE_GUIDE, type GuideStep } from "@/lib/guide/steps";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import type { DimensionId } from "@/lib/dimensions";
@@ -44,6 +46,7 @@ import { EvidenceTether, type TetherKind } from "./evidence-tether";
 import { MessageEditor, ProofLine } from "./message-editor";
 import { Button } from "@/components/ui/button";
 import { GlassBrief } from "./glass-brief";
+import { GuideOffer } from "./guide-offer";
 import { MESSAGE_TITLE, OriginalPane, ScanningPane } from "./original-pane";
 import { ScopeStack } from "./scope-stack";
 import { Pane, PaneSkeleton } from "./pane";
@@ -63,6 +66,7 @@ import { Walkthrough } from "./walkthrough";
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
 const GateInspector = dynamic(() => import("./gate-inspector").then((m) => m.GateInspector));
 const ReceivedAnswers = dynamic(() => import("./received-answers").then((m) => m.ReceivedAnswers));
+const GuideLayer = dynamic(() => import("./guide-layer").then((m) => m.GuideLayer), { ssr: false });
 const InventedDrawer = dynamic(() => import("./invented-drawer").then((m) => m.InventedDrawer));
 
 /** One at a time, so overlays can never stack. */
@@ -96,6 +100,7 @@ export function Workspace() {
   const points = useMemo(() => openPoints(state), [state]);
   const asks = useMemo(() => asksByItem(state), [state]);
   const timeline = useTimeline();
+  const guide = useGuide();
 
   const wide = useWide() ?? true;
   const theme = useTheme();
@@ -154,6 +159,8 @@ export function Workspace() {
   }, [notice]);
 
   const showStep = (next: Step) => {
+    // Whoever finds the next step alone does not need to be asked about a guide.
+    if (next !== "review" && shouldAsk()) declineGuide();
     setStep(next);
     setReading(false);
   };
@@ -233,6 +240,8 @@ export function Workspace() {
     resetSelection();
     setStep("review");
     showMessage();
+    // Whoever pressed the button themselves has done what the first step was about.
+    if (currentGuide()?.at === 0) moveGuide(1);
     keepFocus();
     try {
       const response = await requestReview(text, { piiOn: guarded, names: state.names, live }, undefined, request.signal);
@@ -249,10 +258,37 @@ export function Workspace() {
       if (request.signal.aborted) return;
       setError(problem instanceof ReviewInputError ? problem.message : "The review did not finish. Try again.");
       setEditing(true);
+      guideBack();
     } finally {
       if (inFlight.current === request) setPending(null);
     }
   };
+
+  /** There is no review after all, so the guide is back at how to get one. */
+  const guideBack = () => {
+    if (!currentState().reviewed) moveGuide(0);
+  };
+  const firstStep = () => (currentState().reviewed || inFlight.current ? 1 : 0);
+  const showFor = ({ view }: GuideStep) => {
+    setWalk(null);
+    setEditing(false);
+    if (view === "message") {
+      setStep("review");
+      showMessage();
+    } else if (view) showStep(view);
+  };
+  const beginGuide = () => {
+    const first = firstStep();
+    if (first === 1) showFor(WORKSPACE_GUIDE[1]);
+    startGuide("workspace", first);
+  };
+  /** A guide that began on the first page goes on here. */
+  const arrive = useEffectEvent(() => arriveAt("workspace", firstStep()));
+  useEffect(() => {
+    // After a sample from the address, or a press the page had to wait for, has started its review.
+    const timer = setTimeout(arrive, 60);
+    return () => clearTimeout(timer);
+  }, []);
 
   const reviewSample = ({ text }: Sample) => {
     const before = currentState();
@@ -291,6 +327,7 @@ export function Workspace() {
     inFlight.current = null;
     setPending(null);
     if (currentState().reviewed) showStep("review");
+    guideBack();
     // Before a first review the box is back again.
     keepFocus("textarea");
   };
@@ -363,6 +400,7 @@ export function Workspace() {
     // Kept in this tab's memory only. The saved copies are gone at once.
     const before = currentState();
     const history = currentHistory();
+    stopGuide();
     setReplaced(before.reviewed || before.draft.trim() || history.length > 0 ? { state: before, by: "clear", history } : null);
     cancel();
     setSettling(false);
@@ -482,6 +520,7 @@ export function Workspace() {
       icon: MessageSquareText,
       run: () => reviewSample(s),
     })),
+    { id: "guide", label: "Show Me Around", keywords: "guide tour help how to start walkthrough learn", icon: Compass, run: beginGuide },
     { id: "gate", label: "Try to Break the Gate", keywords: "attack red team hallucination negation injection", icon: ShieldAlert, run: () => setOverlay("gate") },
     {
       id: "pii",
@@ -611,7 +650,7 @@ export function Workspace() {
           )}
         />
       )}
-      <TabsContent forceMount value="review" className={panelClass}>
+      <TabsContent forceMount value="review" data-guide={loading ? undefined : "review"} className={panelClass}>
         {loading ? (
           <Pane work title={REVIEW_TITLE} bodyClassName="py-1"><PaneSkeleton rows={7} /></Pane>
         ) : reviewed && (
@@ -660,7 +699,7 @@ export function Workspace() {
           />
         )}
       </TabsContent>
-      <TabsContent forceMount value="brief" className={panelClass}>
+      <TabsContent forceMount value="brief" data-guide="brief" className={panelClass}>
         {loading ? (
           <Pane work title={BRIEF_TITLE} bodyClassName="py-1"><PaneSkeleton rows={7} /></Pane>
         ) : reviewed && (
@@ -678,7 +717,7 @@ export function Workspace() {
           />
         )}
       </TabsContent>
-      <TabsContent forceMount value="reply" className={panelClass}>
+      <TabsContent forceMount value="reply" data-guide="reply" className={panelClass}>
         {loading ? (
           <Pane work title="Reply to the client" bodyClassName="py-1"><PaneSkeleton rows={6} /></Pane>
         ) : reviewed && <ReplyPane key={run} state={state} onHover={hoverFromReview} onReply={(packed) => void receive(packed)} onBrief={() => showStep("brief")} />}
@@ -701,12 +740,14 @@ export function Workspace() {
           onPalette={() => setOverlay("palette")}
           onOpen={openPast}
           onClear={clear}
+          onGuide={beginGuide}
         />
+        {reviewed && !loading && step === "review" && walk === null && <GuideOffer onStart={beginGuide} className="lg:bottom-5 lg:left-5" />}
         <p role="status" className="sr-only">
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>
 
-        {!reviewed && !loading ? <ColdStart editor={editor} draft={state.draft} names={state.names} onAttack={() => setOverlay("gate")} /> : (
+        {!reviewed && !loading ? <ColdStart editor={editor} draft={state.draft} names={state.names} onAttack={() => setOverlay("gate")} onGuide={beginGuide} /> : (
           <Tabs
             value={view}
             onValueChange={(value) => (value === "message" ? showMessage() : showStep(value as Step))}
@@ -718,8 +759,8 @@ export function Workspace() {
               reading={view === "message"}
               hidden={hidden}
               busy={loading}
-              message={wide ? <section aria-label={MESSAGE_TITLE} className="flex h-full min-h-0 flex-col">{message}{scope}</section> : (
-                <TabsContent forceMount value="message" className={panelClass}>{message}{scope}</TabsContent>
+              message={wide ? <section aria-label={MESSAGE_TITLE} data-guide="original" className="flex h-full min-h-0 flex-col">{message}{scope}</section> : (
+                <TabsContent forceMount value="message" data-guide="original" className={panelClass}>{message}{scope}</TabsContent>
               )}
               work={work}
             >
@@ -765,6 +806,26 @@ export function Workspace() {
         onAdd={addAnswers}
         onClose={() => setOverlay(null)}
       />
+      {guide?.page === "workspace" && (
+        <GuideLayer
+          steps={WORKSPACE_GUIDE}
+          guide={guide}
+          calm={calm !== false}
+          waiting={loading}
+          paused={overlay !== null}
+          nextLabel={state.draft.trim() ? "Review This Message" : undefined}
+          onNext={() => {
+            if (currentState().draft.trim()) void review(currentState().draft);
+            else reviewSample(SAMPLES[1]);
+            return true;
+          }}
+          onShow={showFor}
+          onEnd={(finished) => {
+            if (finished) setNotice("That is all. The compass starts the guide again");
+            keepFocus();
+          }}
+        />
+      )}
       <InventedDrawer open={overlay === "invented"} onClose={() => setOverlay(null)} state={state} />
     </MotionConfig>
   );

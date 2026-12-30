@@ -50,6 +50,7 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
   return (
     <section
       aria-label="Client message"
+      data-guide="editor"
       onKeyDown={(e) => {
         // Popovers opened from here send their keys up too, but close themselves.
         if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) onClose?.();
