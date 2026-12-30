@@ -17,6 +17,8 @@ Taken from the production build at 1440 × 900 and 390 × 844.
 
 ## 2. Creative direction: one theme, two materials
 
+> **Replaced on 30 December 2026.** The app now has a dark and a light theme, and no white sheet inside the dark one. See [round2-revamp.md](round2-revamp.md).
+
 **No light theme.** A second theme doubles every contrast, breakpoint and 3D check two days before the deadline, and a switch in a header earns no rubric points.
 
 Instead, light gets a meaning:
@@ -54,7 +56,7 @@ Both survive cold starts. Next's documentation lists an infrastructure cost for 
 
 ## 4. Cut, on purpose
 
-- **Light theme switch.** Section 2.
+- **Light theme switch.** Section 2. Built later, see [round2-revamp.md](round2-revamp.md).
 - **Risk heatmap or any score.** The evidence map already shows this, and a score is a Round 3 promise.
 - **WebGL behind the working panes.** It sits at 9% opacity behind solid panels. It stays on the empty workspace, where it can be seen, and unloads when a review starts.
 - **Full glass transmission.** It needs a second render pass each frame and is poor on phones. The refraction is done in the text and glass shaders instead.

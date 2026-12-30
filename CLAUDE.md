@@ -33,7 +33,7 @@ Core law: **Extract. Verify. Never invent.**
 3. **Client-Side PII Guard & Follow-Up Composer (`src/lib/pii/` + `src/components/`):** `PII Guard: ON` by default masks emails, phones, and user-marked names locally (`[EMAIL_1]`, `[PHONE_1]`, `[NAME_1]`) before API calls via a reversible token-offset map; ranks questions (`P1 • Scope`, `P2 • Timeline`, `P3 • Polish`) with `Email | Chat` toggle, `Copy Questions`, and `Copy Brief`.
 
 ## 5. Design, Accessibility & Judge UX
-- All-Dark Obsidian: Canvas `#080D1A`, cards `#0F172A`, hairlines `#1E293B`, recessed `#141F36`, text `#F1F5F9` / `#CBD5E1` / `#94A3B8`, accent `#38BDF8`.
+- Two themes with one switch, dark by default (asked for on 30 December 2026; it replaces the all-dark rule). Dark: Canvas `#080D1A`, cards `#0F172A`, hairlines `#1E293B`, recessed `#141F36`, text `#F1F5F9` / `#CBD5E1` / `#94A3B8`, accent `#38BDF8`.
 - WCAG AA (>=4.5:1): status badges ALWAYS combine **icon + word + color** + keyboard nav + ARIA labels (`Confirmed` emerald, `Unclear` amber, `Missing`/`To be confirmed` rose).
 - 4 one-click sample pills above input: Case 1 (`"Build a modern website quickly"`), Case 2 (Salon WhatsApp), Case 3 (Coaching Email), Case 4 (Negation Demo).
 - Review header Gate Telemetry pill: active engine, verified quotes count, blocked/negated count.

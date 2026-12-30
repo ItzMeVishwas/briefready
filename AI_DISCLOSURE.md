@@ -32,6 +32,8 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Second polish, 30 December 2026:** Vishwas Cheedalla asked for a full test, a stronger first view, a transition between the landing page and the workspace, and a cleaner workspace. Claude Code tested the app, chose the design and built it: the glass that wipes one page into the other, the single top bar, the frameless review, the empty brief on the first screen and the full-width 3D scene.
 
+- **Revamp, 30 December 2026:** Vishwas Cheedalla asked for a light and a dark theme, an end to the white panel and to the cramped three columns, and stronger features throughout. Claude Code researched comparable tools, chose the design and the feature list, and built them: the two themes, the wide panel with steps, the open points, words added by hand, undo, name suggestions, the brief link and its check, the landing page tour and the tamper demo. The screenshots in the tour replay one real answer from `openai/gpt-oss-120b`.
+
 ## Example content
 
 The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.

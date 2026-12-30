@@ -11,24 +11,29 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 1. On the landing page, type something the client never said into **Throw a claim** and select **Throw It**. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
 2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
-4. Select **Change Message** (under the **Message** tab on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.
-5. Untick a question, switch between **Email** and **Chat** or change the tone, then use **Copy Questions** or **Copy Brief**.
+4. Select **Decide … Open Points** (the button says how many). Each gap comes up alone: ask the client, answer it yourself, or take their words as written. **Ctrl+Z** takes any choice back.
+5. Select words in the message that the review missed and choose **Add to Review**. The gate checks them like any other quote.
+6. Under **Brief**, open **Export** and select **Copy Brief Link**. Open the link in another window: that browser looks up every quote again.
+7. Under **Reply**, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
 
-Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
+The sun or moon in the top bar switches between the dark and the light theme.
+
+Press **Ctrl+K** (**⌘K** on a Mac) for the command menu. The whole path from paste to copy works from the keyboard.
 
 ## Routes
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief on paper. You can scrub it back and forth, and throw your own claim at it. The live gate further down runs the real check on every keystroke. |
-| `/workspace` | The product: message, seven-part review, brief and client reply. The session is kept in this browser only. |
+| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief. You can scrub it back and forth, and throw your own claim at it. Further down, a tour of real screenshots wipes between the two themes, and two demos run the real checks on every keystroke. |
+| `/workspace` | The product. The client's message stays on the left, and the review, the brief and the reply each get the full panel beside it. The session is kept in this browser only. |
+| `/brief#…` | A finished brief, read-only. The whole brief is packed into the link after the `#`, a part of an address that browsers never send to a server. |
 | `/workspace?sample=case-1` to `case-4` | Opens the workspace and reviews that sample at once. |
 | `/api/review` | Stateless review endpoint. |
 | `/api/review/sample/case-1` to `case-4` | The same review for an untouched sample. The answer can be kept by the network and shared by visitors, so demos do not use up the AI quota. |
 
 Every quote, position and question on the landing page is worked out by the same code that runs a review, using the built-in rules. Only the invented guesses are written by hand, and a test checks that none of them has proof in the message.
 
-The interface has two materials. Dark glass is where claims are checked. Paper holds only finished output: the brief, the questions and the message to the client.
+There are two themes, dark and light, with one switch. The choice is remembered, and it is in place before the first paint. The 3D scene repaints with it.
 
 The 3D scene uses plain Three.js in `src/lib/three/`. It pauses when hidden, frees its graphics memory when you leave the page, and gives way to a still picture when WebGL is missing or reduced motion is on.
 
@@ -49,7 +54,7 @@ The 3D scene uses plain Three.js in `src/lib/three/`. It pauses when hidden, fre
 │ Restore offsets and values    │◄──────────────────┤  items, vague terms, telemetry  │
 │      │                        │                   └─────────────────────────────────┘
 │      ▼                        │
-│ Message │ Review │ Brief      │   If the server cannot be reached, the same rules
+│ Message, review, brief, reply │   If the server cannot be reached, the same rules
 │ localStorage only             │   and gate run in the browser instead.
 └───────────────────────────────┘
 ```
@@ -102,7 +107,9 @@ These parts changed or were added along the way:
 | The negation check follows whole lists, not only 35 characters | Testing showed that the end of a long "don't include" list could slip through as Confirmed. |
 | Orders aimed at the AI are blocked, and two launch dates that disagree are both Unclear | Real quotes can still mislead. Neither case was in the plan. |
 | If the server cannot be reached, the same rules run in the browser | The review keeps working offline once the page has loaded. |
-| The light "paper" surface for finished output | The plan was all dark. One light surface shows at a glance what is ready to send. |
+| A light theme beside the dark one | The plan was all dark. An earlier version put the brief on a white sheet inside the dark page, and the sudden white was hard on the eyes. Now each theme is one consistent look. |
+| One wide panel with three steps instead of three narrow columns | The message, the review and the brief shared the width in thirds, and all three felt cramped. |
+| Open points one at a time, your own quotes, undo, and a brief link | A review told you what was missing but left you to work through it alone. These finish the job. |
 | Samples are answered from a shared copy | Each review uses Groq quota. Many visitors opening the same sample could have used it up. |
 | The tools under "See the proof" | They let a reader check the claims on this page instead of trusting them. |
 
@@ -114,7 +121,21 @@ None of these is in the app today, and nothing in the interface suggests otherwi
 2. **Files in and out:** read `.eml`, text-based `.pdf`, `.txt` and `.md` files in the browser, and export a scope confirmation PDF for the client.
 3. **Domain rubrics:** choose a checklist for web, mobile, UI/UX or automation work, with a Scope Readiness Score and its formula.
 
-Today's closest features do less. The clashing-date rule reads one message. **Copy Brief** copies text. The readiness verdict counts settled parts and is not a score.
+Today's closest features do less. The clashing-date rule reads one message. **Copy Brief** copies text, and a brief link opens a read-only page with no way to approve or print a scope document. The readiness verdict counts settled parts and is not a score.
+
+## Finish the job
+
+| Feature | What it does |
+|---|---|
+| Open points | Everything the gate could not confirm, one at a time, with the client's words lit in the message and the reason it is open. Keys 1 to 3 choose, arrows move. |
+| Add to Review | Select any words in the message and file them under one of the seven parts. They go through the same gate, so a refusal or a vague word is still held back. |
+| Not used in the review | Sentences no item quotes, so nothing the client wrote is dropped without you knowing. |
+| Undo and redo | The last 100 edits to a review. Settings and the text in the box are left alone. |
+| Brief link | A read-only page to send. It is checked again in the reader's browser: each line says whether its words are in the message, or that the sender wrote it. Personal details stay as tokens while PII Guard is on. |
+| Name suggestions | PII Guard points out names in greetings, introductions and sign-offs. Nothing is hidden until you select one. |
+| Movable divider | Drag it, use the arrow keys, or hide the message to give the work the whole width. |
+
+Code: `src/lib/workspace/`, `src/lib/share/`, `src/lib/pii/suggest-names.ts`.
 
 ## See the proof
 
@@ -171,9 +192,9 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 813 tests in 42 files. Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 962 tests in 51 files. Many are table rows, so one rule is checked against many messages.
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
@@ -182,10 +203,12 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
-- PII Guard finds emails and common Indian, US, UK and international phone formats. It cannot find names or addresses by itself: add names under **Hide names**.
+- PII Guard finds emails and common Indian, US, UK and international phone formats. It suggests names it sees in greetings, introductions and sign-offs, but it misses others and it does not find addresses: add names under **Hide names**.
 - The built-in rules know common words only, so they find fewer details than the AI models. The app says when they made the review.
+- A brief link proves that the quotes are in the message inside the link. It cannot prove who wrote that message, and the page says so. Anyone with the link can read it, and it cannot be taken back. A very long brief does not fit in a link.
+- Undo starts over when the page is reloaded or another review is opened.
 - One pasted message at a time, up to 6,000 characters. No file upload.
-- Not yet tested on a physical phone or with a screen reader. Phone layouts were checked at phone sizes in desktop Chrome.
+- Not yet tested on a physical phone, with a screen reader, or in Safari or Firefox. Phone layouts were checked at phone sizes in desktop Chrome.
 - The rate limit and the 60-second result cache live in memory, per server instance.
 - A saved sample answer can be up to a day old, or longer while a new one is being fetched. The app shows its age.
 - The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
