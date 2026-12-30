@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   title: { default: "BriefReady: client messages into verified briefs", template: "%s | BriefReady" },
   description:
     "Paste a messy client message. BriefReady shows the exact words behind every confirmed detail and writes a question for every gap.",
+  openGraph: { type: "website", siteName: "BriefReady" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: BAR.dark };

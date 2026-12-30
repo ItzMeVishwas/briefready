@@ -45,6 +45,7 @@
   --color-missing-border: var(--missing-border);
   --color-selected: var(--selected);
   --color-edge-lit: var(--edge-lit);
+  --color-sheet-edge: var(--sheet-edge);
   --color-on-selected: var(--on-selected);
 
   --radius-sm: 4px;

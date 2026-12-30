@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { GATE_SAMPLE, PII_LINE, piiStory, STORY_SAMPLE, topQuestions } from "@/lib/landing/story";
 import { PRIORITY_LABEL } from "@/lib/composer/questions";
 import { LiveGate } from "./live-gate";
+import { Tamper } from "./tamper";
 import { StageDiagram, type StageDiagramName } from "./stage-diagram";
 
 export function Stages() {
@@ -19,6 +20,9 @@ export function Stages() {
         </Stage>
         <Stage diagram="rank" title="Questions, ready to send" text="Every gap becomes one clear question. Scope comes first, then dates, then polish. Copy them as an email or a chat message.">
           <RankedQuestions />
+        </Stage>
+        <Stage diagram="link" title="A link that proves itself" text="Send the finished brief as a link. The brief travels inside the link, so nothing is stored, and your client’s browser looks up every quote again. Change a line to see what they would see.">
+          <Tamper />
         </Stage>
       </div>
     </section>

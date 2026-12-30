@@ -4,9 +4,10 @@ import { findQuoteSpans } from "@/lib/gate/verifier";
 import { FIGURES } from "@/lib/landing/figures";
 import { rulerPath } from "@/lib/landing/ruler";
 import {
-  GATE_SAMPLE, HERO_INVENTED, messagePieces, PII_LINE, piiStory, readClaim, STORY_SAMPLE, storyRows, topQuestions,
+  GATE_SAMPLE, HERO_INVENTED, messagePieces, PII_LINE, piiStory, readClaim, rewriteLine, sharedStory, STORY_SAMPLE, storyRows, topQuestions,
 } from "@/lib/landing/story";
 import { inventedFor } from "@/lib/redteam/invented";
+import { checkShared } from "@/lib/share/shared-brief";
 import { ADVERSARIAL_CASES } from "./fixtures/adversarial";
 
 const { text } = STORY_SAMPLE;
@@ -87,4 +88,20 @@ describe("live gate on the landing page", () => {
 
 it("draws one tick for each character", () => {
   expect(rulerPath("Ab c", 10).match(/M/g)).toHaveLength(4);
+});
+
+describe("the brief a visitor may tamper with", () => {
+  const shared = sharedStory();
+  const lines = (b: typeof shared) => checkShared(b).parts.flatMap((p) => p.lines);
+
+  it("starts out proven, line by line", () => {
+    expect(lines(shared).length).toBeGreaterThanOrEqual(3);
+    expect(lines(shared).every((l) => l.proof === "found")).toBe(true);
+  });
+
+  it("fails on the changed line only", () => {
+    const changed = rewriteLine(shared, 1, "Online payments");
+    expect(lines(changed).map((l) => l.proof)).toEqual(lines(shared).map((_, i) => (i === 1 ? "not found" : "found")));
+    expect(rewriteLine(changed, 1, lines(shared)[1].text)).toEqual(shared);
+  });
 });
