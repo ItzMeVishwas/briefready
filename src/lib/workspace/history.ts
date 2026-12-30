@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { maskPII } from "../pii/masker";
 import { STATUSES } from "../schema";
 import { effectiveItems, initialState, stateSchema, type WorkspaceState } from "./state";

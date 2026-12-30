@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { judgeAnswer } from "../answers/judge";
 import { answerLine, kindOf, REFUSES } from "../answers/kinds";
 import { askedBack, clientQuestions, type ClientQuestion } from "../composer/asked";

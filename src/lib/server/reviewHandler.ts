@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { MAX_INPUT_CHARS } from "../dimensions";
 import { withoutModel } from "../fallback/asks";
 import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";

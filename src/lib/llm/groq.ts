@@ -1,6 +1,6 @@
 import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions";
-import { z } from "zod";
+import { z } from "../zod";
 import { withoutModel } from "../fallback/asks";
 import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import { extractionSchema, type Proposal } from "../schema";

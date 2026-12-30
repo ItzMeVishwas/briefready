@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { itemText, NOT_INCLUDED, SAYS_NO } from "../composer/brief";
 import { hider } from "../composer/proof-report";
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";

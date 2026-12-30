@@ -780,6 +780,12 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   transition: transform 450ms var(--ease-settle);
   pointer-events: none;
 }
+/* Without 3D the slabs would lie on top of each other. The list beside them says the same. */
+@media not (-webkit-transform-3d) {
+  .scope-stage {
+    display: none;
+  }
+}
 .scope-plate {
   position: absolute;
   inset: 0;

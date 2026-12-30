@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { DIMENSION_IDS } from "../dimensions";
 import { pack, unpack } from "../share/pack";
 
