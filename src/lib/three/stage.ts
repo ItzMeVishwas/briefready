@@ -96,6 +96,12 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   let onScreen = true;
   let drawn = false;
   let compiled = false;
+  /** A graphics driver turned down one of the scene's programs, so part of it would be missing. */
+  let refused = false;
+  renderer.debug.onShaderError = (gl, program, _vertex, fragment) => {
+    refused = true;
+    console.warn("This graphics driver cannot run the 3D scene.", gl.getProgramInfoLog(program), gl.getShaderInfoLog(fragment));
+  };
   let slow = 0;
   let sampled = 0;
   /** Where the mouse is over the canvas, and what lay under it in the last frame. */
@@ -125,6 +131,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     if (motion !== "done" && glideTo === null && time >= stage.duration) setMotion("done");
     stage.beforeFrame?.(renderer);
     renderer.render(stage.scene, stage.camera);
+    if (refused) return giveUp();
     if (!drawn) {
       drawn = true;
       onStatus("ready");
@@ -181,7 +188,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     sampled = slow = 0;
   };
   const schedule = () => {
-    if (!frame && compiled && onScreen && !document.hidden) frame = requestAnimationFrame(draw);
+    if (!frame && compiled && !refused && onScreen && !document.hidden) frame = requestAnimationFrame(draw);
   };
   const pause = () => {
     cancelAnimationFrame(frame);
@@ -221,11 +228,14 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     under = null;
     point(place(event));
   };
-  const onLost = (event: Event) => {
-    event.preventDefault();
+  const giveUp = () => {
     pause();
     canvas.style.visibility = "hidden";
     onStatus("unavailable");
+  };
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    giveUp();
   };
   const onRestored = () => {
     canvas.style.visibility = "";
