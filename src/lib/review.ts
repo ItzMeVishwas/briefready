@@ -123,6 +123,8 @@ const PART = /\b(?:buttons?|forms?|log-?in|sign[- ]?up|search|chat|maps?|calenda
 const isPart = ({ dimension, sourceQuote }: ReviewItem) => dimension === "deliverables" && PART.test(sourceQuote ?? "");
 const isWhole = (item: ReviewItem) => item.dimension === "deliverables" && item.status === "Confirmed" && !isPart(item) && /\b(?:sites?|websites?|pages?|apps?|stores?|shop|portal)\b/i.test(item.sourceQuote ?? "");
 
+/** "My restaurant" says who is asking. It gives nobody anything to do. */
+const ONLY_A_BUSINESS = /^(?:my|our) (?:[\p{L}-]+ ){0,3}(?:restaurant|salon|shop|store|caf[e\u00e9]|clinic|studio|gym|school|brand|business|company|startup|agency|bakery|hotel|practice|firm)$/iu;
 /** "You tell me" gives the client nothing to do. It is answered among the questions they asked. */
 const YOURS_TO_DECIDE = /^(?:(?:you|u) (?:tell|advise) (?:me|us)|(?:you|u) (?:decide|choose)|up to (?:you|u)|your call)[.!?]?$/i;
 /** "Before the 15th would be nice" asks for nothing that is nice. */
@@ -141,6 +143,7 @@ function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]
   const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
   if (!span) return claim;
   if (YOURS_TO_DECIDE.test(claim.sourceQuote!.trim()) || (ONLY_PRAISE.test(claim.sourceQuote!.trim()) && POLITELY.test(text.slice(0, span[0])))) return null;
+  if (claim.dimension === "responsibilities" && ONLY_A_BUSINESS.test(claim.sourceQuote!.trim())) return null;
   if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
   if ((["timeline", "constraints", "responsibilities"].includes(claim.dimension) || ABOUT_US.test(claim.sourceQuote!.trim())) && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
   const line = leftOut.find(([s, e]) => (span[0] >= s || OUT_OF_SCOPE_HEADING.test(text.slice(span[0], s))) && span[1] <= e && span[1] > s && e - s <= 80);

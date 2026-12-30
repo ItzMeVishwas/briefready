@@ -3,6 +3,7 @@ import { clientQuestions } from "@/lib/composer/asked";
 import { composeQuestions } from "@/lib/composer/questions";
 import { buildReview } from "@/lib/review";
 import { customAttack, runAttack } from "@/lib/redteam/attacks";
+import type { DimensionId } from "@/lib/dimensions";
 import type { Proposal } from "@/lib/schema";
 import messages from "./fixtures/real-messages.json";
 
@@ -150,4 +151,45 @@ describe("what the client leaves to you", () => {
     for (const text of ["whats the cost?", "Price?", "kitna lagega?"]) expect(clientQuestions(text)[0].needsScope).toBe(true);
   });
   it.each(["Can you suggest products to visitors?", "The site should recommend a plan to each member"])("is not: %s", (text) => expect(asked(text)).toEqual([]));
+});
+
+describe("a day the client's material arrives is not the day the work is due", () => {
+  const review = (text: string, quotes: Array<[DimensionId, string]>) => {
+    const { items, vagueTerms } = buildReview(text, quotes.map(([dimension, sourceQuote]) => ({ dimension, sourceQuote, claim: sourceQuote, status: "Confirmed" as const })));
+    return { items, questions: composeQuestions(items, vagueTerms), home: (quote: string) => items.find((i) => i.sourceQuote === quote)?.dimension };
+  };
+  it("still asks a couple for the date of their website", () => {
+    const { questions } = review(messages.wedding2.text, [["timeline", "We're getting married on 14 Feb"], ["timeline", "this weekend"], ["responsibilities", "My sister Ananya will send photos and text"]]);
+    expect(questions.map((q) => q.id)).toContain("timeline-missing");
+    expect(read("wedding2").items.find((i) => i.sourceQuote?.startsWith("My sister"))?.dimension).toBe("responsibilities");
+  });
+  it("keeps a real launch date beside a day of supply", () => {
+    const text = "Need a site. I will send the photos by Monday and we launch by 3 March.";
+    const { questions, items } = review(text, [["timeline", "Monday"], ["timeline", "3 March"]]);
+    expect(questions.map((q) => q.id)).not.toContain("timeline-missing");
+    expect(items.find((i) => i.sourceQuote?.includes("3 March"))?.dimension).toBe("timeline");
+  });
+  it("does not take \u201cI will send the text and need the site by 3 March\u201d for a day of supply", () => {
+    const { questions } = review("I will send the text and need the site by 3 March.", [["timeline", "3 March"]]);
+    expect(questions.map((q) => q.id)).not.toContain("timeline-missing");
+  });
+  it("files videos that come next month under what the client brings", () => {
+    const { questions, home } = review(messages.course.text, [["deliverables", "landing page"], ["timeline", "videos will be ready next month"], ["responsibilities", "Copy is ready"]]);
+    expect(home("videos will be ready next month")).toBe("content");
+    expect(home("Copy is ready")).toBe("content");
+    expect(questions.map((q) => q.id)).toEqual(expect.arrayContaining(["timeline-missing", "responsibilities-missing"]));
+    expect(questions.map((q) => q.text).join()).toMatch(/videos will be ready next month". Which exact date is that/);
+  });
+  it("files a brand name, source files and a promise to approve where they belong", () => {
+    const logo = review(messages.logo2.text, [["responsibilities", "my tea brand 'Chai Theory'"], ["constraints", "source files"]]);
+    expect(logo.home("my tea brand 'Chai Theory'")).toBe("content");
+    expect(logo.home("source files")).toBe("deliverables");
+    expect(logo.questions.map((q) => q.id)).toContain("responsibilities-missing");
+    const dash = review(messages.dash2.text, [["timeline", "PM Leela approves designs within 3 working days"]]);
+    expect(dash.home("PM Leela approves designs within 3 working days")).toBe("responsibilities");
+  });
+  it("does not take the client's business for somebody's job", () => {
+    const { items } = review("Need a website for my restaurant.", [["deliverables", "website"], ["responsibilities", "my restaurant"]]);
+    expect(items.filter((i) => i.dimension === "responsibilities").map((i) => i.status)).toEqual(["Missing"]);
+  });
 });

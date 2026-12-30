@@ -19,6 +19,14 @@ const PROMISE = /^(?:i|we|you)(?:['\u2019]ll| will) (?:\w+ )?(?:write|send|provi
 const MATERIAL = /^(?:the |our |a |an )?(?:new )?(?:logo|brochure|photos?|pictures|images|texts?|copy|menu)$/i;
 const IS_THERE = /^ (?:is|are) (?:already |all )?(?:ready|done|finished|attached|below|here)\b/i;
 const HAVE_IT = /\b(?:i|we)(?: already have|['\u2019]ve| have) (?:already )?(?:got )?(?:a |an |the |our )?$/i;
+/** "Videos will be ready next month", "Copy is ready": what the client brings, and at best the day it comes. */
+const MATERIAL_COMES = /^(?:the |our |my |all |all the )?(?:[\p{L}]+ )?(?:logo|brochure|photos?|pictures|pics|images|videos?|footage|texts?|copy|content|menu|files?|assets?)\b.{0,30}\b(?:is|are|will be|arrives?|comes?|will (?:come|arrive|follow))\b/iu;
+/** "My tea brand 'Chai Theory'" is a name to use. It is nobody's job. */
+const NAMED_BUSINESS = /^(?:my|our) (?:[\p{L}-]+ ){1,4}['"\u2018\u201c][^'"\u2019\u201d]+['"\u2019\u201d]$/iu;
+/** "My sister will send photos and text by this weekend" says who does what, and only then when. */
+const SOMEONE_SENDS = /^(?:my|our|the|i|we|he|she|they)\b.*\b(?:will|['\u2019]ll) (?:send|share|provide|supply|upload|bring)\b/i;
+const SOURCE_FILES = /^(?:the |all |all the )?(?:source|raw|original|editable|vector|figma|psd|svg|ai) files?$/i;
+const APPROVES_WITHIN = /\bapproves?\b.*\bwithin\b/i;
 /** Where something runs or is stored, which limits the work and is nobody's job. */
 const SYSTEM =
   /\b(?:postgres(?:ql)?|mysql|mongodb|sqlite|firebase|supabase|aws|azure|google cloud|php|laravel|django|rails|node(?:\.?js)?|react|next\.?js|vue|angular|flutter|swift|kotlin|wordpress|shopify|webflow|wix|squarespace)\b/i;
@@ -40,6 +48,10 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
   }
   if (dimension === "deliverables" && MATERIAL.test(quote) && (IS_THERE.test(text.slice(span[1])) || HAVE_IT.test(text.slice(sentenceStart(text, span[0]), span[0])))) return "content";
   if (dimension === "constraints" && /^(?:timeline|deadline|date|schedule|timing)\b.*\bflexible$/i.test(quote)) return "timeline";
+  if (dimension === "constraints" && SOURCE_FILES.test(quote)) return "deliverables";
+  if (dimension === "timeline" && (APPROVES_WITHIN.test(quote) || SOMEONE_SENDS.test(quote))) return "responsibilities";
+  if ((dimension === "timeline" || dimension === "responsibilities") && MATERIAL_COMES.test(quote)) return "content";
+  if (dimension === "responsibilities" && NAMED_BUSINESS.test(quote)) return "content";
   if (PRICE.test(quote) || ROUNDS.test(quote)) return "constraints";
   if (dimension === "content" && PROMISE.test(quote)) return "responsibilities";
   // "Easy for our staff to update" asks something of the site, not of the staff.

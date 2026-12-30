@@ -22,6 +22,8 @@ const STATEMENT = /^\s*(?:the|our|my|we|i|you|he|she|they|it|getting)(?:\b|['\u2
 const LIST_MARK = /^\s*(?:(?:[-*\u2022\u2013]|\d+[.)])\s+)?(?:(?:and|but|also|so),?\s+)?/i;
 /** "By next week" beside "my sister will send the pics" is the day the pics arrive. */
 const LOOSE_DATE = /^(?:by |before |in |around )?(?:(?:next|this) (?:week|weekend|month)|tomorrow|soon|(?:the )?(?:end|start|beginning|middle) of (?:the )?[\p{L}]+)$/iu;
+/** "My sister will send photos and text by this weekend": the whole sentence is about the material, up to the day it comes. */
+const SUPPLIES = /^\s*(?:the|our|my|we|i|he|she|they)\b[^.!?\n]*?\b(?:send|share|provide|supply|upload|hand over|give you)s?\b(?![^.!?\n]*\b(?:launch|live|ready|finish|deadline|due|deliver|need|want)\b)/i;
 /** "I both need to approve" out of "My co-founder and I both need to approve". */
 const HALF_A_PAIR = /\band\s+$/i;
 
@@ -56,6 +58,8 @@ export function inContext(text: string, span: Span): Span {
   if ((isBareDate(quote) || LOOSE_DATE.test(quote)) && isMilestone(text, span) && STATEMENT.test(text.slice(clauseStart))) {
     return fits([clauseStart, end + (text.slice(end).match(/^,? (?:next year|this year|20\d\d)\b/i)?.[0].length ?? 0)]);
   }
+
+  if ((isBareDate(quote) || LOOSE_DATE.test(quote)) && SUPPLIES.test(text.slice(sentence[0], start))) return fits([sentence[0], end]);
 
   for (const m of text.slice(...sentence).matchAll(COMPARED)) {
     const from = sentence[0] + m.index;
