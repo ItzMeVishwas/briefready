@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { motion } from "motion/react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { swiped } from "@/lib/client/swipe";
 
@@ -18,6 +19,8 @@ export function UndoToast({ text, button, seconds, calm, onUndo, onDismiss }: {
   onUndo: () => void;
   onDismiss: () => void;
 }) {
+  /** A throw may start on a button. Letting go is then no press on it. */
+  const thrown = useRef(false);
   return (
     // It can be thrown off the screen to either side, as a phone's own messages can.
     <motion.div
@@ -30,6 +33,9 @@ export function UndoToast({ text, button, seconds, calm, onUndo, onDismiss }: {
       drag="x"
       dragSnapToOrigin
       dragElastic={0.8}
+      onPointerDown={() => { thrown.current = false; }}
+      onDragStart={() => { thrown.current = true; }}
+      onClickCapture={(event) => thrown.current && event.detail > 0 && event.stopPropagation()}
       onDragEnd={(_, { offset, velocity }) => swiped({ offset: offset.x, velocity: velocity.x, width: window.innerWidth }) !== 0 && onDismiss()}
       className="group/toast fixed inset-x-3 bottom-18 z-30 mx-auto flex w-fit items-center gap-1 overflow-hidden rounded-lg border border-input bg-popover py-1.5 pr-1.5 pl-4 text-foreground lift"
     >

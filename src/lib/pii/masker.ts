@@ -40,7 +40,15 @@ const MONEY_BEFORE = /(?:rs\.?|inr|usd|eur|gbp|[\u20b9$\u20ac\u00a3]|\bbudget(?:
 const MONEY_AFTER = /^\s*(?:rs\b|inr\b|usd\b|eur\b|gbp\b|rupees|dollars|euros|pounds|[\u20b9$\u20ac\u00a3])/i;
 /** "Rs 60000-75000" has the shape of an Indian mobile number, but it is a price range. */
 const isPriceRange = (text: string, start: number, end: number) =>
-  /^\d{5}-\d{5}$/.test(text.slice(start, end)) && (MONEY_BEFORE.test(text.slice(0, start)) || MONEY_AFTER.test(text.slice(end)));
+  /^\d{5}(?:-|[ \u00a0]{2})\d{5}$/.test(text.slice(start, end)) && (MONEY_BEFORE.test(text.slice(0, start)) || MONEY_AFTER.test(text.slice(end)));
+
+/** "7500 500 250 leaflets", "sizes: 300  250  1200": round figures, written in a way hardly anybody writes a number to call. */
+const areFigures = (text: string, start: number, end: number) => {
+  const written = text.slice(start, end);
+  const groups = written.split(/[ \u00a0]+/);
+  const unusual = /^(?:\d{4} \d{3} \d{3}|\d{2} \d{4} \d{4})$/.test(written) || /\d[ \u00a0]{2}\d/.test(written);
+  return unusual && groups.length > 2 && groups.every((group) => /^\d*0$/.test(group));
+};
 
 /** The zero of each script people here may type a number in: Arabic, Persian, Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam and full width. */
 const ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0xff10];
@@ -53,18 +61,19 @@ const plainDigits = (text: string) =>
 
 export function maskPII(text: string, names: string[]): MaskResult {
   const found: Array<Pick<Replacement, "kind" | "value" | "start" | "end">> = [];
+  const plain = plainDigits(text);
   const collect = (kind: PiiKind, regex: RegExp, within = text) => {
     for (const m of within.matchAll(regex)) {
       const start = m.index;
       const end = start + m[0].length;
       const digits = m[0].replace(/\D/g, "").length;
-      if (kind === "PHONE" && (digits < 8 || digits > 15 || isPriceRange(text, start, end))) continue;
+      if (kind === "PHONE" && (digits < 8 || digits > 15 || isPriceRange(plain, start, end) || areFigures(plain, start, end))) continue;
       if (!found.some((f) => start < f.end && end > f.start)) found.push({ kind, value: text.slice(start, end), start, end });
     }
   };
 
   collect("EMAIL", EMAIL);
-  collect("PHONE", PHONE, plainDigits(text));
+  collect("PHONE", PHONE, plain);
   const usable = names.map((n) => n.trim()).filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
   for (const name of usable) {
     const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");

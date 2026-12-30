@@ -395,6 +395,12 @@
 @utility just-changed {
   &[data-changed] {
     animation: just-changed 2.4s var(--ease-settle) both;
+    /* Without motion nothing fades, so the mark simply stays. */
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      background: var(--selected);
+      box-shadow: inset 2px 0 0 var(--primary);
+    }
   }
 }
 @keyframes just-changed {

@@ -19,6 +19,12 @@ describe("who may ask for a review", () => {
     expect((await send({ origin: "https://briefready.test", host: "briefready.test" })).status).toBe(200);
   });
 
+  it("knows its own page behind a server that passes the request on, and with the port written out", async () => {
+    expect((await send({ origin: "https://briefready.test", host: "10.0.0.7:3000", "x-forwarded-host": "briefready.test" })).status).toBe(200);
+    expect((await send({ origin: "https://briefready.test", host: "briefready.test:443" })).status).toBe(200);
+    expect((await send({ origin: "https://evil.test", host: "10.0.0.7:3000", "x-forwarded-host": "briefready.test" })).status).toBe(403);
+  });
+
   it("answers a script that is no browser", async () => expect((await send({})).status).toBe(200));
 
   it("does not let another website spend the visitor's reviews", async () => {

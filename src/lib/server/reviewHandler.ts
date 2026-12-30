@@ -26,7 +26,11 @@ function fromAnotherSite(request: Request): boolean {
   if (site) return site === "cross-site";
   const origin = request.headers.get("origin");
   if (origin === null) return false;
-  return !URL.canParse(origin) || new URL(origin).host !== (request.headers.get("host") ?? new URL(request.url).host);
+  if (!URL.canParse(origin)) return true;
+  const { host, protocol } = new URL(origin);
+  // A server in between puts its own name in "host", and the one the visitor asked for beside it. No website can set that for its visitors.
+  const own = [request.headers.get("x-forwarded-host"), request.headers.get("host") ?? new URL(request.url).host];
+  return !own.some((name) => name && URL.canParse(`${protocol}//${name}`) && new URL(`${protocol}//${name}`).host === host);
 }
 
 /** The body as text, or null as soon as it is longer than any message. What the sender says about its length is not relied on. */

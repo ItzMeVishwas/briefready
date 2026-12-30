@@ -110,7 +110,7 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
         </Button>
       </div>
 
-      <SwipeCard id={point?.id ?? "done"} way={way} back={at > 0} next={!!point} onSwipe={(to) => go(at + to)}>
+      <SwipeCard id={point?.id ?? "done"} way={way} back={at > 0 && !writing} next={!!point && !writing} onSwipe={(to) => go(at + to)}>
         {point ? (
           <PointCard point={point} quote={point.span ? <PiiText text={text} span={point.span} details={details} hidden={piiOn} /> : point.quote} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
             dispatch({ type: "override", id: point.id, status: "Confirmed", label });

@@ -46,8 +46,12 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
   const verdict = useMemo(() => readiness(state), [state]);
   const clarity = useMemo(() => scopeClarity(state), [state]);
   // Decisions and answers rewrite lines while the brief is out of sight. Coming back, the reader is shown which ones.
-  const [look, setLook] = useState({ showing, seen: brief, changed: [] as string[] });
-  if (look.showing !== showing) setLook({ showing, seen: showing ? look.seen : brief, changed: showing ? changedLines(look.seen, brief) : [] });
+  // Nobody is shown a change on their first look, or one they wrote themselves.
+  const [look, setLook] = useState({ showing, seen: showing ? brief : null, changed: [] as string[] });
+  if (look.showing !== showing) {
+    const changed = showing && look.seen ? changedLines(look.seen, brief.filter(({ id }) => state.briefEdits[id] === undefined)) : [];
+    setLook({ showing, seen: showing ? look.seen : brief, changed });
+  }
 
   return (
     <Pane

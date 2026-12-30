@@ -59,7 +59,7 @@ export function SwipeCard({ id, way, onSwipe, back, next, children }: {
           if (to === 1 && next) onSwipe(1);
           if (to === -1 && back) onSwipe(-1);
         }}
-        className="touch-pan-y"
+        className="touch-pan-y touch-pinch-zoom"
       >
         {children}
       </motion.div>

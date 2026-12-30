@@ -74,3 +74,20 @@ describe("PII guard", () => {
     expect(masked).toBe("[EMAIL_1] is a label, mail [EMAIL_2]");
   });
 });
+
+/** Found by a code review on 31 December 2026: rules that catch more numbers must leave these alone. */
+describe("figures that only look like a phone number", () => {
+  it.each([
+    "Need a website. Budget \u20b9 60000  75000, launch 3 May.",
+    "Budget \u20b9\u096c\u0966\u0966\u0966\u0966-\u096d\u096b\u0966\u0966\u0966",
+    "7500 500 250 leaflets",
+    "Banner sizes 90 1200 1800 px",
+    "Sizes 9000 600 300 mm",
+    "Rs 9500 000 000",
+    "Sizes: 300  250  1200",
+    "Open 0900  1700  2100",
+  ])("%s", (text) => expect(maskPII(text, []).masked).toBe(text));
+
+  it.each(["9876 543 210", "98 7654 3210", "98765  43210", "800 250 1200", "0207 946 0958", "\u096f\u096e\u096d\u096c\u096b \u096a\u0969\u0968\u0967\u0966"])("still hides %s", (number) =>
+    expect(maskPII(`Call me on ${number} please`, []).masked).toBe("Call me on [PHONE_1] please"));
+});
