@@ -1,10 +1,10 @@
 import { FIGURES, LINKS } from "@/lib/landing/figures";
 import { cn } from "@/lib/utils";
 
-const { messages, total, misled, facts, held, skipped } = FIGURES.traps;
+const { messages, total, confirmed, wrong, facts, held, skipped } = FIGURES.traps;
 const OUTCOMES = [
-  { count: misled, name: "got through", detail: "Wrong. They read as work, or as a limit. You would have to catch these.", bar: "[--tone:var(--missing-tone)]", text: "text-missing" },
-  { count: facts, name: "were kept as facts", detail: "The line itself says that they have it, or that somebody else does it.", bar: "[--tone:var(--confirmed-tone)]", text: "text-confirmed" },
+  { count: wrong, name: "were Confirmed by mistake", detail: "They read as work, or as a limit. You would have to catch these.", bar: "[--tone:var(--missing-tone)]", text: "text-missing" },
+  { count: facts, name: "were Confirmed as facts", detail: "The line itself says that they have it, or that somebody else does it.", bar: "[--tone:var(--confirmed-tone)]", text: "text-confirmed" },
   { count: held, name: "were held back as Unclear", detail: "Right. The brief asks about them.", bar: "[--tone:var(--unclear-tone)]", text: "text-unclear" },
   { count: skipped, name: "were never suggested", detail: "The AI passed over them.", bar: "[--tone:var(--try-none)]", text: "text-foreground" },
 ];
@@ -29,7 +29,7 @@ export function Limits() {
     <section id="limits" aria-labelledby="limits-title" className="wide-sheet scroll-mt-15 py-24 lg:py-32">
       <div className="page-grid">
         <h2 data-rise id="limits-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-8">
-          We tried to fool it. <span className="whitespace-nowrap">{misled} of {total}</span> got through.
+          We tried to fool it. <span className="whitespace-nowrap">{confirmed} of {total}</span> came out Confirmed.
         </h2>
         <p className="col-span-12 mt-5 max-w-[64ch] text-base leading-relaxed text-body">
           We hid {total} things a client had refused, not decided or only mentioned in {messages} new messages, and sent each message once through the real AI models on 31 December 2026. An AI wrote the messages.

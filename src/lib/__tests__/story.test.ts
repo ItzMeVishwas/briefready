@@ -134,13 +134,13 @@ describe("the figures on the landing page", () => {
   const readme = readFileSync("README.md", "utf8");
 
   it("quotes the same test as the README, and hides none of it", () => {
-    const { messages, total, confirmed, misled, facts, held, skipped } = FIGURES.traps;
-    expect(misled + facts).toBe(confirmed);
+    const { messages, total, confirmed, wrong, facts, held, skipped } = FIGURES.traps;
+    expect(wrong + facts).toBe(confirmed);
     expect(confirmed + held + skipped).toBe(total);
     expect(readme).toContain(`${messages} new messages`);
     expect(readme).toContain(`**With the real models, ${confirmed} of the ${total} came out \`Confirmed\`.** ${held} were held at \`Unclear\`, and ${skipped} were not proposed at all.`);
-    expect(readme).toContain(`In ${facts} of those ${confirmed} the line itself says`);
-    expect(readme).toContain(`The other ${misled} read as work`);
+    expect(readme).toContain(`${wrong} of those ${confirmed} are wrong`);
+    expect(readme).toContain(`In the other ${facts} the line itself says`);
   });
 
   it("links to places that exist", () => {
