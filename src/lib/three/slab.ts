@@ -8,7 +8,9 @@ const VERTEX = /* glsl */ `
   varying vec3 vPlace;
   varying vec3 vNormalView;
   varying vec3 vEye;
+  varying float vCut;
   void main() {
+    vCut = 1.0 - abs(normal.x);
     vPlace = position;
     vec4 view = modelViewMatrix * vec4(position, 1.0);
     vNormalView = normalize(normalMatrix * normal);
@@ -17,7 +19,10 @@ const VERTEX = /* glsl */ `
   }
 `;
 
-/** Dark volcanic glass: a pale rim at a glancing angle, one soft reflection, and a line of light where text touches it. */
+/**
+ * Thick dark glass. The broad faces reflect two strip lights that slide with the pointer. The cut edges gather
+ * the light travelling inside the pane, as real plate glass does. Text leaves a line of light where it touches.
+ */
 const FRAGMENT = /* glsl */ `
   uniform vec2 uLight;
   uniform float uDepth;
@@ -27,15 +32,25 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vPlace;
   varying vec3 vNormalView;
   varying vec3 vEye;
+  varying float vCut;
   void main() {
     float rim = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vEye))), 2.2);
     float down = vPlace.y / uHeight + 0.5;
     vec3 color = mix(vec3(0.035, 0.06, 0.12), vec3(0.075, 0.125, 0.22), down);
     float sweep = vPlace.z / uDepth * 0.9 + down * 0.55 - 0.3 - uLight.x * 0.45 + uLight.y * 0.12;
-    float shine = exp(-sweep * sweep * 26.0) * 0.20 + exp(-(sweep - 0.34) * (sweep - 0.34) * 160.0) * 0.10;
-    color += vec3(0.62, 0.78, 0.95) * shine;
-    color += vec3(0.22, 0.74, 0.97) * rim * 0.22;
-    float alpha = 0.66 + rim * 0.2 + shine * 0.5;
+    float shine = exp(-sweep * sweep * 30.0) * 0.34 + exp(-(sweep - 0.30) * (sweep - 0.30) * 420.0) * 0.26;
+    color += vec3(0.62, 0.80, 0.96) * shine;
+    color += vec3(0.22, 0.74, 0.97) * rim * 0.26;
+    // Light pools towards the rim of each face, where the pane is about to end.
+    float side = 1.0 - abs(vPlace.z) / (uDepth * 0.5);
+    float cap = min(down, 1.0 - down) * uHeight;
+    color += vec3(0.16, 0.58, 0.82) * (exp(-side * 9.0) * 0.55 + exp(-cap * 3.2) * 0.35);
+    float alpha = 0.60 + rim * 0.2 + shine * 0.6 + exp(-side * 9.0) * 0.25;
+    if (vCut > 0.5) {
+      float run = 0.5 + 0.5 * sin(down * 5.0 + uLight.y * 0.8 + uLight.x * 1.3);
+      color = mix(vec3(0.13, 0.50, 0.72), vec3(0.72, 0.92, 1.0), run * run);
+      alpha = 0.92;
+    }
     for (int i = 0; i < ${MAX_CONTACTS}; i++) {
       float gap = (vPlace.y - uContacts[i].x);
       float line = exp(-gap * gap * 260.0) + 0.22 * exp(-gap * gap * 9.0);
@@ -44,7 +59,7 @@ const FRAGMENT = /* glsl */ `
       color = mix(color, uTones[i], clamp(lit, 0.0, 0.85));
       alpha = max(alpha, lit * 0.9);
     }
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.92));
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.96));
   }
 `;
 

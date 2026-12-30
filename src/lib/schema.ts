@@ -59,6 +59,8 @@ export const telemetrySchema = z.object({
   vagueCount: z.number(),
   cached: z.boolean(),
   latencyMs: z.number(),
+  /** When the AI answered. Left out of older saved sessions. */
+  reviewedAt: z.string().optional(),
 });
 export type Telemetry = z.infer<typeof telemetrySchema>;
 

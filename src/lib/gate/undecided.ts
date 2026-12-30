@@ -1,0 +1,67 @@
+import type { DimensionId } from "../dimensions";
+import type { Span } from "../schema";
+import { normalizeText } from "./normalize";
+import { sentenceEnd, sentenceStart } from "./sentences";
+
+/** Why words the client really wrote still do not count as a request. */
+export type Doubt = "undecided" | "mentioned";
+
+const OPENS =
+  "maybe|perhaps|possibly|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
+  "undecided (?:on|about|if|whether)|(?:haven'?t|have not|hasn'?t|has not|yet to) decided? (?:on|about|if|whether)|" +
+  "(?:do|would|will) (?:we|i) (?:really |even |actually )?(?:need|want)|should (?:we|i) (?:have|add|include|get|do|build|make)|" +
+  "(?:decid|choos)(?:e|ing) between|torn between|either(?! way)|too (?:early|soon) (?:for|to)|park(?= (?:the|that|this|our|any) )|quoted (?:us|me)|" +
+  "let (?:me|us) (?:check|ask|think|confirm|see)|check with|need to (?:check|ask|decide|think|confirm)|get back to (?:you|u) (?:on|about)|" +
+  "phase (?:two|three|2|3)(?: we(?:'ll| will)?)?";
+/** Words that start a new thought, so the doubt no longer covers what follows. */
+const NEW_THOUGHT = "but|we|i|you|it|they|is|are|please|then|so|also|definitely";
+const after = (opens: string, stops: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${opens})\\s+(?:(?!(?:${stops})(?![\\p{L}]))[\\p{L}\\p{N}'-]+[\\s,/]+){0,6}[$\\u20ac\\u00a3\\u20b9]?$`, "u");
+
+/** "Maybe a gallery or a blog": the doubt covers a short run of words after it. */
+const BEFORE = after(OPENS, NEW_THOUGHT);
+/** "If the budget allows, add a live chat". A rule for visitors, as in "if a visitor clicks", is not a doubt. */
+const CONDITION = /(?:^|[,;(])\s*(?:and |but )?if (?:we|you|i|there|it|time|possible|budget|the (?:budget|price|cost|money|time|timeline))(?![\p{L}])[^,;]{0,40}(?:,|\bthen\b)[^,;]{0,40}$/u;
+/** "A blog, maybe", "the blog can wait", "a forum for later". */
+const AFTER =
+  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|at some point|some ?day\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|is optional\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
+/** "A gallery or a map": one of the two, and the client has not said which. */
+const ONE_OF_TWO_FIRST = /^\s*,?\s*or (?:an?|the) /u;
+const ONE_OF_TWO_SECOND = /(?<![\p{L}])(?:an?|the) [\p{L}\p{N}-]+(?: [\p{L}\p{N}-]+)?,? or (?:an?|the) $/u;
+
+/** A question that asks for work, as in "can you build a site with a map?", is a request like any other. */
+const ASKS_FOR_WORK =
+  /(?<![\p{L}])(?:(?:can|could|would|will) (?:you|u|we|i|it|this|that|the [\p{L}]+) (?:guys |please |pls |kindly |also |just )*(?:make|build|add|create|design|develop|do|include|put|set up|get|have|help|redo|redesign|fix|be|go|launch|finish|quote|deliver)|you (?:could|can) (?:please )?(?:make|build|add|create|design|do|help)|looking for|(?:would|'d) (?:like|love))(?![\p{L}])|^\s*(?:please |pls |hi,? |hey,? |hello,? |also )*(?:add|build|make|create|include|design|develop|launch) /u;
+const STATES_A_NEED = /(?<!(?<![\p{L}])(?:do|does|would|will|should|if|whether|what|which|why) (?:we|i|you|they|it) (?:[\p{L}]+ )?)(?<![\p{L}])(?:needs?|want)(?![\p{L}])/u;
+/** "A newsletter? Honestly no." and "We need an app. I disagree." take back the sentence before them. */
+const TAKEN_BACK =
+  /^[\s.!?]*(?:(?:honestly|actually|well|hmm+|sorry|but|probably)[\s,]+)*(?:no|nope|nah|not (?:really|for us|now|yet|needed|sure)|(?:i|we) (?:disagree|don'?t (?:think so|agree))|(?:skip|forget|scrap) (?:it|that))(?: thanks| thank you)?\s*(?:[.!,;\n]|$)/u;
+
+const SOMEONE_ELSE =
+  "(?:previous|old|last|former|other|earlier) (?:agency|developer|designer|freelancer|company|team|guys?|vendor)|competitors?|competition|used to (?:have|sell|use|run|offer|do)";
+/** More words end this one, because a request often follows: "we already have a site, add a gallery". */
+const REQUEST = `${NEW_THOUGHT}|add|need|want|make|build|include`;
+const MENTIONED = after(SOMEONE_ELSE, REQUEST);
+const ALREADY_THERE = after("already (?:have|has|got|use|using|own)", REQUEST);
+const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
+
+/**
+ * Whether the client is still weighing this up, or only mentions it. Neither is a request, so neither can be Confirmed.
+ * What the client already has counts as content they can supply, but not as something to build.
+ */
+export function findDoubt(text: string, [start, end]: Span, dimension?: DimensionId): Doubt | null {
+  const from = sentenceStart(text, start);
+  const to = sentenceEnd(text, end);
+  const before = normalizeText(text.slice(from, start)).norm;
+  const rest = normalizeText(text.slice(end, to)).norm;
+  if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest)) return "undecided";
+  if (ONE_OF_TWO_FIRST.test(rest) || ONE_OF_TWO_SECOND.test(before)) return "undecided";
+  if (text[to] === "?") {
+    const question = normalizeText(text.slice(from, to)).norm;
+    if (!ASKS_FOR_WORK.test(question) && !STATES_A_NEED.test(question)) return "undecided";
+  }
+  if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
+  if (MENTIONED.test(before) || LEFT_ALONE.test(rest)) return "mentioned";
+  const toBuild = dimension === "features" || dimension === "deliverables";
+  return toBuild && ALREADY_THERE.test(before) ? "mentioned" : null;
+}

@@ -1,5 +1,5 @@
 import type { DimensionId } from "../dimensions";
-import { labelFromQuote } from "../gate/verifier";
+import { labelFromQuote, MENTIONED, UNDECIDED } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
 
 export const PRIORITIES = ["P1", "P2", "P3"] as const;
@@ -46,6 +46,9 @@ const AMOUNT = new RegExp(
 const FINISH_LINE =
   /\b(?:(?:done|finished|completed?|successful|success is|happy|accepted) (?:when|once|if|after)|(?:approved|accepted) by|approval (?:by|from)|sign(?:s|ed)?\b.{0,8}\boff|(?:when|once|after|until) .{1,60}\b(?:approve|accept)s?)\b/i;
 
+/** Things with no pages and nothing to click. */
+const PRINTED = /^(?:the |an? )?(?:[\w-]+ )?(?:logo|brochure|flyer|poster|banner|business cards?|menu card)s?$/i;
+
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
   return unique.length < 2 ? unique.join("") : `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}`;
@@ -71,7 +74,11 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 
   const excluded = unclear.filter((i) => i.exclusionFlag);
   if (excluded.length > 0) {
-    ask("exclusions", "P1", `Please confirm whether each of these is in or out of this project: ${quotes(excluded)}.`);
+    const things = quotes(excluded);
+    const several = things.includes('" and "');
+    ask("exclusions", "P1", several
+      ? `Please confirm whether each of these is in or out of this project: ${things}.`
+      : `Please confirm whether ${things} is in or out of this project.`);
   }
 
   /** Whether something confirmed here really answers the question: the right kind of quote, or a detail the user wrote. */
@@ -84,15 +91,18 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const has = (d: DimensionId) => items.some((i) => i.dimension === d && i.status !== "Missing" && !i.exclusionFlag);
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
-  else if (deliverables.length > 0 && !deliverables.some((i) => /\bpages?\b/i.test(i.label ?? ""))) {
-    ask("deliverables-pages", "P1", `Which pages should ${quotes(deliverables) || "it"} include?`);
+  // A logo has no pages, and nobody clicks on a brochure.
+  const usable = deliverables.filter((i) => !PRINTED.test((i.label ?? i.sourceQuote ?? "").trim()));
+  const onlyPrinted = deliverables.length > 0 && usable.length === 0;
+  if (usable.length > 0 && !deliverables.some((i) => /\bpages?\b/i.test(i.label ?? ""))) {
+    ask("deliverables-pages", "P1", `Which pages should ${quotes(usable) || "it"} include?`);
   }
 
   const scopeWords = vagueWords("scope");
   if (scopeWords) ask("scope-vague", "P1", `You described this as ${scopeWords}. What should we leave out to keep it that way?`);
 
   for (const d of ["features", "content", "responsibilities"] as const) {
-    if (!has(d)) ask(`${d}-missing`, "P1", WHEN_MISSING[d]);
+    if (!has(d) && !(d === "features" && onlyPrinted)) ask(`${d}-missing`, "P1", WHEN_MISSING[d]);
   }
 
   const budgetWords = vagueWords("budget");
@@ -102,9 +112,18 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     ask("constraints-missing", "P1", text);
   }
 
+  // Written, but not asked for: "maybe a gallery", "our last agency built a shop".
+  const doubted = unclear.filter(
+    (i) => (i.dimension === "deliverables" || i.dimension === "features") && (i.reason === UNDECIDED || i.reason === MENTIONED),
+  );
+  if (doubted.length > 0) {
+    const things = quotes(doubted);
+    ask("wanted", "P1", things.includes('" and "') ? `Do you want each of these in this project: ${things}?` : `Do you want ${things} in this project?`);
+  }
+
   // Anything the reviewer left Unclear that no other question already covers.
   for (const item of unclear) {
-    if (item.exclusionFlag || item.dimension === "timeline") continue;
+    if (item.exclusionFlag || item.dimension === "timeline" || doubted.includes(item)) continue;
     if (isVague(item, "style", "scope", "budget", "urgency", "soft-date")) continue;
     ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. What exactly do you need there?`);
   }
@@ -124,6 +143,41 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 }
 
 export type QuestionFormat = "email" | "chat";
+export const TONES = ["concise", "warm", "direct"] as const;
+export type QuestionTone = (typeof TONES)[number];
+
+/** The words around the questions. The questions themselves are the user's to edit, so a tone never touches them. */
+const WORDING: Record<QuestionFormat, Record<QuestionTone, { subject: string | null; opening: string[]; closing: string[] }>> = {
+  chat: {
+    concise: { subject: null, opening: ["A few questions before we start:"], closing: ["Thanks!"] },
+    warm: { subject: null, opening: ["Hi! Quick questions before we start:"], closing: ["Short answers are fine. Thanks!"] },
+    direct: {
+      subject: null,
+      opening: ["Before we can quote this, we need answers to these:"],
+      closing: ["Reply here and we will send a brief for your approval."],
+    },
+  },
+  email: {
+    concise: {
+      subject: "Questions before we start",
+      opening: ["Hi,", "A few questions before we start:"],
+      closing: ["Thanks,\n[Your name]"],
+    },
+    warm: {
+      subject: "Questions about your project before we start",
+      opening: [
+        "Hi,",
+        "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
+      ],
+      closing: ["Short answers are fine. Once we have these, we will send you a brief to approve.", "Best regards,\n[Your name]"],
+    },
+    direct: {
+      subject: "Answers needed before we can quote",
+      opening: ["Hi,", "Before we can quote and plan this, we need answers to the points below. They are in order of importance."],
+      closing: ["Once these are answered, we will send a brief for your approval.", "Regards,\n[Your name]"],
+    },
+  },
+};
 
 export interface ClientMessage<Q> {
   /** Null for chat, which has no subject line. */
@@ -137,6 +191,7 @@ export interface ClientMessage<Q> {
 export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   questions: Q[],
   format: QuestionFormat,
+  tone: QuestionTone = "warm",
 ): ClientMessage<Q> | null {
   const usable = questions.filter((q) => q.text.trim());
   if (usable.length === 0) return null;
@@ -147,30 +202,16 @@ export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
     return own.length === 0 ? [] : [{ priority, questions: own.map((q) => ({ ...q, text: q.text.trim(), n: ++n })) }];
   });
 
-  if (format === "chat") {
-    return {
-      subject: null,
-      opening: ["Hi! Quick questions before we start:"],
-      groups,
-      closing: ["Short answers are fine. Thanks!"],
-    };
-  }
-  return {
-    subject: "Questions about your project before we start",
-    opening: [
-      "Hi,",
-      "Thank you for your message. To plan this properly, could you help with the points below? The most important ones come first.",
-    ],
-    groups,
-    closing: [
-      "Short answers are fine. Once we have these, we will send you a brief to approve.",
-      "Best regards,\n[Your name]",
-    ],
-  };
+  const { subject, opening, closing } = WORDING[format][tone];
+  return { subject, opening, groups, closing };
 }
 
-export function formatQuestions(questions: Array<Pick<Question, "priority" | "text">>, format: QuestionFormat): string {
-  const message = composeMessage(questions, format);
+export function formatQuestions(
+  questions: Array<Pick<Question, "priority" | "text">>,
+  format: QuestionFormat,
+  tone?: QuestionTone,
+): string {
+  const message = composeMessage(questions, format, tone);
   if (!message) return "";
   const { subject, opening, groups, closing } = message;
   const lines = groups.map((g) => ({ ...g, text: g.questions.map((q) => `${q.n}. ${q.text}`).join("\n") }));

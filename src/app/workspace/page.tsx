@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageGate } from "@/components/page-gate";
 import { Workspace } from "@/components/workspace";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function WorkspacePage() {
-  return <Workspace />;
+  return (
+    <PageGate>
+      <Workspace />
+    </PageGate>
+  );
 }

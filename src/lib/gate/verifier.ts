@@ -4,6 +4,7 @@ import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
 import { createNegationGuard } from "./negation";
 import { normalizeText } from "./normalize";
+import { findDoubt } from "./undecided";
 
 const WORD = /[\p{Script=Latin}\p{N}]/u;
 const FILLER = new Set(
@@ -29,7 +30,7 @@ export function findQuoteSpans(text: string, quote: string): Span[] {
 }
 
 /** "a" or "with the" appear in any message, so they cannot be evidence for anything. */
-function hasSubstance(needle: string): boolean {
+export function hasSubstance(needle: string): boolean {
   return needle.split(/[^\p{L}\p{M}\p{N}]+/u).some((w) => w && !FILLER.has(w) && (w.length > 1 || /\p{N}/u.test(w)));
 }
 
@@ -99,6 +100,9 @@ export function verifyProposals(
         reason: whole ? vagueCause(vague) : `\u201c${vague.term}\u201d: ${vagueCause(vague)}`,
       };
     }
+    // Rule D: an open question is not a decision, and a mention is not a request.
+    const doubt = findDoubt(text, span, proposal.dimension);
+    if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: doubt === "mentioned" ? MENTIONED : UNDECIDED };
     return {
       ...verified,
       status: proposal.status,
@@ -119,6 +123,8 @@ function missing(
 }
 
 export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";
+export const UNDECIDED = "The message has not decided on this.";
+export const MENTIONED = "Mentioned, but the message does not ask for it.";
 export const DATE_CLASH = "The message gives more than one date.";
 
 /** Two different launch dates cannot both be right, so neither stays Confirmed. */

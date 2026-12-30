@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, CircleHelp, UserPen, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, CircleHelp, UserPen, type LucideIcon } from "lucide-react";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
 import type { Status } from "@/lib/schema";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,8 @@ export const badgeClass =
   "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
 
 export const statusClass = (status: Status) => STYLES[status].className;
+/** The colour alone, for a status that is one of many in a list. The icon and the word still go with it. */
+export const statusTone = (status: Status) => ({ Confirmed: "text-confirmed", Unclear: "text-unclear", Missing: "text-missing" })[status];
 
 export function StatusIcon({ status, className }: { status: Status; className?: string }) {
   const Icon = STYLES[status].icon;
@@ -29,7 +31,21 @@ export function StatusBadge({ status, label = status }: { status: Status; label?
   );
 }
 
-export const ToBeConfirmedBadge = () => <StatusBadge status="Missing" label={TO_BE_CONFIRMED} />;
+/** For words the client wrote in order to rule something out. Looks the same wherever it is raised. */
+export const ExclusionFlag = () => (
+  <span className={cn(badgeClass, statusClass("Missing"))}>
+    <Ban aria-hidden className="size-3.5" />
+    Exclusion flag
+  </span>
+);
+
+/** Quieter than a status badge, because an honest gap is a normal part of a brief. Still icon, word and colour. */
+export const ToBeConfirmedBadge = () => (
+  <span role="img" aria-label={`Status: ${TO_BE_CONFIRMED}`} className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-missing">
+    <StatusIcon status="Missing" />
+    {TO_BE_CONFIRMED}
+  </span>
+);
 
 export function AddedByYou() {
   return (

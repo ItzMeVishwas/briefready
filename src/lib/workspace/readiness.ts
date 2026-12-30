@@ -11,7 +11,7 @@ export interface Readiness {
   questions: number;
 }
 
-/** Whether the brief can be quoted from yet. Every part must be settled. */
+/** Whether the work can be priced from the brief yet. Every part must be settled. */
 export function readiness(state: WorkspaceState): Readiness {
   const { settled, total } = scopeClarity(state);
   return {

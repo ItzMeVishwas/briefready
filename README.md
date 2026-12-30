@@ -8,11 +8,11 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 
 ## Try it in 30 seconds
 
-1. On the landing page, select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
-2. Point at any quote in the review. A line of light runs to the client's exact words. The small line under each quote shows every check it went through.
+1. On the landing page, type something the client never said into **Throw a claim** and select **Throw It**. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
+2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
-4. In the message box, delete a phrase that was quoted. The review shows at once which proof is gone.
-5. Untick a question, switch between **Email** and **Chat**, then use **Copy Questions** or **Copy Brief**.
+4. Select **Change Message** (under the **Message** tab on a phone) and delete a phrase that was quoted. The review shows at once which proof is gone.
+5. Untick a question, switch between **Email** and **Chat** or change the tone, then use **Copy Questions** or **Copy Brief**.
 
 Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
 
@@ -20,14 +20,17 @@ Press **Ctrl+K** (**⌘K** on a Mac) to reach every action from the keyboard.
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page. The 3D hero shows the salon message passing through the gate. The live gate further down runs the real check on every keystroke. |
+| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief on paper. You can scrub it back and forth, and throw your own claim at it. The live gate further down runs the real check on every keystroke. |
 | `/workspace` | The product: message, seven-part review, brief and client reply. The session is kept in this browser only. |
 | `/workspace?sample=case-1` to `case-4` | Opens the workspace and reviews that sample at once. |
 | `/api/review` | Stateless review endpoint. |
+| `/api/review/sample/case-1` to `case-4` | The same review for an untouched sample. The answer can be kept by the network and shared by visitors, so demos do not use up the AI quota. |
 
 Every quote, position and question on the landing page is worked out by the same code that runs a review, using the built-in rules. Only the invented guesses are written by hand, and a test checks that none of them has proof in the message.
 
-The 3D scenes use plain Three.js in `src/lib/three/`. They pause when hidden, free their graphics memory when you leave the page, and give way to a still picture when WebGL is missing or reduced motion is on.
+The interface has two materials. Dark glass is where claims are checked. Paper holds only finished output: the brief, the questions and the message to the client.
+
+The 3D scene uses plain Three.js in `src/lib/three/`. It pauses when hidden, frees its graphics memory when you leave the page, and gives way to a still picture when WebGL is missing or reduced motion is on.
 
 ## How it works
 
@@ -56,11 +59,13 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | Rule | What happens |
 |---|---|
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
-| B. Negation | A cue such as "don't", "no" or "without" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. |
+| B. Negation | A cue such as "don't", "no", "without", "remove" or "not sure" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. Only plain wording frees a phrase: "a gallery but no blog" flags the blog alone. After a comma, as in "a gallery, no blog", both are flagged and you are asked. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
+| D. Not a request | An open question, an idea or a condition ("do we need a blog?", "either a gallery or a map", "if the budget allows, add a chat") is capped at `Unclear`. So are some things that are only mentioned, such as what a competitor has or what the last agency built. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
+| Second look | The built-in rules read every message as well. They add exclusions a model skipped or paraphrased, and rescue a plain fact from a quote that was held back only for a vague word beside it. All of it goes through the same gate. This matters most for the backup models, which miss more. |
 | Questions | One proven fact never hides another gap. Budget is asked until an amount is proven, and sign-off until a finish line is. |
 
 Brief and checklist text is taken from the verified quote, never from the model's paraphrase.
@@ -75,7 +80,20 @@ All three are built and working.
 
 ## What changed from the plan
 
-The plan is the build specification in [CLAUDE.md](CLAUDE.md). Everything it lists for the product is built. These parts changed or were added along the way:
+The plan is the build specification in [CLAUDE.md](CLAUDE.md).
+
+| Planned | Status |
+|---|---|
+| Paste one message, get seven parts with three statuses and exact quotes | Built |
+| Editable brief, checklist and ranked questions, with "To be confirmed" for gaps | Built |
+| Quote check, negation guard and vague-word cap | Built. The negation guard has [measured gaps](#known-limits) |
+| Two-way link between a quote and its review item, with a risk note on vague words | Built |
+| PII Guard and follow-up composer, Email or Chat | Built. It finds emails and common phone formats. Names are typed in by the user |
+| Three models in order, then built-in rules | Built. The first two models were checked live, including a real switch when the first was over its limit. The third was checked with recorded answers |
+| Four samples, no login, no database | Built |
+| Contrast and keyboard access (WCAG AA) | Built and checked with automated tools. Not yet tried with a screen reader |
+
+These parts changed or were added along the way:
 
 | Change | Why |
 |---|---|
@@ -84,6 +102,8 @@ The plan is the build specification in [CLAUDE.md](CLAUDE.md). Everything it lis
 | The negation check follows whole lists, not only 35 characters | Testing showed that the end of a long "don't include" list could slip through as Confirmed. |
 | Orders aimed at the AI are blocked, and two launch dates that disagree are both Unclear | Real quotes can still mislead. Neither case was in the plan. |
 | If the server cannot be reached, the same rules run in the browser | The review keeps working offline once the page has loaded. |
+| The light "paper" surface for finished output | The plan was all dark. One light surface shows at a glance what is ready to send. |
+| Samples are answered from a shared copy | Each review uses Groq quota. Many visitors opening the same sample could have used it up. |
 | The tools under "See the proof" | They let a reader check the claims on this page instead of trusting them. |
 
 ## Named for Round 3, not built yet
@@ -103,19 +123,25 @@ These features run in the browser. None of them calls an AI model.
 | Feature | What it shows |
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
-| Try to Break the Gate | Attacks run through the same gate code as real reviews. Stopped attacks are counted in the results pill, apart from the review's own numbers. |
-| Gate decision trace | One line under each review item with every check and its result, such as `Match 40–51 · Negation: clear · Vagueness: clear → Confirmed`. |
+| Try to Break the Gate | Attacks run through the same gate code as real reviews. Select the engine name in the review heading to see how many attacks were stopped. They are counted apart from the review's own numbers. |
+| Gate decision trace | Point at a quote and the line under the message says what each check found, such as "Found at characters 40 to 51. Nothing rules it out. No vague words." The proof report keeps the compact form. |
 | Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
 | Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |
 | Live proof check | Edit the message after a review and every quote is checked again against your new text. |
 | Evidence map | The whole message as one strip, showing which parts are quoted. Point at it for the share. |
-| Character readout | The exact character positions of a quote, and how many of them match. |
 | X-Ray | Dims everything in the message that no review item quotes and no vague term marks. |
 | Generic AI Diff | Typical guesses beside the verified brief. The guesses are examples written for this app, not output from another AI, and each one is checked live against the message. |
-| Readiness verdict | Whether the brief is ready to quote, how many of the seven parts are open, and a jump to the questions that close them. |
-| Brief citations | The character positions that prove each brief line. Point at one to light up the words. |
+| Readiness verdict | How many of the seven parts are settled or partly settled, "Ready to price" once all of them are, and a jump to the questions that close them. |
+| Brief citations | A quote mark beside each proven brief line. Point at it to light up the words. |
+| Attack lab with your own claim | Type anything the client never said and select **Test Against Gate**. The answer says whether it was blocked, held or found, and why. |
+| Proof report | One copy of the brief with every quote, its position and the checks it passed, plus the engine, the time and a SHA-256 fingerprint of the message. Personal details stay as tokens while PII Guard is on. |
+| Saved or live | Says whether an answer was made for you or saved, and how old it is. **Re-run Live** asks the AI again and skips every saved copy. |
 | Scope clarity ring | The share of the seven dimensions that are settled. Select a segment to jump to that part. |
-| Message preview | The email or chat message exactly as it will be copied, renumbered as you tick questions. |
+| Message preview | The email or chat message exactly as it will be copied, renumbered as you tick questions, with its word count, character count and reading time. |
+| Tone | **Concise**, **Warm** or **Direct Agency**. Only the greeting, opening and closing change, from fixed text. The questions stay word for word the same. |
+| Copy as Markdown | Confirmed scope, open points, exclusions, exact quotes with their positions, and ranked questions, ready for a document or a ticket. |
+| Copy JSON Receipt | The same as structured data, with the engine and the message fingerprint, for other software to read. |
+| Recent reviews | The last five reviews and your edits to them, in this browser only. **Clear Session** removes them, and you have 20 seconds to undo that. |
 
 Code: `src/lib/redteam/`, `src/lib/workspace/`, `src/components/evidence-tether.tsx`.
 
@@ -145,12 +171,15 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+`npm run test` runs 813 tests in 42 files. Many are table rows, so one rule is checked against many messages.
+
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
-- The negation guard looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
+- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. On 30 December 2026 a separate AI review agent wrote 25 new messages to break it. It had seen earlier versions of the rules, so the test was not fully blind. Of 15 things that were refused, undecided or only mentioned, 13 still came out `Confirmed`, for example "The blog can go." Of 10 ordinary requests, 2 had something wanted held back. The messages were deliberately hard, so this is not the rate for typical ones. A stricter rule, which only confirms a feature when the sentence asks for it, was tried and left out: it caught most of those misses, but in one quick trial it also held back more than half of the wanted items in eight ordinary messages written by Claude Code for that trial.
+- It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
 - PII Guard finds emails and common Indian, US, UK and international phone formats. It cannot find names or addresses by itself: add names under **Hide names**.
@@ -158,6 +187,8 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - One pasted message at a time, up to 6,000 characters. No file upload.
 - Not yet tested on a physical phone or with a screen reader. Phone layouts were checked at phone sizes in desktop Chrome.
 - The rate limit and the 60-second result cache live in memory, per server instance.
+- A saved sample answer can be up to a day old, or longer while a new one is being fetched. The app shows its age.
+- The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
 - Vague terms, negation cues and the built-in rules are English only.
 
 ## Boilerplate and libraries (Rule 6)
@@ -166,7 +197,7 @@ Not written for this project:
 
 - **Scaffold:** `create-next-app` (Next.js 16, React 19, TypeScript, Tailwind CSS 4, ESLint config)
 - **UI primitives:** `src/components/ui/` was generated by the shadcn/ui CLI on top of Radix UI, then recoloured. `src/lib/utils.ts` comes from the same tool.
-- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scenes), `gsap` and `@gsap/react` (landing page scroll animation), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
+- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scene), `gsap` and `@gsap/react` (landing page scroll animation), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
 - **Fonts:** Schibsted Grotesk, Newsreader and Martian Mono, through `next/font/google`
 - **Design review method:** [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Used as a checklist. No code from it is in this repository.
 

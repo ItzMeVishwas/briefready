@@ -2,6 +2,7 @@ import { MAX_INPUT_CHARS } from "../dimensions";
 import { RULES_ONLY_ENGINE, rulesOnly } from "../fallback/rulesOnly";
 import { maskPII, restoreReview } from "../pii/masker";
 import { buildReview } from "../review";
+import { SAMPLES } from "../samples";
 import { reviewResponseSchema, type ReviewResponse } from "../schema";
 
 /** The message itself needs fixing. Shown to the user as is. */
@@ -12,10 +13,13 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 /**
  * Masks locally, sends only the masked text, then maps the answer back onto the original.
  * If the server cannot answer, the same rules and gate run in the browser instead.
+ *
+ * An untouched sample is fetched from an address that visitors share, so demos do not use up the AI quota.
+ * `live` skips that and every other cache.
  */
 export async function requestReview(
   text: string,
-  { piiOn, names }: { piiOn: boolean; names: string[] },
+  { piiOn, names, live = false }: { piiOn: boolean; names: string[]; live?: boolean },
   fetcher: Fetcher = (url, init) => fetch(url, init),
   signal?: AbortSignal,
 ): Promise<ReviewResponse> {
@@ -31,14 +35,19 @@ export async function requestReview(
   const started = Date.now();
   let review: ReviewResponse;
   try {
-    const response = await fetcher("/api/review", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: masked }),
-      signal,
-    });
+    const sample = live ? undefined : SAMPLES.find((s) => s.text === masked);
+    const response = await (sample
+      ? fetcher(`/api/review/sample/${sample.id}`, { signal })
+      : fetcher("/api/review", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...(live && { "x-bypass-cache": "1" }) },
+          body: JSON.stringify({ text: masked }),
+          signal,
+        }));
     if (!response.ok) throw new Error(`Review failed with status ${response.status}`);
     review = reviewResponseSchema.parse(await response.json());
+    // A copy kept by the network was new when it was made, so only its age gives it away.
+    if (Number(response.headers.get("age")) > 0) review.telemetry.cached = true;
   } catch (error) {
     if (signal?.aborted) throw error;
     review = reviewLocally(masked, started);

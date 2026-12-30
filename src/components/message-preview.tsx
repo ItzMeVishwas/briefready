@@ -2,15 +2,15 @@
 
 import { Mail, MessageCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { composeMessage, PRIORITY_LABEL, type QuestionFormat } from "@/lib/composer/questions";
+import { composeMessage, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
 import { cn } from "@/lib/utils";
 import type { QuestionRow } from "@/lib/workspace/state";
 
 const SPRING = { type: "spring", stiffness: 380, damping: 36 } as const;
 
 /** What the client will receive. Built from the same parts as the copied text. */
-export function MessagePreview({ questions, format }: { questions: QuestionRow[]; format: QuestionFormat }) {
-  const message = composeMessage(questions, format);
+export function MessagePreview({ questions, format, tone }: { questions: QuestionRow[]; format: QuestionFormat; tone: QuestionTone }) {
+  const message = composeMessage(questions, format, tone);
   if (!message) return <p className="rounded-lg bg-recessed p-3 text-body">Tick at least one question to build the message.</p>;
   const email = format === "email";
 

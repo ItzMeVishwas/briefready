@@ -18,19 +18,21 @@ export function ActivePill({ id, className }: { id: string; className?: string }
 }
 
 /** A small set of choices, built on native radio buttons. */
-export function Segmented<T extends string>({ name, label, options, value, onChange, className }: {
+export function Segmented<T extends string>({ name, label, options, value, onChange, quiet, className }: {
   name: string;
   label: string;
   options: ReadonlyArray<{ id: T; content: ReactNode }>;
   value: T;
   onChange: (id: T) => void;
+  /** Without the frame, for a filter that is not the main thing on its panel. */
+  quiet?: boolean;
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex rounded-lg border border-input bg-background/60 p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("flex", !quiet && "rounded-lg border border-input bg-background/60 p-0.5", className)}>
       {options.map((o) => (
         <label key={o.id} className="relative flex-1 cursor-pointer">
-          {value === o.id && <ActivePill id={`${name}-pill`} />}
+          {value === o.id && <ActivePill id={`${name}-pill`} className={quiet ? "border-transparent bg-recessed" : undefined} />}
           <input
             type="radio"
             name={name}
@@ -39,7 +41,7 @@ export function Segmented<T extends string>({ name, label, options, value, onCha
             onChange={() => onChange(o.id)}
             className="peer sr-only"
           />
-          <span className="relative flex h-7 items-center justify-center gap-1.5 rounded-md px-2.5 whitespace-nowrap text-body transition-colors hover:text-foreground peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring max-lg:h-9 max-sm:px-2">
+          <span className="relative flex h-7 items-center justify-center gap-1.5 rounded-md px-2.5 whitespace-nowrap text-body transition-colors hover:text-foreground peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring max-lg:h-9 max-sm:px-2 max-[379px]:px-1.5 max-[379px]:text-[0.8125rem]">
             {o.content}
           </span>
         </label>

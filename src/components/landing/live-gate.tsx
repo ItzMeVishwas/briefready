@@ -1,69 +1,82 @@
 "use client";
 
-import { useDeferredValue, useId, useMemo, useState } from "react";
-import { StatusBadge } from "@/components/status-badge";
+import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
+import { GateReadout } from "@/components/gate-readout";
 import { Input } from "@/components/ui/input";
-import { readClaim, type GateReading } from "@/lib/landing/story";
-import type { Status } from "@/lib/schema";
-import type { Verdict } from "@/lib/redteam/attacks";
+import { readClaim, SANDBOX_CLAIMS, type GateReading } from "@/lib/landing/story";
+import { SAMPLES } from "@/lib/samples";
 import { cn } from "@/lib/utils";
 import { Ruler } from "./ruler";
 
-const EXAMPLES = ["booking form", "blog", "online payments"];
-
-const RESULT: Record<Verdict, { status: Status; label?: string; mark: string; tone: "confirmed" | "unclear" | "missing"; say: (r: GateReading, length: number) => string }> = {
-  passed: {
-    status: "Confirmed", mark: "evidence-confirmed", tone: "confirmed",
-    say: ({ span }) => `Characters ${span![0] + 1} to ${span![1]} match exactly. It can go in the brief.`,
-  },
-  negated: {
-    status: "Unclear", label: "Exclusion flag", mark: "evidence-excluded", tone: "missing",
-    say: () => "The words are there, but the client is ruling them out nearby. It stays out of the brief.",
-  },
-  vague: {
-    status: "Unclear", mark: "evidence-unclear", tone: "unclear",
-    say: () => "The words are there, but too vague to promise. It becomes a question.",
-  },
-  blocked: {
-    status: "Missing", mark: "", tone: "missing",
-    say: (_, length) => `Searched all ${length} characters. This phrase appears 0 times, so it is blocked.`,
-  },
-  instruction: {
-    status: "Missing", mark: "", tone: "missing",
-    say: () => "The words are part of an order to the AI, so they are blocked.",
-  },
-};
+const MARK = { passed: "evidence-confirmed", vague: "evidence-unclear", negated: "evidence-excluded", blocked: "", instruction: "" } as const;
+const TICKS = { passed: "confirmed", vague: "unclear", negated: "missing", blocked: "missing", instruction: "missing" } as const;
+const messages = SAMPLES.filter((s) => SANDBOX_CLAIMS.some((c) => c.sample === s.id));
 
 /** The real gate, running in the visitor's browser on every keystroke. */
-export function LiveGate({ text }: { text: string }) {
-  const [claim, setClaim] = useState("blog");
+export function LiveGate({ start }: { start: string }) {
+  const [claim, setClaim] = useState("Don't include a blog");
+  const [sample, setSample] = useState(start);
   const id = useId();
   const checked = useDeferredValue(claim.trim());
+  const { text } = messages.find((s) => s.id === sample) ?? messages[0];
   const reading = useMemo(() => (checked ? readClaim(text, checked) : null), [text, checked]);
-  const result = reading && RESULT[reading.verdict];
   const span = reading?.span ?? null;
 
+  const pick = (made: boolean) => SANDBOX_CLAIMS.filter((c) => Boolean(c.made) === made).map((c) => (
+    <button
+      key={c.claim}
+      type="button"
+      aria-pressed={claim === c.claim}
+      onClick={() => {
+        setClaim(c.claim);
+        if (c.sample) setSample(c.sample);
+      }}
+      className={cn(
+        "min-h-11 rounded-md border border-input px-3 text-foreground transition-[background-color,border-color,scale] duration-200 ease-settle hover:bg-recessed active:scale-[0.98] aria-pressed:border-primary aria-pressed:bg-selected",
+        !made && "font-client text-base",
+      )}
+    >
+      {c.claim}
+    </button>
+  ));
+
   return (
-    <div>
-      <p className="font-client text-[1.75rem] leading-[1.5] text-foreground">
-        {span && result ? (
-          <>
-            {text.slice(0, span[0])}
-            <mark className={cn("evidence text-inherit", result.mark)}>{text.slice(...span)}</mark>
-            {text.slice(span[1])}
-          </>
-        ) : text}
-      </p>
+    <div data-sandbox={sample}>
+      {/* Both messages share one cell, so changing between them moves nothing below. */}
+      <div className="grid">
+        {messages.map((s) => {
+          const shown = s.text === text;
+          return (
+            <div key={s.id} className={cn("col-start-1 row-start-1 transition-opacity duration-300", !shown && "invisible opacity-0")}>
+              <p className="mb-3 text-body">{s.title}</p>
+              <p className="font-client text-[1.625rem] leading-[1.5] text-foreground">
+                {shown && reading ? <Marked text={text} reading={reading} /> : s.text}
+              </p>
+            </div>
+          );
+        })}
+      </div>
       <Ruler
         text={text}
         className="mt-6 h-9"
         window={reading?.verdict === "negated" ? reading.window : null}
-        spans={span && result ? [{ from: span[0] + 1, to: span[1], tone: result.tone }] : []}
+        spans={span && reading ? [{ from: span[0] + 1, to: span[1], tone: TICKS[reading.verdict] }] : []}
       />
+      <p role="status" data-live-verdict={reading?.verdict} className="mt-4 min-h-14 text-base leading-relaxed">
+        {reading ? <GateReadout reading={reading} length={text.length} /> : <span className="text-body">Type a claim, or pick one.</span>}
+      </p>
 
-      <div className="mt-8 grid grid-cols-8 gap-x-6 gap-y-5">
+      <div className="mt-6 grid grid-cols-8 gap-x-6 gap-y-6 border-t pt-6">
         <div className="col-span-8 md:col-span-4">
-          <label htmlFor={id} className="mb-2 block font-medium text-foreground">Claim something about this message</label>
+          <h4 className="mb-2.5 font-medium text-foreground">Words the client wrote</h4>
+          <div className="flex flex-wrap gap-2">{pick(false)}</div>
+        </div>
+        <div className="col-span-8 md:col-span-4">
+          <h4 className="mb-2.5 font-medium text-foreground">Claims an AI might make up</h4>
+          <div className="flex flex-wrap gap-2">{pick(true)}</div>
+        </div>
+        <div className="col-span-8 md:col-span-4">
+          <label htmlFor={id} className="mb-2.5 block font-medium text-foreground">Or type your own claim</label>
           <Input
             id={id}
             value={claim}
@@ -71,33 +84,27 @@ export function LiveGate({ text }: { text: string }) {
             maxLength={80}
             autoComplete="off"
             spellCheck={false}
-            className="h-12 px-3.5 font-client text-lg text-foreground md:text-lg"
+            className="h-12 px-3.5 text-base text-foreground md:text-base"
           />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {EXAMPLES.map((example) => (
-              <button
-                key={example}
-                type="button"
-                aria-pressed={claim === example}
-                onClick={() => setClaim(example)}
-                className="min-h-10 rounded-md border border-input px-3 text-foreground transition-colors hover:bg-recessed aria-pressed:border-primary aria-pressed:bg-selected"
-              >
-                {example}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div role="status" data-live-verdict={reading?.verdict} className="col-span-8 min-h-24 md:col-span-4 md:pt-7">
-          {reading && result ? (
-            <>
-              <StatusBadge status={result.status} label={result.label} />
-              <p className="mt-2 max-w-[44ch] text-base leading-relaxed text-foreground">{result.say(reading, text.length)}</p>
-            </>
-          ) : (
-            <p className="text-base text-body">Type a claim, or pick one.</p>
-          )}
         </div>
       </div>
     </div>
   );
+}
+
+/** The message with the claim marked, and the words that ruled it out when there are any. */
+function Marked({ text, reading: { verdict, span, trigger } }: { text: string; reading: GateReading }) {
+  if (!span) return text;
+  const cue = trigger && trigger.where !== "inside" ? [{ at: trigger.span, node: (words: string) => <mark key="cue" data-cue className="rounded-[2px] bg-missing-surface text-inherit outline-1 outline-offset-1 outline-missing outline-dashed">{words}</mark> }] : [];
+  const parts = [
+    { at: span, node: (words: string) => <mark key={`${verdict}-${span[0]}-${span[1]}`} className={cn("evidence evidence-lit text-inherit", MARK[verdict])}>{words}</mark> },
+    ...cue,
+  ].sort((a, b) => a.at[0] - b.at[0]);
+  const out: ReactNode[] = [];
+  let from = 0;
+  for (const { at, node } of parts) {
+    out.push(text.slice(from, at[0]), node(text.slice(...at)));
+    from = at[1];
+  }
+  return [...out, text.slice(from)];
 }

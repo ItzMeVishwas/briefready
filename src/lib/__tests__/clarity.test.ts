@@ -28,6 +28,14 @@ describe("scopeClarity", () => {
   it("does not count a dimension that is part confirmed and part unclear", () => {
     const s = reviewed(SAMPLES[3].text, [propose("features", "booking form"), propose("features", "blog")]);
     expect(part(s, "features")).toBe("unclear");
+    expect(scopeClarity(s)).toMatchObject({ settled: 0, partly: 1 });
+  });
+
+  it("says a part is partly settled only when its brief line already holds something", () => {
+    // The salon message proves "mobile-friendly" but also says "simple", and both are limits.
+    expect(part(base, "constraints")).toBe("unclear");
+    expect(scopeClarity(base).partly).toBe(1);
+    expect(scopeClarity(reviewed("Need a booking form, ASAP", [propose("features", "booking form")])).partly).toBe(0);
   });
 
   it("rises when the user fills in a field that read To be confirmed, and falls back when they clear it", () => {

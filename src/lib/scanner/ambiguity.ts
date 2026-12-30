@@ -10,6 +10,9 @@ interface Entry {
 const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
 const PERIOD = "(?:week|month|quarter|year)";
 
+/** "We run a small bakery" describes the client, not the size of the work. */
+const ORGANISATION = "(?:business|company|team|firm|studio|agency|startup|start-up|bakery|cafe|café|restaurant|salon|clinic|gym|hotel|school|shop|store|boutique|charity|ngo|family|town|village)(?! (?:site|website|page|app|portal))";
+
 const LEXICON: Entry[] = [
   {
     category: "style",
@@ -29,7 +32,7 @@ const LEXICON: Entry[] = [
     category: "scope",
     risk: "Size is undefined. Risk: features get added later because \u201csimple\u201d never said what is left out.",
     patterns: [
-      "simple", "basic", "standard", "flexible", "small", "a few", "a couple of", "some kind of",
+      "simple", "basic", "standard", "flexible", `small(?! (?:[\\p{L}-]+ )?${ORGANISATION})`, "a few", "a couple of", "some kind of",
       "etc", "and so on", "and more", "something like",
     ],
   },
@@ -47,6 +50,8 @@ const LEXICON: Entry[] = [
     patterns: [
       `(?:(?:sometime|some time|around|maybe|probably|hopefully|early|late) )?(?:next|this) ${PERIOD}(?: if possible| hopefully| or so| maybe)?`,
       `(?:sometime|around|early|mid|late|by early|by late)[- ](?:in )?${MONTH}(?! \\d)`,
+      `(?:maybe|probably|hopefully|around|roughly|approximately) (?:on |by )?(?:\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}|${MONTH} \\d{1,2}(?:st|nd|rd|th)?)`,
+      "(?:early|mid|late|end of|start of|beginning of)[- ](?:the |this |next )?(?:spring|summer|autumn|winter|month|year)",
       "(?:in |within )?(?:a|the next) (?:few|couple of) (?:days|weeks|months)",
       "before (?:the |our |my |your )?(?:[\\p{L}-]+ ){1,2}(?:opens?|starts?|begins?|launch(?:es)?|season)",
       "(?:if|when|whenever) possible", "sometime", "at some point", "eventually", "whenever",
@@ -73,11 +78,16 @@ const COMPILED = LEXICON.map((entry) => ({
   regex: new RegExp(`(?<![\\p{L}\\p{N}])(?:${entry.patterns.join("|")})(?![\\p{L}\\p{N}])`, "u"),
 }));
 
+/** "No rush" and "not urgent" say the opposite of urgent, so they are no reason to ask for a sooner date. */
+const NOT_URGENT = /(?:\b(?:no|not|never|without)|n['\u2019]?t)\s+(?:(?:an?|any|in|need|to|really|super|very|that|so|too)\s+)*$/i;
+
 /** Finds vague wording with exact offsets. When matches overlap, the longest phrase wins. */
 export function scanAmbiguity(text: string): VagueTerm[] {
   const normalized = normalizeText(text);
   const found = COMPILED.flatMap(({ regex, category, risk }) =>
-    matchSpans(normalized, regex).map(([start, end]) => ({ start, end, category, risk })),
+    matchSpans(normalized, regex)
+      .filter(([start]) => category !== "urgency" || !NOT_URGENT.test(text.slice(0, start)))
+      .map(([start, end]) => ({ start, end, category, risk })),
   ).sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
 
   const kept: typeof found = [];

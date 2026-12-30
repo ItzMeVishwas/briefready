@@ -26,9 +26,15 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Final audit:** Vishwas Cheedalla wrote the audit checklist and asked for the gate decision trace, the exclusion trigger, the impact tags, the self-test steps and Undo Remove. Claude Code tested the running app against it, fixed what failed and wrote the tests.
 
+- **Round 2 polish:** Vishwas Cheedalla asked for a research memo and an upgrade within set limits. Claude Code chose and built the paper and glass design, the hero that visitors can scrub and throw claims at, the proof report, the saved or live label with Re-run Live, the shared sample answers, and the second look by the built-in rules. A separate Claude review agent scored the result five times: 30/40 for design and 15/20 technical, then 31 and 16, 32 and 16, 34 and 17, and last 34 and 18. The first four scores came before the fixes that followed them. The reviewer is an AI, and these are its opinions. It also wrote the test messages behind the gate figures in the README.
+
+- **Overnight work, 29 to 30 December 2026:** Vishwas Cheedalla wrote the list of features and limits. Claude Code worked through it alone and built the phrases you can point at in the 3D scene, the proof trace, the claim field in the attack lab, the message tones, the Markdown and JSON copies, the list of recent reviews and the messy-input tests.
+
+- **Second polish, 30 December 2026:** Vishwas Cheedalla asked for a full test, a stronger first view, a transition between the landing page and the workspace, and a cleaner workspace. Claude Code tested the app, chose the design and built it: the glass that wipes one page into the other, the single top bar, the frameless review, the empty brief on the first screen and the full-width 3D scene.
+
 ## Example content
 
-The guesses in "See What Generic AI Would Invent" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
+The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
 
 ## Test data
 
