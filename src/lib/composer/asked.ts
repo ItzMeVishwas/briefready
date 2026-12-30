@@ -29,6 +29,8 @@ const PLAINLY_ASKS = /^(?:how (?:much|long|soon)|what (?:is|are|do) (?:your|u|yo
 /** "Pls share portfolio and price" */
 const SEND_YOURS =
   /^(?:(?:please|pls|plz|kindly) )?(?:share|send|give)(?: me| us| over| across)? (?:(?:your|ur|an?|some|the) )?(?:rough |best )?(?:portfolio|pric(?:e|es|ing)|quot(?:e|ation)|rates?|estimate|costs?|samples?|proposal)\b/i;
+/** What a client asks to see before they decide. It is no work for them. */
+export const ABOUT_US = /^(?:(?:your|ur|a|some|the) )?(?:portfolio|pric(?:e|es|ing)|quot(?:e|ation)|rates?|estimate|costs?|samples?|proposal)(?: and (?:portfolio|prices?|rates?|quote|samples?))?$/i;
 const GREETING = /^(?:hi|hello|hey|good (?:morning|afternoon|evening)|dear)\b[^,.!?]{0,30},\s*/i;
 const LONGEST = 200;
 

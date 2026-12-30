@@ -26,6 +26,20 @@ describe("reading a message when no AI can be reached", () => {
     expect(lines(messages.shopify.text, "timeline")).toEqual(["before Black Friday"]);
     expect(lines(messages.automation.text, "timeline")).toEqual(["by the 20th"]);
   });
+  it("knows who sends what, and that the day belongs to it", () => {
+    const { text } = messages.charity;
+    expect(lines(text, "responsibilities")).toEqual(["Maria will send the logo and photos on Friday"]);
+    expect(lines(text, "deliverables")).toEqual(["5 pages"]);
+    expect(lines(text, "features")).toEqual(["donate button", "volunteer sign up form"]);
+    expect(lines(text, "timeline")).toEqual(["go live before Giving Tuesday"]);
+  });
+  it("finds a deadline that has no date in figures", () => {
+    expect(lines(messages.ecom.text, "timeline")).toEqual(["before Diwali"]);
+    expect(lines("Need a site. It has to be live before our store opening on 4 May.", "timeline")).toEqual(["live before our store opening on 4 May"]);
+  });
+  it("does not build what the client asks to see", () => {
+    expect(lines(messages.ca.text, "deliverables")).not.toContain("portfolio");
+  });
   it("finds who signs off", () => expect(lines(messages.long.text, "responsibilities")).toContain("Dr. Chen signs off on everything"));
   it("never confirms what the client left out", () => {
     for (const { text } of Object.values(messages)) {

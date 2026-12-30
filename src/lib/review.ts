@@ -1,4 +1,4 @@
-import { clientQuestions } from "./composer/asked";
+import { ABOUT_US, clientQuestions } from "./composer/asked";
 import { DIMENSION_IDS, type DimensionId } from "./dimensions";
 import { namesPages, rulesOnly } from "./fallback/rulesOnly";
 import { fileUnder, fileVague } from "./filing";
@@ -128,7 +128,7 @@ function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]
   const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
   if (!span) return claim;
   if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
-  if (["timeline", "constraints", "responsibilities"].includes(claim.dimension) && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
+  if ((["timeline", "constraints", "responsibilities"].includes(claim.dimension) || ABOUT_US.test(claim.sourceQuote!.trim())) && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
   const line = leftOut.find(([s, e]) => span[0] >= s && span[1] <= e && e - s <= 80);
   const wider = line ?? inContext(text, span);
   return wider === span ? claim : { ...claim, sourceQuote: text.slice(...wider) };

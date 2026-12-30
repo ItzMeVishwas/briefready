@@ -20,6 +20,12 @@ const WISHES = new RegExp(
     `\\s+([^.!?;:\\n]{3,160}?)${STOP}`,
   "giu",
 );
+/** "We agreed on 5 pages, a donate button and a form" */
+const AGREED = /(?<![\p{L}])(?:agreed|settled) on\s+([^.!?;:\n]{3,160}?)(?=[.!?;:\n]|$)/giu;
+/** "Maria will send the logo and photos on Friday": who, what and when are one promise. */
+const PROMISES = /(?<![\p{L}])(?!(?:You|This|That|It|What|Who|When|Which)\b)\p{Lu}[\p{L}.]+(?: \p{Lu}\p{L}+)? (?:will|can|is going to) (?:send|provide|supply|share|write|give|email|upload)\b[^.!?;\n]{3,80}/gu;
+/** "Go live before Giving Tuesday", "ready before Diwali" */
+const DEADLINE = /(?<![\p{L}])(?:go(?:es|ing)? live|launch(?:ed)?|live|ready|running|finished|delivered) (?:by|before|in time for) (?!then\b)(?:(?!(?:but|and|so|if|because)\b)[\p{L}\d'\u2019-]+ ?){1,8}/giu;
 const HEADING = /\b(?:need|want|include|includes|features?|pages?|scope|requirements?|deliverables|looking for|must have|should have)\b[^\n]{0,30}:\s*$/i;
 const REFUSED = /(?:n['\u2019]?t|\bnot|\bno|\bwithout|\bexclud\w*|\bskip)\b/i;
 const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
@@ -29,6 +35,7 @@ const OPENING = /^(?:(?:an?|the|some|any|also|to|you to|someone to|new|be|have|g
 const NOT_A_THING = /^(?:i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/i;
 
 const THINGS: DimensionId[] = ["deliverables", "features", "content"];
+const MATERIAL = /^(?:logo|photos?|pictures?|images?|text|copy|content)$/i;
 const overlaps = ([a, b]: Span, [c, d]: Span) => a < d && b > c;
 
 function pieces(text: string, [start, end]: Span): Span[] {
@@ -61,6 +68,23 @@ export function withoutModel(text: string): Proposal[] {
     added.push({ dimension: inside && only.proposal.dimension === "deliverables" ? "deliverables" : dimension, span });
   };
 
+  /** Takes the whole phrase, and everything the rules found inside it goes with it. */
+  const addWhole = (dimension: DimensionId, m: RegExpExecArray, keepsMaterial = false) => {
+    const span: Span = [m.index, m.index + m[0].trimEnd().length];
+    if (/\b(?:n't|not|never)\b/i.test(text.slice(...span))) return;
+    for (const { proposal, spans } of known) {
+      if (!spans.some((s) => overlaps(s, span))) continue;
+      if (keepsMaterial && MATERIAL.test(proposal.sourceQuote!)) proposal.dimension = "content";
+      else if (proposal.dimension === dimension || proposal.dimension === "timeline") swallowed.add(proposal);
+    }
+    added.push({ dimension, span });
+  };
+  for (const m of text.matchAll(PROMISES)) if (!known.some(({ proposal, spans }) => proposal.dimension === "responsibilities" && spans.some((s) => overlaps(s, [m.index, m.index + m[0].length])))) addWhole("responsibilities", m, true);
+  // "Before Black Friday" needs nothing more. "4 May" does, when the words are "before our store opening on 4 May".
+  const saidInFull = (m: RegExpExecArray) =>
+    known.some(({ proposal, spans }) => /^(?:by|before)\b/i.test(proposal.sourceQuote!) && spans.some((s) => overlaps(s, [m.index, m.index + m[0].length])));
+  for (const m of text.matchAll(DEADLINE)) if (!saidInFull(m)) addWhole("timeline", m);
+
   for (const m of text.matchAll(JOB)) {
     const start = m.index + m[0].indexOf(m[1]);
     add("deliverables", [start, start + m[1].trimEnd().length]);
@@ -73,7 +97,7 @@ export function withoutModel(text: string): Proposal[] {
     else if (line.trim() && !mark) heading = HEADING.test(line) && !REFUSED.test(line);
     offset += line.length + 1;
   }
-  for (const m of text.matchAll(WISHES)) {
+  for (const m of [...text.matchAll(WISHES), ...text.matchAll(AGREED)]) {
     const start = m.index + m[0].length - m[1].length;
     const wishes = pieces(text, [start, start + m[1].length]);
     // "Payments should go through Stripe and PayPal" is a sentence, not a list.

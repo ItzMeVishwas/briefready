@@ -95,7 +95,7 @@ export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: 
                     <p className="min-w-0 leading-relaxed">
                       <q className="font-client text-foreground">{words}</q>
                       <span className="block text-[0.8125rem] text-body">
-                        {q.needsScope ? "The reply says you can answer once the points above are settled." : "Write your answer where the message says [Your answer]."}
+                        {q.needsScope ? "The reply says you can answer once these points are settled." : "Write your answer where the message says [Your answer]."}
                       </span>
                     </p>
                   </li>
