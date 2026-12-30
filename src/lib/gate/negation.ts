@@ -9,6 +9,9 @@ const NEED_TO_BE = " (?:need|have) to be(?! (?:there|includ|in |on |part|live|ad
 /** "We can't move it" describes where the client is stuck, not something they refuse. */
 const STUCK = " (?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))";
 
+/** "It isn't a big job" is about size. */
+const BIG_JOB = " an? (?:big|huge|large|major|complicated|complex|hard|difficult) (?:job|project|deal|thing|task|ask)";
+
 /** "Remove ums and background noise" is the job itself. Nobody asks for noise, so nothing is being ruled out. */
 const CLEANS_UP =
   " (?:(?:the|any|all|all the|my|our|those|these|some) )?(?:ums?|uhs?|filler|(?:background|wind|mic) noises?|noises?|hiss|silences?|pauses|breaths?|stutters?|watermarks?|backgrounds?|dust|scratches|stains|blemish(?:es)?|wrinkles|red[- ]eye|glare|typos?|errors?|bugs?|duplicates?|spam|malware|virus(?:es)?)(?![\\p{L}])";
@@ -20,13 +23,14 @@ const CUES = new RegExp(
       `(?:don'?t|do not)(?! forget| rush| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
       `(?:doesn'?t|does not)(?!${NEED_TO_BE})`, "won'?t", "will not",
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
-      "not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}]))",
-      "(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than)",
+      `not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
+      `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than|${BIG_JOB})`,
       `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| afford (?:much|more|a lot|to)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       `(?:remov(?:e|es|ed|ing)|get(?:ting)? rid of|tak(?:e|en|ing) (?:out|off|down))(?!${CLEANS_UP})`, "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
+      "talked (?:us|me|him|her|them) out of", "(?<!from )scratch(?= (?:the|that|our|any)(?![\\p{L}]))", "(?:got|was|were|been) (?:vetoed|shot down|axed|binned|canned)", "ignore (?:him|her|them)",
       "hold(?:ing)? off", "hardly", "hates?", "stop(?:ping)? (?:using|doing|running|sending)", "(?<=(?:we|i|they|have|'ve|you) )stopped (?:using|doing|running|sending)",
       "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
