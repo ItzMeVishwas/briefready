@@ -1,11 +1,12 @@
 import {
-  BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Plane, Raycaster, Scene, Vector2,
-  Vector3, WebGLRenderTarget,
+  BufferGeometry, Float32BufferAttribute, Group, LinearMipmapLinearFilter, LineBasicMaterial, LineSegments, Matrix4, PerspectiveCamera, Plane,
+  Raycaster, Scene, Vector2, Vector3, WebGLRenderTarget,
 } from "three";
 import { TO_BE_CONFIRMED } from "../dimensions";
 import { heroPhrases, messagePieces, type StoryRow } from "../landing/story";
 import type { Verdict } from "../redteam/attacks";
 import type { Theme } from "../theme/theme";
+import { Floor, Halo } from "./floor";
 import { Label } from "./label";
 import { createPalette, lineColor, repaint, type Tone } from "./palette";
 import { Sheet } from "./sheet";
@@ -13,10 +14,10 @@ import { MAX_CONTACTS, Slab, type Behind } from "./slab";
 import type { StageScene } from "./stage";
 
 /**
- * The hero scene. A real message floats in space. A sheet slides out of a slab of glass, and
+ * The hero scene. A real message floats beside a block of glass on a polished floor. A sheet slides out of the glass, and
  * confirmed phrases pass through the glass onto it, sharpening letter by letter. Each lands on one of seven
  * lines, one for each part of a brief. Vague phrases are held in front of the glass: like everywhere else in the
- * product, they never reach the brief. Claims the client never made hit the glass, are struck out, and fall. They
+ * product, they never reach the brief. Claims the client never made hit the glass, are struck out, and shatter. They
  * are listed again beside the finished brief, so every phrase can be pointed at and asked about.
  * Parts with nothing confirmed end as "To be confirmed". It plays once, can be scrubbed, and rests on the
  * finished brief. The last line of the sheet is for claims the visitor throws at it.
@@ -32,13 +33,18 @@ const WIDE = { width: 16.4, height: 9.1, reach: Infinity, yaw: -0.26, railGap: 0
  * A stage as wide as the window is much wider than it is tall: closer lines, so the type can be larger.
  * It opens facing the message, then turns to the brief.
  */
-const PANORAMA = { ...WIDE, width: 17.4, height: 7.25, reach: 9.8, railGap: 0.63, shift: 0.02, open: { yaw: 0.2, pan: () => 4.1, near: 0.94 }, lineHeight: 0.64, list: 0.8 };
+const PANORAMA = { ...WIDE, width: 17.4, height: 7.25, reach: 9.8, railGap: 0.63, shift: 0.02, open: { yaw: 0.2, pan: () => 4.1, near: 1.03 }, lineHeight: 0.64, list: 0.8 };
 const NARROW = { width: 11.2, height: 13.8, reach: Infinity, yaw: -0.13, railGap: 1.42, shift: 0.34, open: { yaw: -0.195, pan: (half: number) => half * 0.26, near: 1 }, values: 0, nameSize: 1.25, lineHeight: 0.62, list: 1 };
 const TEXT_SIZE = 0.46;
 const WORD_SPACE = 0.06;
-const SLAB_DEPTH = 2.9;
+const SLAB_WIDTH = 0.6;
+const SLAB_DEPTH = 2.7;
+/** How far the glass stands above and below the sheet, and the gap under it. */
+const SLAB_ABOVE = 0.42;
+const SLAB_BELOW = 0.36;
+const FLOOR_GAP = 0.03;
 /** Where the front glass covers the plane the text travels in, seen at the angle above. */
-const GLASS_REACH = 1.05;
+const GLASS_REACH = 0.74;
 const RAIL_START = 1.2;
 /** The seven parts of a brief, and the line for the visitor's own claim. */
 const LINES = 8;
@@ -55,6 +61,9 @@ const SHEET_OUT = 1.5;
 const STEP = 0.75;
 const TRAVEL = 2.4;
 const SETTLE = 0.8;
+/** From the start of a made-up claim: when it breaks, and how long its pieces fall. */
+const BREAK_FROM = TRAVEL * 0.6 + 0.5;
+const BREAK = 1.05;
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -110,8 +119,10 @@ export function createGateScene(
   /** The colours of a label: before the glass, after it, and of its verdict. */
   const colors = (raw: Tone, clear: Tone = raw, tone: Tone = clear) => ({ raw: tones[raw], clear: tones[clear], tone: tones[tone], sky: tones.sky });
   /** The scene without its glass. The glass reads this picture to bend what is behind it. */
-  const picture = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: false });
-  const behind: Behind = { picture: { value: picture.texture }, screen: new Vector2(1, 1) };
+  const picture = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
+  const behind: Behind = { picture: { value: picture.texture }, plane: new Matrix4() };
+  const lamps = new Vector2();
+  const pixels = new Vector2();
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
   const world = new Group();
@@ -120,26 +131,23 @@ export function createGateScene(
   const add = (label: Label, order: number) => {
     label.renderOrder = order;
     label.set("uGateIn", -GLASS_REACH);
-    label.set("uGateOut", 0.04);
+    label.set("uGateOut", SLAB_WIDTH / 2);
     world.add(label);
     return label;
   };
 
-  const slabs = [-0.62, 0, 0.62].map((x, i) => {
-    const main = i === 1;
-    const slab = new Slab({ width: 0.1, height: main ? 7.5 : 6.8, depth: main ? SLAB_DEPTH : SLAB_DEPTH * 0.84 }, main ? 0.9 : 0.35, tones, behind);
-    slab.position.x = x;
-    world.add(slab);
-    return slab;
-  });
-  const [, gate] = slabs;
+  const gate = new Slab(SLAB_WIDTH, SLAB_DEPTH, tones, behind, lamps);
+  const floor = new Floor(tones, behind);
+  /** Everything that is made of light rather than of things. It is left out of the picture the glass reads. */
+  const polished = [gate, gate.mirror, floor];
+  world.add(...polished);
 
   let view = WIDE;
   let distance = 16;
   const railY = (rail: number) => ((LINES - 1) / 2 - rail) * view.railGap;
-  const grid = wall();
-  world.add(grid);
-  const sheet = new Sheet(tones);
+  const halo = new Halo(tones);
+  world.add(halo);
+  const sheet = new Sheet(tones, lamps);
   sheet.renderOrder = 0.5;
   world.add(sheet);
   const rails = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ depthTest: false, transparent: true }));
@@ -158,7 +166,7 @@ export function createGateScene(
   const used = rows.map(() => 0);
   const travellers = queue.map(({ text, kind, rail }, i): Traveller => {
     // The serif belongs to the client. A guess is set in the interface font, so it never looks like a quote.
-    const style = kind === "invented" ? { font: fonts.ui, size: 0.38 } : { font: fonts.client, size: TEXT_SIZE };
+    const style = kind === "invented" ? { font: fonts.ui, size: 0.38, brittle: true } : { font: fonts.client, size: TEXT_SIZE };
     const label = add(new Label(text, style, colors("raw", kind === "invented" ? "invented" : "ink", kind)), 10);
     label.set("uUnderline", 1);
     if (kind === "unclear") label.set("uDashes", label.width * 5);
@@ -188,7 +196,8 @@ export function createGateScene(
   const refused = heading("Not in the message");
 
   const lastStart = OPENING + (queue.length - 1) * STEP;
-  const landed = OPENING + (queue.length - 1) * STEP + TRAVEL;
+  // The pieces of the last claim are gone before it is listed.
+  const landed = lastStart + Math.max(TRAVEL, BREAK_FROM + BREAK);
   const end = landed + SETTLE;
   let valueStart = 0;
   let sheetWidth = 1;
@@ -276,11 +285,11 @@ export function createGateScene(
     const half = Math.tan((FOV * Math.PI) / 360);
     const top = sheet.position.y + sheet.size.y / 2;
     const bottom = sheet.position.y - sheet.size.y / 2;
-    const reach = (gate.scale.y * 7.5) / 2;
+    const reach = [gate.position.y + gate.half.y, gate.position.y - gate.half.y - 0.3];
     const first = Math.min(-GLASS_REACH - 3, ...claims.map((t) => t.listed.x), ...waiting.map((t) => t.held.x), refused.position.x, vague.position.x);
     const corners = [
       [first, top, 0], [first, bottom, 0], [sheetWidth, top, 0], [sheetWidth, bottom, 0],
-      [0, reach, SLAB_DEPTH / 2], [0, -reach, SLAB_DEPTH / 2],
+      [0, reach[0], SLAB_DEPTH / 2], [0, reach[1], SLAB_DEPTH / 2],
     ];
     const seen = (from: number, shift: number) =>
       corners.map(([x, y, z]) => {
@@ -312,7 +321,7 @@ export function createGateScene(
     if (passes) {
       const x = mix(from, valueStart, easeOut(clamp(clock / 1.5)));
       label.place(x, y, 0);
-      if (x < 0.1 && x + width > -0.1) light(y, 1, tones.sky);
+      if (x < SLAB_WIDTH / 2 && x + width > -SLAB_WIDTH / 2) light(y, 1, tones.sky);
       return clock < 1.5;
     }
     if (verdict === "vague") {
@@ -325,13 +334,13 @@ export function createGateScene(
     const hit = 0.42;
     const stop = -GLASS_REACH - width + 0.35;
     const after = clock - hit;
-    // It arrives at full speed, bounces off, is struck out, and drops.
-    const bounce = after > 0 ? -0.55 * Math.sin(clamp(after / 0.5) * Math.PI * 0.5) : 0;
-    const drop = clamp((after - 1.5) / 0.8);
+    // It arrives at full speed, bounces off, is struck out, and breaks.
+    const bounce = after > 0 ? -0.35 * Math.sin(clamp(after / 0.5) * Math.PI * 0.5) : 0;
     label.set("uReject", clamp(after / 0.28));
-    label.rotation.z = after > 0 ? 0.05 * Math.sin(clamp(after / 0.5) * Math.PI) - drop * 0.2 : 0;
-    label.place(after > 0 ? Math.max(edge, stop + bounce) : mix(from, stop, clamp(clock / hit) ** 2), y - drop * drop * 1.4, 0);
-    label.set("uOpacity", Math.min(clamp(clock * 8), 1 - drop));
+    label.set("uBreak", clamp((after - 0.75) / 1.5));
+    label.rotation.z = after > 0 ? 0.05 * Math.sin(clamp(after / 0.5) * Math.PI) : 0;
+    label.place(after > 0 ? Math.max(edge, stop + bounce) : mix(from, stop, clamp(clock / hit) ** 2), y, 0);
+    label.set("uOpacity", clamp(clock * 8));
     if (after > 0 && after < 1.1) {
       const flare = Math.exp(-after * 3.4);
       light(y, flare, tones.invented);
@@ -342,9 +351,7 @@ export function createGateScene(
 
   const paint = (next: Theme) => {
     repaint(tones, next);
-    grid.material.color.copy(lineColor(next, "grid"));
     rails.material.color.copy(lineColor(next, "rail"));
-    slabs.forEach((slab) => slab.outline.material.color.copy(lineColor(next, "rim")));
   };
   paint(theme);
 
@@ -354,14 +361,17 @@ export function createGateScene(
     duration: end,
     paint,
     beforeFrame(renderer) {
-      renderer.getDrawingBufferSize(behind.screen);
-      picture.setSize(behind.screen.x, behind.screen.y);
-      slabs.forEach((slab) => (slab.visible = false));
+      renderer.getDrawingBufferSize(pixels);
+      picture.setSize(pixels.x, pixels.y);
+      world.updateWorldMatrix(false, true);
+      camera.updateMatrixWorld();
+      behind.plane.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(world.matrixWorld);
+      polished.forEach((part) => (part.visible = false));
       renderer.setRenderTarget(picture);
       renderer.clear();
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
-      slabs.forEach((slab) => (slab.visible = true));
+      polished.forEach((part) => (part.visible = true));
     },
     dispose() {
       picture.dispose();
@@ -392,12 +402,12 @@ export function createGateScene(
         thrown.label.release();
       }
       const tone = verdict === "passed" ? "confirmed" : verdict === "vague" ? "unclear" : "invented";
-      const label = add(new Label(text, { font: fonts.ui, weight: 500, size: 0.4 }, colors("thrown", "ink", tone)), 10);
+      const label = add(new Label(text, { font: fonts.ui, weight: 500, size: 0.4, brittle: tone === "invented" }, colors("thrown", "ink", tone)), 10);
       label.set("uUnderline", 1);
       if (verdict === "vague") label.set("uDashes", label.width * 5);
       thrown = { label, verdict, clock: 0 };
     },
-    resize(width, height) {
+    resize(width, height, room) {
       const aspect = width / height;
       view = width < 600 || aspect < 1.15 ? NARROW : aspect > 2.1 ? PANORAMA : WIDE;
       const spread = (tall: number) => {
@@ -422,16 +432,17 @@ export function createGateScene(
       const { half, shift, left } = spread(tall);
       distance = tall / 2 / Math.tan((FOV * Math.PI) / 360);
       camera.aspect = aspect;
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(width, height, 0, -room.above, width, height + room.above + room.below);
       rest = -shift;
       pan = view.open.pan(half);
       edge = left;
       compose(left, right);
-      const stretch = view.railGap / WIDE.railGap;
-      slabs.forEach((slab) => slab.scale.setY(stretch));
-
       sheetWidth = longest + 0.42;
       sheet.resize(sheetWidth, railY(0) + view.railGap * 0.5 + 0.42, railY(LINES - 1) - 0.62);
+      const low = sheet.position.y - sheet.size.y / 2 - SLAB_BELOW;
+      gate.stand(low, sheet.position.y + sheet.size.y / 2 + SLAB_ABOVE, low - FLOOR_GAP);
+      floor.level = low - FLOOR_GAP;
+      halo.fit(sheetWidth, gate.position.y, gate.half.y);
       const points = Array.from({ length: LINES - 1 }, (_, rail) => {
         const y = railY(rail) - 0.34 * (view.values ? 1 : 1.2);
         return [RAIL_START, y, 0, sheetWidth - 0.42, y, 0];
@@ -450,8 +461,9 @@ export function createGateScene(
     update(time, pointer, scroll, step) {
       const now = Math.min(time, end);
       const out = easeOut(clamp((now - SHEET_FROM) / SHEET_OUT));
-      sheet.slide(out);
-      sheet.light.set(pointer.x, pointer.y);
+      sheet.slide(out, clamp((now - landed) / SETTLE));
+      // The lamps swing past once as the scene opens, and once more as the brief is finished.
+      lamps.set(pointer.x - 5 * (1 - easeOut(clamp(now / 2.4))) + 2.2 * Math.sin(Math.PI * ease(clamp((now - landed) / SETTLE))), pointer.y);
       // On a phone the labels reach the edge of the sheet, so they wait until it is nearly all out.
       const written = clamp((out - (view.values ? 0.55 : 0.9)) / (view.values ? 0.4 : 0.1));
       // The lines run the full width, so they wait until the sheet is all the way out.
@@ -462,7 +474,8 @@ export function createGateScene(
       wrote.set("uOpacity", left);
       // Once phrases start to leave, the words around them step back, so nothing legible is crossed.
       const dim = 1 - 0.76 * clamp((now - OPENING + 0.3) / 0.8);
-      vague.set("uOpacity", waiting.length > 0 ? 1 - left : 0);
+      // Its label takes the place of the last words, so it waits until they have nearly gone.
+      vague.set("uOpacity", waiting.length > 0 ? clamp((0.35 - left) / 0.35) : 0);
       const listed = claims.length > 0 ? ease(clamp((now - landed) / SETTLE)) : 0;
       refused.set("uOpacity", listed);
       vague.position.y = vagueTop - makeRoom * listed;
@@ -488,13 +501,12 @@ export function createGateScene(
       world.rotation.y = mix(view.open.yaw, view.yaw, arrived) + pointer.x * 0.05 - scroll * 0.3;
       world.rotation.x = pointer.y * 0.02 + scroll * 0.05;
       camera.position.set(0, 0, mix(distance * mix(view.open.near, 1, arrived), close.distance, near) - scroll * 0.8);
-      slabs.forEach((slab) => slab.light.set(pointer.x, pointer.y));
       gate.contacts.forEach((contact) => contact.setY(0));
 
       let contact = 0;
       const light = (y: number, strength: number, tone: Vector3) => {
         if (contact >= MAX_CONTACTS) return;
-        gate.contacts[contact].set(y / gate.scale.y, strength, 0, 0);
+        gate.contacts[contact].set(y, strength, 0, 0);
         gate.tones[contact].copy(tone);
         contact++;
       };
@@ -511,13 +523,12 @@ export function createGateScene(
         if (kind === "invented") {
           // Stopped with its last letters in the glass, then struck out, then dropped.
           const struck = clamp((now - start - TRAVEL * 0.6) / 0.45);
-          const drop = clamp((now - start - TRAVEL * 0.6 - 0.75) / 0.9);
           const stop = Math.max(edge, -GLASS_REACH - label.width + 0.35);
           const x = mix(home.x, stop, ease(clamp(progress * 1.7))) - 0.16 * Math.sin(struck * Math.PI);
           label.set("uReject", struck);
-          label.rotation.z = home.tilt * (1 - lift) - drop * 0.16;
-          opacity *= 1 - clamp(drop * 3);
-          label.place(x, homeY - drop * drop * 1.6, 0);
+          label.set("uBreak", listed > 0 ? 0 : clamp((now - start - BREAK_FROM) / BREAK));
+          label.rotation.z = home.tilt * (1 - lift);
+          label.place(x, homeY, 0);
           if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), tones.invented);
           if (listed > 0) {
             label.rotation.z = 0;
@@ -539,7 +550,7 @@ export function createGateScene(
           const x = mix(home.x, valueStart + offset, ease(progress));
           label.rotation.z = home.tilt * (1 - lift);
           label.place(x, mix(homeY, railY(rail), lift), 0);
-          if (x < 0.1 && x + label.width > -0.1) light(railY(rail), 0.9, tones.sky);
+          if (x < SLAB_WIDTH / 2 && x + label.width > -SLAB_WIDTH / 2) light(railY(rail), 0.9, tones.sky);
           // A name beside the phrases steps back while one crosses it.
           const over = view.values ? Math.min(x + label.width - RAIL_START, RAIL_START + names[rail].width - x) : 0;
           clear[rail] = Math.min(clear[rail], 1 - clamp(over * 2.5));
@@ -573,32 +584,4 @@ export function createGateScene(
       return moving || easing;
     },
   };
-}
-
-/** Faint squared paper far behind the scene, one square for each line of the brief. It fades out before its edges. */
-function wall(): LineSegments<BufferGeometry, LineBasicMaterial> {
-  const places: number[] = [];
-  const colors: number[] = [];
-  const reach = { x: 14, y: 8 };
-  const line = (from: [number, number], to: [number, number]) => {
-    // Cut into short pieces, so the fade can follow the line.
-    const cuts = 16;
-    for (let i = 0; i < cuts; i++) {
-      for (const t of [i / cuts, (i + 1) / cuts]) {
-        const x = mix(from[0], to[0], t);
-        const y = mix(from[1], to[1], t);
-        places.push(x, y, -3.2);
-        colors.push(1, 1, 1, clamp(1 - Math.hypot(x / reach.x, y / reach.y)) ** 1.5);
-      }
-    }
-  };
-  const gap = WIDE.railGap * 1.5;
-  for (let x = -Math.floor(reach.x / gap) * gap; x <= reach.x; x += gap) line([x, -reach.y], [x, reach.y]);
-  for (let y = -Math.floor(reach.y / gap) * gap; y <= reach.y; y += gap) line([-reach.x, y], [reach.x, y]);
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(places, 3));
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 4));
-  const grid = new LineSegments(geometry, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false }));
-  grid.renderOrder = -1;
-  return grid;
 }

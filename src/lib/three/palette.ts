@@ -5,18 +5,19 @@ import type { Theme } from "../theme/theme";
 const HEX = {
   dark: {
     /** The page behind the scene, which the glass has to know to bend it. */
-    desk: "#080D1A", grid: "#38BDF8",
+    desk: "#080D1A",
     raw: "#CBD5E1", ink: "#F1F5F9", softInk: "#94A3B8", sky: "#38BDF8", thrown: "#F1F5F9",
     confirmed: "#34D399", unclear: "#FBBF24", invented: "#FB7185", gap: "#FB7185",
     sheetLow: "#101A30", sheetHigh: "#1D2C4A", spill: "#1C6A97", cut: "#7DD3FC", rail: "#33445F",
-    glassLow: "#0A1424", glassHigh: "#14233D", shine: "#BFE3F8", rim: "#38BDF8", pool: "#2A95CF", edgeLow: "#1B7FB5", edgeHigh: "#C6ECFF",
+    /** The room polished surfaces reflect, and the glass itself: what it takes from light, and what it gathers. */
+    roomLow: "#060B16", roomHigh: "#1B3350", key: "#DDF1FC", strip: "#8AD6FB", tint: "#A9DCF5", glow: "#2B9BD6", pool: "#1B6FA3", halo: "#164A73",
   },
   light: {
-    desk: "#F1F4F9", grid: "#0369A1",
+    desk: "#F1F4F9",
     raw: "#2B3850", ink: "#0B1322", softInk: "#4D5C75", sky: "#0369A1", thrown: "#0B1322",
     confirmed: "#0A7A52", unclear: "#854A05", invented: "#A8123B", gap: "#A8123B",
     sheetLow: "#F4F7FB", sheetHigh: "#FFFFFF", spill: "#A9D5EF", cut: "#8FBCD8", rail: "#C3CEDD",
-    glassLow: "#CFE2F0", glassHigh: "#E6F2FA", shine: "#FFFFFF", rim: "#38A3D8", pool: "#6DB9E2", edgeLow: "#2E86B6", edgeHigh: "#A5D8F3",
+    roomLow: "#C9DDEB", roomHigh: "#FFFFFF", key: "#6FA9CB", strip: "#1F6E9C", tint: "#C4E3F2", glow: "#5FB4DD", pool: "#8DBFDC", halo: "#BFDCEE",
   },
 } satisfies Record<Theme, Record<string, string>>;
 

@@ -101,7 +101,7 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
         </div>
       </div>
 
-      <div className="page-grid items-start gap-y-5 pb-8 lg:pt-1 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)]">
+      <div className="page-grid relative items-start gap-y-5 pb-8 lg:pt-1 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)]">
         <Timeline status={shown} motion={motion} mode={mode} slider={slider} controls={controls} />
         <div className="col-span-12 flex min-h-24 items-start gap-2 max-lg:-order-1 max-lg:border-y max-lg:py-3 lg:col-span-4 lg:min-h-[8.5rem] xl:min-h-[6.25rem]">
           <p role="status" className="min-w-0 flex-1 lg:pt-1.5">

@@ -12,7 +12,8 @@ export interface Pointer {
 export interface StageScene {
   scene: Scene;
   camera: Camera;
-  resize: (width: number, height: number) => void;
+  /** `room` is how much further the canvas reaches than the stage, in pixels. */
+  resize: (width: number, height: number, room: { above: number; below: number }) => void;
   /** How long the scene plays, in seconds. A scene that only answers the pointer lasts 0. */
   duration: number;
   /**
@@ -49,6 +50,8 @@ export interface Stage {
 }
 
 const MAX_PIXEL_RATIO = 2;
+/** The canvas goes on for this many pixels around the stage, behind the text there, so nothing is cut off at its edge. */
+const ROOM = { above: 56, below: 88 };
 /** Slower than about 30 frames a second, so draw fewer pixels. */
 const SLOW_FRAME_MS = 34;
 
@@ -62,7 +65,7 @@ const SLOW_FRAME_MS = 34;
 export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress, onPick }: StageOptions): Stage {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
+  canvas.style.cssText = `position:absolute;left:0;top:-${ROOM.above}px;width:100%;height:calc(100% + ${ROOM.above + ROOM.below}px);display:block;pointer-events:none`;
 
   let renderer: WebGLRenderer;
   try {
@@ -138,7 +141,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     if (part !== null) onPick?.(part);
   };
   const place = (event: MouseEvent): Pointer => {
-    const box = host.getBoundingClientRect();
+    const box = canvas.getBoundingClientRect();
     return { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 };
   };
   const setMotion = (next: Motion) => {
@@ -185,8 +188,8 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   const resized = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    stage.resize(width, height);
+    renderer.setSize(width, height + ROOM.above + ROOM.below, false);
+    stage.resize(width, height, ROOM);
     schedule();
   });
   resized.observe(host);
