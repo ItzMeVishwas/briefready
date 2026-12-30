@@ -33,6 +33,16 @@ describe("things the client has not decided", () => {
     ["The blog can wait", "blog"], ["Park the forum for later", "forum"], ["A blog, maybe", "blog"], ["A blog at some point", "blog"],
   ])("%s", (text, claim) => expect(verdict(text, claim)).toBe("vague"));
 
+  it.each([
+    ["My brother said maybe a blog but I'm not sure", "maybe a blog"], ["My brother said a blog but I'm not sure", "blog"],
+    ["We are not sure about the blog", "blog"], ["A gallery, but we're not really sure", "gallery"],
+  ])("not being sure is a doubt, not a refusal: %s", (text, claim) => expect(verdict(text, claim)).toBe("vague"));
+
+  it("a refusal beside it still counts", () => {
+    expect(verdict("I'm not sure why, but we don't want a blog", "blog")).toBe("negated");
+    expect(verdict("Not sure about colours, no blog", "blog")).toBe("negated");
+  });
+
   it("caps a model that says Confirmed, and says why", () => {
     const [item] = verifyProposals("Do we need a blog?", [{ dimension: "features", claim: "blog", status: "Confirmed", sourceQuote: "blog" }]).items;
     expect(item).toMatchObject({ status: "Unclear", exclusionFlag: false, reason: "The message has not decided on this." });

@@ -23,7 +23,7 @@ const CUES = new RegExp(
       `(?:don'?t|do not)(?! forget| rush| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
       `(?:doesn'?t|does not)(?!${NEED_TO_BE})`, "won'?t", "will not",
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
-      `not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
+      `not(?! (?:(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
       `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than|${BIG_JOB})`,
       `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| afford (?:much|more|a lot|to)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       `(?:remov(?:e|es|ed|ing)|get(?:ting)? rid of|tak(?:e|en|ing) (?:out|off|down))(?!${CLEANS_UP})`, "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",

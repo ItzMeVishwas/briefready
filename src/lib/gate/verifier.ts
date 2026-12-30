@@ -1,6 +1,7 @@
 import type { DimensionId } from "../dimensions";
 import type { Proposal, ReviewItem, Span, Status, VagueTerm } from "../schema";
 import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
+import { findStamps } from "./chat";
 import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
 import { createNegationGuard, onlyTheOldOnes } from "./negation";
@@ -85,8 +86,11 @@ type Base = Pick<ReviewItem, "id" | "dimension">;
 function createJudge(text: string, vagueTerms: VagueTerm[]) {
   const guard = createNegationGuard(text);
   const instructions = findInstructionSpans(text);
+  const stamps = findStamps(text);
   return (base: Base, claim: string, status: Status, matches: Span[]): ReviewItem => {
-    const usable = matches.filter((m) => !instructions.some((range) => overlaps(m, range)));
+    const written = matches.filter((m) => !stamps.some((range) => overlaps(m, range)));
+    if (written.length === 0) return missing(base, claim, STAMP);
+    const usable = written.filter((m) => !instructions.some((range) => overlaps(m, range)));
     if (usable.length === 0) {
       return missing(base, claim, INSTRUCTION);
     }
@@ -141,6 +145,7 @@ function missing(
 
 export const LEFT_OUT = "The client lists this as something to leave out.";
 export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";
+export const STAMP = "Blocked: this is when a message was sent, not a date for the project.";
 export const UNDECIDED = "The message has not decided on this.";
 export const MENTIONED = "Mentioned, but the message does not ask for it.";
 export const DATE_CLASH = "The message gives more than one date.";

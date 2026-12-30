@@ -62,6 +62,9 @@ const DOUBT_INSIDE = /(?<![\p{L}])(?:jury (?:is|'s) (?:still )?out on|on the fen
 const THEIR_PRICE = /^\s*(?:from )?(?:elsewhere|somewhere else|someone else|another (?:agency|company|developer|designer|freelancer|studio))(?![\p{L}])/u;
 /** "A WhatsApp button on the call, I'm still thinking." Only at the end, where nothing else is named as the thing in doubt. */
 const STILL_THINKING = /(?<![\p{L}])(?:i'?m|we'?re|i am|we are) still (?:thinking|deciding|undecided|unsure|not sure)(?: (?:about|on|over) (?:it|that|this|them))?\s*$/u;
+/** "A blog, but I'm not sure" and "not sure about the blog". */
+const NOT_SURE_AFTER = /^[^.!?\n]{0,35}?(?<![\p{L}])(?:i'?m|we'?re|i am|we are|he'?s|she'?s|they'?re) (?:still )?not (?:so |really |entirely |quite |100% |too )?sure(?![\p{L}])/u;
+const NOT_SURE_BEFORE = after("not (?:so |really |entirely |quite |100% |too )?sure (?:about|of|on)", "but|please|then|so|also|definitely|is|are");
 const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
 
 /**
@@ -74,7 +77,7 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
   const before = normalizeText(text.slice(from, start)).norm;
   const rest = normalizeText(text.slice(end, to)).norm;
   if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normalizeText(text.slice(start, end)).norm)) return "undecided";
-  if (STILL_THINKING.test(rest)) return "undecided";
+  if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before)) return "undecided";
   const quoted = normalizeText(text.slice(start, end)).norm;
   if (DOUBT_INSIDE.test(quoted)) return "undecided";
   if (THEIR_PRICE.test(rest) || THEIR_PRICE_QUOTED.test(quoted)) return "mentioned";

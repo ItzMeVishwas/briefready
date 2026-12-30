@@ -1,10 +1,11 @@
 "use client";
 
-import { CircleAlert, Link2, ScanSearch } from "lucide-react";
-import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
+import { CircleAlert, Link2, MessagesSquare, ScanSearch } from "lucide-react";
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_INPUT_CHARS } from "@/lib/dimensions";
+import { chatSpeakers } from "@/lib/gate/chat";
 import type { Sample } from "@/lib/samples";
 import { cn } from "@/lib/utils";
 import type { ProofCheck } from "@/lib/workspace/recheck";
@@ -33,6 +34,7 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
   const excess = draft.length - MAX_INPUT_CHARS;
   const over = excess > 0;
   const empty = !draft.trim();
+  const speakers = useMemo(() => chatSpeakers(draft), [draft]);
   const box = useRef<HTMLTextAreaElement>(null);
   const submit = () => {
     onSubmit();
@@ -79,6 +81,12 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
       <Notices>
         <PiiPreview text={draft} on={piiOn} names={names} />
         {piiOn && <NameSuggestions text={draft} names={names} />}
+        {speakers.length > 0 && (
+          <p role="status" data-chat className="flex items-start gap-1.5 text-unclear">
+            <MessagesSquare aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <span>This looks like a chat with {speakers.length} people in it. Keep only your client’s lines, because every line here counts as theirs.</span>
+          </p>
+        )}
         {over && <Problem>Shorten the message by {excess.toLocaleString("en-US")} {excess === 1 ? "character" : "characters"}.</Problem>}
         {error && !over && <Problem>{error}</Problem>}
         {proof && proof.state !== "same" && <ProofLine proof={proof} />}

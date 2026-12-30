@@ -1,5 +1,6 @@
 import type { VagueCategory, VagueTerm } from "../schema";
 import { matchSpans, normalizeText } from "../gate/normalize";
+import { sentenceStart } from "../gate/sentences";
 
 interface Entry {
   category: VagueCategory;
@@ -160,7 +161,9 @@ export function scanAmbiguity(text: string): VagueTerm[] {
     id: `vague-${i + 1}`,
     term: text.slice(t.start, t.end),
     risk:
-      t.category === "soft-date" && urgent
+      t.category === "soft-date" && isHandover(text, t.start)
+        ? HANDOVER
+        : t.category === "soft-date" && urgent
         ? `Soft date conflicts with \u201c${text.slice(urgent.start, urgent.end)}\u201d. Risk: a rushed, unapproved launch.`
         : t.risk,
   }));
@@ -178,8 +181,16 @@ const IMPACT: Record<VagueCategory, string> = {
   budget: "Blocks Quote",
 };
 
+/** "I'll send the photos next week" is about the photos, not about the launch. */
+const HANDOVER = "Not a fixed date. Risk: the work waits for material nobody can plan around.";
+const isHandover = (text: string, start: number) => {
+  const clause = text.slice(sentenceStart(text, start), start);
+  return /(?<![\p{L}])(?:send|share|provide|supply|upload|get you|give you)(?![\p{L}])/iu.test(clause) && !/(?<![\p{L}])(?:launch|live|ready|deliver|finish)/iu.test(clause);
+};
+
 /** What a vague term costs the freelancer, in two words. Urgency next to a soft date is a clash. */
-export function impactOf({ category }: VagueTerm, all: VagueTerm[]): string {
+export function impactOf({ category, risk }: VagueTerm, all: VagueTerm[]): string {
+  if (risk === HANDOVER) return "Late Material";
   const clash = { urgency: "soft-date", "soft-date": "urgency" } as Partial<Record<VagueCategory, VagueCategory>>;
   return all.some((t) => t.category === clash[category]) ? "Deadline Clash" : IMPACT[category];
 }

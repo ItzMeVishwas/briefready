@@ -62,6 +62,14 @@ describe("ambiguity scanner", () => {
     expect(tags("Launch next week, asap")).toEqual(["Deadline Clash", "Deadline Clash"]);
   });
 
+  it("does not call the day some photos arrive a launch date", () => {
+    const [term] = scanAmbiguity("I'll send the photos next week");
+    expect(impactOf(term, [term])).toBe("Late Material");
+    expect(term.risk).toBe("Not a fixed date. Risk: the work waits for material nobody can plan around.");
+    const both = scanAmbiguity("I'll send the photos next week. Launch next month.");
+    expect(both.map((t) => impactOf(t, both))).toEqual(["Late Material", "No Launch Date"]);
+  });
+
   it("gives every term a non-empty delivery risk", () => {
     for (const { text } of SAMPLES)
       for (const t of scanAmbiguity(text)) expect(t.risk.length).toBeGreaterThan(20);
