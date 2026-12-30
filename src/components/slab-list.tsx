@@ -42,7 +42,7 @@ export function SlabList({ parts, current = null, closed = false, className }: {
       </div>
       <ul className="min-w-0 flex-1">
         {parts.map(({ id, label, state, line, onOpen }) => {
-          const look = cn("flex h-full w-full flex-col justify-center rounded-lg px-3 text-left transition-colors", current === id && !closed && "bg-selected");
+          const look = cn("flex h-full w-full flex-col justify-center rounded-lg px-3 text-left transition-colors max-sm:pr-0", current === id && !closed && "bg-selected");
           const { word, className: tone, icon: Icon } = CLARITY_LOOK[state ?? "missing"];
           const row = (
             <>

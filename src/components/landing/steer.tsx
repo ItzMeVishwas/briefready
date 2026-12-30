@@ -14,7 +14,8 @@ const CONTROL = {
   done: { label: "Replay", icon: RotateCcw },
 } satisfies Record<Motion, unknown>;
 
-const placeName = (at: number) => (at < 0.12 ? "The message" : at < 0.92 ? "The check" : "The brief");
+/** What a screen reader says for the slider, in place of a number. */
+export const placeName = (at: number) => (at < 0.12 ? "The message" : at < 0.92 ? "The check" : "The brief");
 
 /** What the readout is about: one of the scene's own phrases, or a claim the visitor threw. */
 export type Subject = { phrase: number } | { thrown: string };
@@ -44,7 +45,7 @@ export function Steer({ status, motion, slider, controls, message, phrases, subj
   };
 
   return (
-    <div data-steer className="page-grid relative items-end gap-y-4 pb-8 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)] pinned:pointer-events-auto">
+    <div data-steer className="page-grid relative items-end gap-y-4 pb-8 lg:pb-[clamp(0.75rem,2.4svh,1.75rem)]">
       <div className="col-span-12 lg:col-span-7">
         <div role="status" className="min-h-14 lg:min-h-12">
           {claim ? (
@@ -68,6 +69,7 @@ export function Steer({ status, motion, slider, controls, message, phrases, subj
                 max={1}
                 step={0.005}
                 defaultValue={0}
+                aria-valuetext={placeName(0)}
                 aria-label="Move through the scene, from the message to the brief"
                 onChange={(e) => {
                   const at = Number(e.target.value);

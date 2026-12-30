@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { ClientFills, OFFER, STAY } from "./client-fills";
 import { QuotedMessage } from "./quoted-message";
 import { SplitDiff, type Tried } from "./split-diff";
-import { Steer, type Subject } from "./steer";
+import { placeName, Steer, type Subject } from "./steer";
 import { Still } from "./still";
 import type { StoryControls } from "./story-canvas";
 
@@ -63,6 +63,8 @@ export function Story({ message, rows, invented, beats, children }: {
   const { scrollYProgress: seen } = useScroll({ target: fills, offset: ["start start", "end end"] });
   /** The strip would pass in front of the glass on its way out. */
   const strip = useTransform(gone, [0.04, 0.22], [1, 0]);
+  /** Once it cannot be seen, a click there is meant for the glass. */
+  const reach = useTransform(strip, (seen) => (seen > 0.2 ? "auto" : "none"));
   const last = beats.length - 1;
   useMotionValueEvent(tried, "change", (progress) => {
     const { index, refused } = trialAt(progress, rows.length);
@@ -88,6 +90,7 @@ export function Story({ message, rows, invented, beats, children }: {
     if (!input || input.matches(":active")) return;
     input.value = String(place);
     input.style.setProperty("--at", String(place));
+    if (input.getAttribute("aria-valuetext") !== placeName(place)) input.setAttribute("aria-valuetext", placeName(place));
   }, [phrases]);
   const choose = useCallback((phrase: number) => {
     setSubject({ phrase });
@@ -152,7 +155,7 @@ export function Story({ message, rows, invented, beats, children }: {
             {(shown === "static" || shown === "unavailable") && <Still of="brief" className="absolute inset-0 size-full" />}
           </div>
         </div>
-        <move.div style={wide ? { opacity: strip } : undefined}>
+        <move.div style={wide ? { opacity: strip, pointerEvents: reach } : undefined} className="has-[:focus-visible]:pointer-events-auto! has-[:focus-visible]:opacity-100!">
         <Steer
           status={shown}
           motion={motion}

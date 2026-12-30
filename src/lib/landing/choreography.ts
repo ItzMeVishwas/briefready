@@ -64,8 +64,8 @@ export function choreograph(root: HTMLElement): () => void {
     });
     // The fifteen tries stand up one after another, in the order they are counted.
     gsap.from("[data-try]", {
-      scaleY: 0, transformOrigin: "50% 100%", duration: 0.5, stagger: 0.045, ease: "expo.out",
-      // The bars have no height until they have grown, so their list says where they are.
+      rotateX: -88, opacity: 0, transformOrigin: "50% 100%", duration: 0.7, stagger: 0.06, ease: "back.out(1.3)", clearProps: "transform,opacity",
+      // The panes lie flat until they stand up, so their list says where they are.
       scrollTrigger: { trigger: "[data-tries]", start: "top 88%", once: true },
     });
     return () => all("mark.evidence-active").forEach((mark) => mark.classList.remove("evidence-active"));

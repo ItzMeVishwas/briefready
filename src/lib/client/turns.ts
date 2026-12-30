@@ -1,11 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-/** The two 3D scenes of the landing page. */
+/** The two 3D scenes of the landing page: the story at the top ("gate"), and the finished brief at the end ("brief"). */
 export type Scene = "gate" | "brief";
 
 /**
- * The page keeps one 3D scene in the graphics card at a time. The gate has it while any of it is on screen. The brief
- * gets it when it is near and the gate is not. In between, whichever had it keeps it.
+ * The page keeps one 3D scene in the graphics card at a time. The story has it while any of it is on screen. The end
+ * of the page gets it when it is near and the story is not. In between, whichever had it keeps it.
  */
 export function createTurns() {
   const near: Record<Scene, boolean> = { gate: false, brief: false };

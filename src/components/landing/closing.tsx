@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 
 const { total, confirmed, held, skipped } = FIGURES.refusals;
 const OUTCOMES = [
-  { count: confirmed, name: "came out as Confirmed", detail: "Wrong. You would have to catch these.", bar: "bg-missing-tone", text: "text-missing" },
-  { count: held, name: "were held back as Unclear", detail: "Right. The brief asks about them.", bar: "bg-unclear-tone", text: "text-unclear" },
-  { count: skipped, name: "were never suggested", detail: "The AI passed over them.", bar: "bg-input", text: "text-foreground" },
+  { count: confirmed, name: "came out as Confirmed", detail: "Wrong. You would have to catch these.", bar: "[--tone:var(--missing-tone)]", text: "text-missing" },
+  { count: held, name: "were held back as Unclear", detail: "Right. The brief asks about them.", bar: "[--tone:var(--unclear-tone)]", text: "text-unclear" },
+  { count: skipped, name: "were never suggested", detail: "The AI passed over them.", bar: "[--tone:var(--try-none)]", text: "text-foreground" },
 ];
 
 const LIMITS = [
@@ -37,9 +37,9 @@ export function Limits() {
           {OUTCOMES.map(({ count, name, detail, bar, text }) => (
             <div key={name} style={{ flexGrow: count }} className="flex basis-0 flex-col-reverse justify-end max-md:basis-auto">
               <dd className="mt-1 max-w-[30ch] pr-4 leading-relaxed text-body">{detail}</dd>
-              <dt className={cn("mt-4 pr-4 text-lg leading-snug font-semibold text-balance", text)}><span className="tabular-nums">{count}</span> {name}</dt>
-              <span aria-hidden className="flex gap-1.5 lg:gap-2">
-                {Array.from({ length: count }, (_, i) => <span key={i} data-try className={cn("h-16 flex-1 rounded-[3px] max-md:h-12 max-md:max-w-10 lg:h-24", bar)} />)}
+              <dt className={cn("mt-12 pr-4 text-lg max-md:mt-8 leading-snug font-semibold text-balance", text)}><span className="tabular-nums">{count}</span> {name}</dt>
+              <span aria-hidden className="flex gap-1.5 perspective-[1100px] lg:gap-2">
+                {Array.from({ length: count }, (_, i) => <span key={i} data-try className={cn("try-pane h-20 flex-1 max-md:h-16 max-md:max-w-12 lg:h-40", bar)} />)}
               </span>
             </div>
           ))}

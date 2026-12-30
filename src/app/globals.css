@@ -383,6 +383,38 @@
   }
 }
 
+/* One of a row of standing panes, turned a little so its cut edge shows, with its reflection on the floor. */
+@utility try-pane {
+  --try-none: color-mix(in oklab, var(--input) 88%, var(--foreground));
+  --cut: 14px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(-24deg);
+  border: 1.5px solid color-mix(in oklab, var(--tone) 74%, var(--pane-lit));
+  border-radius: 2px;
+  background:
+    linear-gradient(118deg, color-mix(in oklab, var(--pane-lit) 38%, transparent), transparent 26% 48%, color-mix(in oklab, var(--pane-lit) 18%, transparent) 49% 60%, transparent 61%),
+    linear-gradient(180deg, color-mix(in oklab, var(--tone) 34%, transparent), color-mix(in oklab, var(--tone) 62%, transparent));
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: -1.5px;
+    right: -1.5px;
+    width: var(--cut);
+    transform-origin: right;
+    transform: rotateY(-90deg);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--tone) 88%, var(--pane-lit)), color-mix(in oklab, var(--tone) 58%, rgb(var(--shade))));
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 5px);
+    height: 20%;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--tone) 34%, transparent), transparent);
+  }
+}
+
 /* A picture of the glass, which runs out into the page instead of ending at an edge. */
 @utility fade-out {
   mask-image: linear-gradient(90deg, transparent, #000 9%, #000 93%, transparent), linear-gradient(transparent, #000 5%, #000 84%, transparent);
@@ -947,6 +979,11 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   --side: 5.25rem;
   --step: calc(var(--row) / 0.883);
   --thick: calc(var(--row) * 0.15);
+}
+@media (width < 24rem) {
+  .slab-list {
+    --side: 4.25rem;
+  }
 }
 @media (width >= 80rem) {
   .slab-list {
