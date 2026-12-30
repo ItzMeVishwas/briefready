@@ -239,7 +239,7 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - The kind of work is read from a list of common words. An unusual job gets general questions.
 - Undo starts over when the page is reloaded or another review is opened.
 - One pasted message at a time, up to 6,000 characters. No file upload.
-- Not yet tested on a physical phone, with a screen reader, or in Safari. Phone layouts were checked at phone sizes in desktop Chrome. The main path was also run in Firefox and in WebKit for Windows, the engine Safari is built on, but that is not Safari itself.
+- The QR code was scanned with a real phone and opened the client's page. Beyond that, the app is not yet tested on a physical phone, with a screen reader, or in Safari. Phone layouts were checked at phone sizes in desktop Chrome. The main path was also run in Firefox and in WebKit for Windows, the engine Safari is built on, but that is not Safari itself.
 - The rate limit and the 60-second result cache live in memory, per server instance.
 - A saved sample answer can be up to a day old, or longer while a new one is being fetched. The app shows its age.
 - The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
