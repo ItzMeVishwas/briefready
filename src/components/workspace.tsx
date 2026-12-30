@@ -707,6 +707,7 @@ export function Workspace() {
           <BriefPane
             key={run}
             state={state}
+            showing={step === "brief" && overlay === null}
             highlighted={highlighted}
             getReport={report}
             onCompare={() => setOverlay("invented")}

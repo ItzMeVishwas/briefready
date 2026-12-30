@@ -391,6 +391,23 @@
   }
 }
 
+/* A line of the brief that was rewritten while it was out of sight. Its light fades once it has been noticed. */
+@utility just-changed {
+  &[data-changed] {
+    animation: just-changed 2.4s var(--ease-settle) both;
+  }
+}
+@keyframes just-changed {
+  0%, 30% {
+    background: var(--selected);
+    box-shadow: inset 2px 0 0 var(--primary);
+  }
+  100% {
+    background: transparent;
+    box-shadow: inset 2px 0 0 transparent;
+  }
+}
+
 /* The sheet is always there. What is proven is written onto it from the gate side. */
 @utility sheet-in {
   animation: sheet-in 620ms var(--ease-settle) backwards;

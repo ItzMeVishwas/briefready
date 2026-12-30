@@ -12,8 +12,16 @@ export type PipelineProgress = 0 | 1 | 2 | 4;
 
 const SPRING = { type: "spring", stiffness: 420, damping: 24 } as const;
 
-/** The four stages of the review that is running now. */
-export function Pipeline({ done, piiOn, className }: { done: PipelineProgress; piiOn: boolean; className?: string }) {
+/** The four stages of the review that is running now, and how much each of them really has to do. */
+export function Pipeline({ done, piiOn, hidden, length, className }: {
+  done: PipelineProgress;
+  piiOn: boolean;
+  /** How many personal details were found, and how many characters there are to read. */
+  hidden: number;
+  length: number;
+  className?: string;
+}) {
+  const amounts = [piiOn && (hidden === 0 ? "nothing to hide" : `${hidden} hidden`), `${length.toLocaleString("en")} characters`];
   const stages = [
     piiOn ? "PII Masked Locally" : "PII Guard Off",
     done === 1 ? "Extracting 7 Dimensions" : "7 Dimensions Extracted",
@@ -41,6 +49,7 @@ export function Pipeline({ done, piiOn, className }: { done: PipelineProgress; p
             </motion.span>
             <span className={cn("whitespace-nowrap transition-colors duration-200", finished || active ? "text-foreground" : "text-muted-foreground")}>
               {stage}
+              {i <= done && amounts[i] && <span className="ml-2 font-normal text-muted-foreground">{amounts[i]}</span>}
               <span className="sr-only">{finished ? ", done" : active ? ", in progress" : ", waiting"}</span>
             </span>
           </li>

@@ -9,7 +9,7 @@ export function AnimatedNumber({ value }: { value: number }) {
       <span aria-hidden className="inline-flex h-[1lh] overflow-clip align-bottom tabular-nums [line-height:round(1lh,1px)]">
         {digits.map((digit, i) => (
           // Counted from the right, so the units stay the units when a number grows.
-          <span key={digits.length - i} className="flex flex-col transition-transform duration-500 ease-settle" style={{ transform: `translateY(${-Number(digit)}lh)` }}>
+          <span key={digits.length - i} className="flex flex-col transition-transform duration-300 ease-settle" style={{ transform: `translateY(${-Number(digit)}lh)` }}>
             {DIGITS.map((n) => <span key={n} className="h-[1lh]">{n}</span>)}
           </span>
         ))}

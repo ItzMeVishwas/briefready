@@ -12,6 +12,7 @@ import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint } from "@/lib/composer/proof-report";
 import type { DimensionId } from "@/lib/dimensions";
 import { cn } from "@/lib/utils";
+import { changedLines } from "@/lib/workspace/changed-lines";
 import { scopeClarity } from "@/lib/workspace/clarity";
 import { briefCitations, readiness, type Citation } from "@/lib/workspace/readiness";
 import { briefDocument, briefRows, checklistRows, type WorkspaceState } from "@/lib/workspace/state";
@@ -26,8 +27,10 @@ import { AddedByYou, ClientsAnswer, ToBeConfirmedBadge } from "./status-badge";
 
 export const BRIEF_TITLE = "Project brief";
 
-export function BriefPane({ state, highlighted, getReport, onCompare, onJump, onHover, onSelect, onNext, onNotice }: {
+export function BriefPane({ state, showing, highlighted, getReport, onCompare, onJump, onHover, onSelect, onNext, onNotice }: {
   state: WorkspaceState;
+  /** Whether it can be seen now: this step is open, and nothing lies over it. */
+  showing: boolean;
   highlighted: string | null;
   getReport: () => Promise<string>;
   onCompare: () => void;
@@ -42,6 +45,9 @@ export function BriefPane({ state, highlighted, getReport, onCompare, onJump, on
   const cited = useMemo(() => briefCitations(state), [state]);
   const verdict = useMemo(() => readiness(state), [state]);
   const clarity = useMemo(() => scopeClarity(state), [state]);
+  // Decisions and answers rewrite lines while the brief is out of sight. Coming back, the reader is shown which ones.
+  const [look, setLook] = useState({ showing, seen: brief, changed: [] as string[] });
+  if (look.showing !== showing) setLook({ showing, seen: showing ? look.seen : brief, changed: showing ? changedLines(look.seen, brief) : [] });
 
   return (
     <Pane
@@ -75,9 +81,10 @@ export function BriefPane({ state, highlighted, getReport, onCompare, onJump, on
           <div
             key={row.id}
             data-tether-row
-            className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b px-2 py-1.5 last:border-b-0 @lg:grid-cols-[9.5rem_minmax(0,1fr)_auto]"
+            data-changed={look.changed.includes(row.id) || undefined}
+            className="just-changed -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b px-2 py-1.5 last:border-b-0 @lg:grid-cols-[9.5rem_minmax(0,1fr)_auto]"
           >
-            <dt className="col-span-2 pt-1.5 text-muted-foreground @lg:col-span-1 @lg:py-2">{row.label}</dt>
+            <dt className="col-span-2 pt-1.5 text-muted-foreground @lg:col-span-1 @lg:py-2">{row.label}{look.changed.includes(row.id) && <span className="sr-only">, changed since you last looked</span>}</dt>
             <dd className="-ml-2 flex min-w-0 flex-col">
               <EditableText
                 name={row.label}

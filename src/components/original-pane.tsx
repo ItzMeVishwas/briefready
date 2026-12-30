@@ -177,7 +177,7 @@ export function ScanningPane({ text, names, piiOn, done }: { text: string; names
         </p>
         <div aria-hidden className="scanline" />
       </div>
-      <Pipeline done={done} piiOn={piiOn} className="mt-6" />
+      <Pipeline done={done} piiOn={piiOn} hidden={details.length} length={text.length} className="mt-6" />
     </Pane>
   );
 }

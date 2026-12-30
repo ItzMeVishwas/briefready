@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { pull } from "@/lib/client/swipe";
 import { cn } from "@/lib/utils";
 import { SPLIT, splitAfterKey, splitAt } from "@/lib/workspace/split";
 
@@ -48,12 +49,17 @@ export function Bench({ stage, message, work, reading, hidden, busy, children }:
   const drag = (event: PointerEvent) => {
     const root = stage.current;
     if (!dragging || !root) return;
-    latest.current = splitAt(event.clientX, root.getBoundingClientRect());
-    root.style.setProperty("--split", `${latest.current}%`);
+    const box = root.getBoundingClientRect();
+    latest.current = splitAt(event.clientX, box);
+    // Past its end it gives a little and holds, so the hand feels where the end is.
+    const past = event.clientX - (box.left + (box.width * latest.current) / 100);
+    root.style.setProperty("--split", `calc(${latest.current}% + ${pull(past).toFixed(1)}px)`);
   };
   const drop = () => {
     if (!dragging) return;
     setDragging(false);
+    // React may think this is what the page already has, and leave the stretched width there.
+    stage.current?.style.setProperty("--split", `${latest.current}%`);
     keep(latest.current);
   };
   const onKeyDown = (event: KeyboardEvent) => {

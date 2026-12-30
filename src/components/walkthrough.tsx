@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, CircleCheck, CircleDashed, CircleHelp, MessageCircleQuestion, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,7 @@ import { dispatch } from "@/lib/workspace/store";
 import { choicesFor, type Choice, type OpenPoint } from "@/lib/workspace/walkthrough";
 import { MARK_CLASS } from "./original-pane";
 import { PiiText } from "./pii-value";
+import { SwipeCard } from "./swipe-card";
 
 const KIND = {
   unclear: { word: "Unclear", icon: CircleHelp, className: "text-unclear" },
@@ -43,12 +43,14 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [writing, setWriting] = useState(false);
+  const [way, setWay] = useState<1 | -1>(1);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const decided = points.filter((p) => p.decision !== "open").length;
 
   const go = (next: number) => {
     clearTimeout(timer.current);
     setWriting(false);
+    setWay(next < at ? -1 : 1);
     onAt(Math.max(0, Math.min(points.length, next)));
   };
   const advance = () => {
@@ -108,24 +110,16 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
         </Button>
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={point?.id ?? "done"}
-          initial={{ opacity: 0, x: 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -16, transition: { duration: 0.1 } }}
-          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {point ? (
-            <PointCard point={point} quote={point.span ? <PiiText text={text} span={point.span} details={details} hidden={piiOn} /> : point.quote} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
-              dispatch({ type: "override", id: point.id, status: "Confirmed", label });
-              advance();
-            }} onCancel={() => setWriting(false)} />
-          ) : (
-            <Done points={points} headingRef={heading} onBack={() => go(points.findIndex((p) => p.decision === "open"))} onBrief={onBrief} onReply={onReply} />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      <SwipeCard id={point?.id ?? "done"} way={way} back={at > 0} next={!!point} onSwipe={(to) => go(at + to)}>
+        {point ? (
+          <PointCard point={point} quote={point.span ? <PiiText text={text} span={point.span} details={details} hidden={piiOn} /> : point.quote} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
+            dispatch({ type: "override", id: point.id, status: "Confirmed", label });
+            advance();
+          }} onCancel={() => setWriting(false)} />
+        ) : (
+          <Done points={points} headingRef={heading} onBack={() => go(points.findIndex((p) => p.decision === "open"))} onBrief={onBrief} onReply={onReply} />
+        )}
+      </SwipeCard>
 
       <div className="mt-5 flex items-center justify-between border-t pt-3">
         <Button variant="ghost" disabled={at === 0} onClick={() => go(at - 1)} className="-ml-2 h-9 px-2 text-body max-lg:h-11"><ArrowLeft aria-hidden />Back</Button>

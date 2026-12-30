@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, CircleCheck, CircleDashed, CircleHelp, Link2Off, PenLine, Send, Share2 } from "lucide-react";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { CopyButton } from "./copy-button";
 import { LinkPage, UnreadableLink } from "./link-page";
 import { TO_WORKSPACE } from "./page-gate";
 import { Segmented } from "./segmented";
+import { SwipeCard } from "./swipe-card";
 
 export function AnswerView() {
   const { ready, value: ask, empty } = useFromHash(openAsk);
@@ -67,6 +68,7 @@ function Questions({ ask }: { ask: Ask }) {
   const [paused, setPaused] = useState(draft);
   /** One past the last question is the page that sends them. */
   const [at, setAt] = useState(0);
+  const [way, setWay] = useState<1 | -1>(1);
   const heading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
@@ -95,6 +97,7 @@ function Questions({ ask }: { ask: Ask }) {
   const go = (next: number) => {
     moved.current = true;
     setPaused(draft);
+    setWay(next < at ? -1 : 1);
     setAt(Math.max(0, Math.min(questions.length, next)));
   };
   /** A choice is complete at once, so nothing has to wait for a pause. */
@@ -110,6 +113,7 @@ function Questions({ ask }: { ask: Ask }) {
     setDraft(cleared);
     setPaused(cleared);
     moved.current = true;
+    setWay(1);
     setAt(at + 1);
   };
 
@@ -133,46 +137,44 @@ function Questions({ ask }: { ask: Ask }) {
               </li>
             ))}
           </ol>
-          <p className="mt-1 text-body">{question ? `Question ${at + 1} of ${questions.length}. Nothing is sent until you send it.` : "Nothing has been sent yet."}</p>
+          <p className="mt-1 text-body">{question ? `Question ${at + 1} of ${questions.length}. Your answers stay in this tab until you send them.` : "Nothing has been sent yet."}</p>
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={question?.id ?? "send"}
-              initial={{ opacity: 0, x: 28 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {question ? (
-                <>
-                  <h1 ref={heading} tabIndex={-1} className="mt-8 text-[clamp(1.625rem,1.2rem+1.7vw,2.375rem)] leading-[1.18] font-semibold tracking-tight text-balance outline-none max-sm:mt-5">
-                    <Quoting text={question.text} />
-                  </h1>
-                  <div
-                    ref={field}
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
-                      e.preventDefault();
-                      go(at + 1);
-                    }}
-                    className="mt-7 max-sm:mt-5"
-                  >
-                    <Field question={question} draft={draft} onSet={set} />
-                    <Verdict question={question} draft={draft} paused={paused} />
-                  </div>
-                  <div className="mt-8 flex flex-wrap items-center gap-2 border-t pt-4">
-                    {at > 0 && <Button variant="ghost" onClick={() => go(at - 1)} className="-ml-2 h-11 px-3 text-body"><ArrowLeft aria-hidden />Back</Button>}
-                    <Button variant="ghost" onClick={skip} className={cn("h-11 px-3 text-body", at === 0 && "-ml-2")}>Not sure yet</Button>
-                    <Button onClick={() => go(at + 1)} disabled={progressOf(question, draft) === "empty"} className="ml-auto h-11 px-5 text-base">
-                      {at === questions.length - 1 ? "Finish" : "Next"}<ArrowRight aria-hidden />
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <SendBack ask={ask} draft={draft} headingRef={heading} onEdit={go} />
-              )}
-            </motion.div>
-          </AnimatePresence>
+          <SwipeCard
+            id={question?.id ?? "send"}
+            way={way}
+            back={at > 0}
+            next={!!question && progressOf(question, draft) !== "empty"}
+            onSwipe={(to) => go(at + to)}
+          >
+            {question ? (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="mt-8 text-[clamp(1.625rem,1.2rem+1.7vw,2.375rem)] leading-[1.18] font-semibold tracking-tight text-balance outline-none max-sm:mt-5">
+                  <Quoting text={question.text} />
+                </h1>
+                <div
+                  ref={field}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+                    e.preventDefault();
+                    go(at + 1);
+                  }}
+                  className="mt-7 max-sm:mt-5"
+                >
+                  <Field question={question} draft={draft} onSet={set} />
+                  <Verdict question={question} draft={draft} paused={paused} />
+                </div>
+                <div className="mt-8 flex flex-wrap items-center gap-2 border-t pt-4">
+                  {at > 0 && <Button variant="ghost" onClick={() => go(at - 1)} className="-ml-2 h-11 px-3 text-body"><ArrowLeft aria-hidden />Back</Button>}
+                  <Button variant="ghost" onClick={skip} className={cn("h-11 px-3 text-body", at === 0 && "-ml-2")}>Not sure yet</Button>
+                  <Button onClick={() => go(at + 1)} disabled={progressOf(question, draft) === "empty"} className="ml-auto h-11 px-5 text-base">
+                    {at === questions.length - 1 ? "Finish" : "Next"}<ArrowRight aria-hidden />
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <SendBack ask={ask} draft={draft} headingRef={heading} onEdit={go} />
+            )}
+          </SwipeCard>
         </div>
         <BriefStack soFar={soFar} current={question?.part ?? null} closed={!question} onJump={(part) => {
           const first = questions.findIndex((q) => q.part === part);
