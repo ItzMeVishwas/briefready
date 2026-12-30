@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Mail, Plus, Share2, Trash2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Mail, Plus, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
@@ -39,11 +39,12 @@ const never = () => () => {};
 const canShare = () => typeof navigator.share === "function";
 
 /** The questions on the left, and on the right the exact message the client will get. The user sends it. */
-export function ReplyPane({ state, onHover, onReply }: {
+export function ReplyPane({ state, onHover, onReply, onBrief }: {
   state: WorkspaceState;
   onHover: (id: string | null) => void;
   /** Opens the answers a pasted message carries. */
   onReply: (packed: string) => void;
+  onBrief: () => void;
 }) {
   const items = useMemo(() => effectiveItems(state), [state]);
   const questions = useMemo(() => questionRows(state), [state]);
@@ -97,7 +98,7 @@ export function ReplyPane({ state, onHover, onReply }: {
           )}
           {link && (
             <Button asChild variant="ghost" className="ml-auto h-9 px-3 text-primary max-lg:h-11 max-sm:px-2">
-              <Link href={link.slice(link.indexOf("/answer"))} transitionTypes={TO_WORKSPACE} data-try-answers>Try It as Your Client<ArrowRight aria-hidden /></Link>
+              <Link href={link.slice(link.indexOf("/answer"))} transitionTypes={TO_WORKSPACE} data-try-answers><span className="sm:hidden">Try It</span><span className="max-sm:hidden">Try It as Your Client</span><ArrowRight aria-hidden /></Link>
             </Button>
           )}
         </div>
@@ -199,7 +200,13 @@ export function ReplyPane({ state, onHover, onReply }: {
               <span className="text-sm font-normal text-body tabular-nums">({picked.length} of {questions.length} questions)</span>
             )}
           </h3>
-          <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} link={link} />
+          {questions.length === 0 && answers.length === 0 ? (
+            <div data-all-asked className="rounded-lg border border-confirmed-border bg-confirmed-surface p-4">
+              <p className="flex items-center gap-2 font-semibold text-foreground"><CircleCheck aria-hidden className="size-4.5 text-confirmed" />Nothing left to ask</p>
+              <p className="mt-1 leading-relaxed text-body">Every open point has an answer. The brief is ready to read through.</p>
+              <Button onClick={onBrief} className="mt-3 h-9 px-3 max-lg:h-11">Open the Brief<ArrowRight aria-hidden /></Button>
+            </div>
+          ) : <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} link={link} />}
           {message && <p data-length className="mt-2 text-[0.8125rem] text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.</p>}
           <TheirAnswers state={state} onReply={onReply} />
         </section>

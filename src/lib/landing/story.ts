@@ -36,7 +36,8 @@ export interface StoryRow {
   unclear: Quote[];
 }
 
-function reviewOffline(text: string): WorkspaceState {
+/** A review by the built-in rules alone. */
+export function reviewOffline(text: string): WorkspaceState {
   const { items, vagueTerms, ...counts } = buildReview(text, rulesOnly(text));
   const telemetry = { engine: "rules-only", vagueCount: vagueTerms.length, cached: false, latencyMs: 0, ...counts };
   return reduce(initialState, { type: "reviewed", text, response: { items, vagueTerms, telemetry } });

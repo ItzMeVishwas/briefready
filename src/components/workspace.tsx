@@ -645,7 +645,7 @@ export function Workspace() {
       <TabsContent forceMount value="reply" className={panelClass}>
         {loading ? (
           <Pane work title="Reply to the client" bodyClassName="py-1"><PaneSkeleton rows={6} /></Pane>
-        ) : reviewed && <ReplyPane key={run} state={state} onHover={hoverFromReview} onReply={(packed) => void receive(packed)} />}
+        ) : reviewed && <ReplyPane key={run} state={state} onHover={hoverFromReview} onReply={(packed) => void receive(packed)} onBrief={() => showStep("brief")} />}
       </TabsContent>
     </div>
   );

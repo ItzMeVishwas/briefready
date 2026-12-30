@@ -20,15 +20,15 @@ export function ColdStart({ editor, draft, onAttack }: { editor: ReactNode; draf
         <section aria-labelledby="self-test" className="mt-[clamp(1rem,3.4svh,2rem)] shrink-0 border-t pt-4 max-lg:mt-8">
           <h3 id="self-test" className="mb-2.5 text-[0.9375rem] font-semibold">30-Second Self-Test</h3>
           <ol className="grid gap-x-8 gap-y-3 text-body md:grid-cols-3">
-            <Step n={1}>Pick a sample above. The review takes a few seconds.</Step>
-            <Step n={2}>Click any quote to see the client’s own words behind it.</Step>
-            <Step n={3}>
+            <Step n={1}>Pick a sample above, then click any quote to see the words behind it.</Step>
+            <Step n={2}>
               Make up a claim and{" "}
               <Button variant="link" onClick={onAttack} className="h-auto p-0 align-baseline text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary max-lg:relative max-lg:after:absolute max-lg:after:-inset-2.5">
                 Try to Break the Gate
               </Button>
               .
             </Step>
+            <Step n={3}>Open Reply, answer as your client, and watch the brief fill.</Step>
           </ol>
         </section>
       </div>

@@ -11,6 +11,7 @@ const STEPS = [
   { id: "decide", content: "Decide", line: "Open points come one at a time: ask, answer, or take the words as written.", alt: "One open point on screen, with the client’s words lit in the message and three numbered choices." },
   { id: "brief", content: "Brief", line: "Proven lines carry their place in the message. The rest reads “To be confirmed”.", alt: "The project brief, with the character positions of the proof beside each confirmed line." },
   { id: "reply", content: "Reply", line: "Your questions become one message. You decide when to send it.", alt: "The questions for the client on the left, and the finished email on the right." },
+  { id: "answer", content: "Answer", line: "What your client sees: one question at a time, and a hint when an answer is too vague.", alt: "The page the client opens. One question with an answer box and a hint, beside the brief as seven slabs." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 

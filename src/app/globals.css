@@ -5,6 +5,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 /* A laptop window: wide, but with little height left under the browser's own bars. */
 @custom-variant short (@media (width >= 80rem) and (height < 50rem));
+/* Room for a scene that stays in place while the page scrolls, and a reader who does not mind it. `client-fills.tsx` asks the same. */
+@custom-variant pinned (@media (width >= 64rem) and (height >= 36rem) and (prefers-reduced-motion: no-preference));
 
 @theme inline {
   --font-sans: var(--font-schibsted);
@@ -857,6 +859,12 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
 @media (width >= 80rem) {
   .slab-list {
     --side: clamp(6.25rem, 16svh, 8.5rem);
+  }
+}
+@media (width >= 80rem) {
+  .slab-list-big {
+    --row: clamp(3.4rem, 8.2svh, 4.75rem);
+    --side: clamp(8.5rem, 27svh, 15.5rem);
   }
 }
 .scope-plate[data-state="blank"] {
