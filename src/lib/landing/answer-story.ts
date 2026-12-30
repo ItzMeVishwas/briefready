@@ -8,8 +8,8 @@ import { reviewOffline, STORY_SAMPLE } from "./story";
 const ANSWERS: Array<[question: string, answer: string]> = [
   ["timeline-unclear", "As soon as possible"],
   ["timeline-unclear", "14 February 2027"],
-  ["content-missing", "The logo and 12 photos are ready. You write the text."],
-  ["responsibilities-missing", "Asha sends the photos and approves each step"],
+  ["content-missing", "Logo and 12 photos are ready"],
+  ["responsibilities-missing", "Asha approves each step"],
   ["constraints-missing", "Up to $900, on WordPress"],
   ["scope-vague", "No blog, no shop, no login"],
   ["style-vague", "White background, one photo in each section"],

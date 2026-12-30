@@ -33,7 +33,7 @@ export function Limits() {
         <p className="col-span-12 mt-5 max-w-[64ch] text-base leading-relaxed text-body">
           {total} refusals it had never seen, such as “A members area is more of a dream than a plan”, went through the live app once on 30 December 2026. An AI wrote them for this test.
         </p>
-        <dl className="col-span-12 mt-12 flex gap-1.5 max-md:flex-col max-md:gap-8 lg:mt-16 lg:gap-2">
+        <dl data-tries className="col-span-12 mt-12 flex gap-1.5 max-md:flex-col max-md:gap-8 lg:mt-16 lg:gap-2">
           {OUTCOMES.map(({ count, name, detail, bar, text }) => (
             <div key={name} style={{ flexGrow: count }} className="flex basis-0 flex-col-reverse justify-end max-md:basis-auto">
               <dd className="mt-1 max-w-[30ch] pr-4 leading-relaxed text-body">{detail}</dd>

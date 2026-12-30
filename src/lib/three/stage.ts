@@ -131,7 +131,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     }
     // Asked after each frame, because the scene can move under a mouse that stays still.
     if (over) point(over);
-    if (motion === "playing") easeOff(gap);
+    if (motion === "playing" || busy) easeOff(gap);
     const settling = Math.abs(goal.x - pointer.x) + Math.abs(goal.y - pointer.y) > 0.004;
     if (motion === "playing" || glideTo !== null || busy || settling) schedule();
     else last = 0;

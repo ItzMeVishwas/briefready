@@ -1,10 +1,12 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { useInView } from "motion/react";
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { GateReadout } from "@/components/gate-readout";
 import { useCalm, useGraphics } from "@/lib/client/media";
+import { useTurn } from "@/lib/client/turns";
 import { heroPhrases, readClaim, type StoryRow } from "@/lib/landing/story";
 import type { Motion, StageStatus } from "@/lib/three/stage";
 import { cn } from "@/lib/utils";
@@ -41,6 +43,8 @@ type Subject = { phrase: number } | { thrown: string };
 export function GateStage({ message, rows, invented }: { message: string; rows: StoryRow[]; invented: string[] }) {
   const calm = useCalm();
   const able = useGraphics();
+  const place = useRef<HTMLDivElement>(null);
+  const turn = useTurn("gate", useInView(place, { initial: true }));
   const [status, setStatus] = useState<StageStatus>("loading");
   const [motion, setMotion] = useState<Motion>("playing");
   const [mode, setMode] = useState(0);
@@ -53,6 +57,8 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
 
   const takeControls = useCallback((next: GateControls | null) => {
     controls.current = next;
+    // A scene that is built again starts from the message, with nothing chosen in it.
+    if (!next) setSubject(null);
   }, []);
   const follow = useCallback((at: number) => {
     setMode(modeAt(at));
@@ -82,8 +88,8 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
   return (
     <div className="flex flex-1 flex-col">
       {/* The scene runs from edge to edge of the window. Everything that steers it is in the strip below. */}
-      <div data-webgl={shown} className="relative min-h-[34rem] flex-1 max-sm:min-h-[30rem] lg:mt-2 lg:min-h-[17.5rem]">
-        {calm === false && able && (
+      <div ref={place} data-webgl={shown} className="relative min-h-[34rem] flex-1 max-sm:min-h-[30rem] lg:mt-2 lg:min-h-[17.5rem]">
+        {calm === false && able && turn && (
           <div className={cn("absolute inset-0 transition-opacity duration-700", live ? "opacity-100" : "invisible opacity-0")}>
             <GateScene
               message={message}
