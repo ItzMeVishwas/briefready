@@ -1,5 +1,6 @@
 import { itemText } from "../composer/brief";
 import { askedAbout, firstAsked, saysNo } from "../composer/questions";
+import { scopeClarity } from "../workspace/clarity";
 import { effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
 import { partOf } from "./judge";
 import { kindOf } from "./kinds";
@@ -26,13 +27,16 @@ export function askOf(state: WorkspaceState): Ask | null {
   const questions = questionRows(state).filter((q) => q.included).map(({ id, text }) => {
     const own = about.get(id) ?? [];
     const { form } = kindOf(firstAsked(id), text);
-    const things = form === "choice" ? own.map((i) => ({ words: i.sourceQuote!, no: saysNo(i.sourceQuote!) })) : [];
-    return { id, text, form, part: partOf(firstAsked(id), text, own), things };
+    const part = partOf(firstAsked(id), text, own);
+    const things = form === "choice" ? own.map((i) => ({ words: i.sourceQuote!, no: saysNo(i.sourceQuote!), ...(i.dimension !== part && { part: i.dimension }) })) : [];
+    const extra = own.length > 0 ? own.every((i) => i.status === "Confirmed") : id.startsWith("user-");
+    return { id, text, form, part, things, ...(extra && { extra: true as const }) };
   });
   if (questions.length === 0) return null;
   return {
     ref: refOf(state.reviewed.text),
     questions,
     said: items.flatMap((i) => (i.status === "Confirmed" && i.label ? [{ part: i.dimension, text: itemText(i) }] : [])),
+    settled: scopeClarity(state).parts.flatMap((p) => (p.state === "confirmed" || p.state === "user" ? [p.id] : [])),
   };
 }

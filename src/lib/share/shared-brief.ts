@@ -3,9 +3,10 @@ import { itemText, NOT_INCLUDED, SAYS_NO } from "../composer/brief";
 import { hider } from "../composer/proof-report";
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";
 import { normalizeText } from "../gate/normalize";
-import { createGate, cutsWord, labelFromQuote, type Gate } from "../gate/verifier";
+import { createGate, cutsWord, findQuoteSpans, labelFromQuote, type Gate } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
 import { spanSchema, type Span } from "../schema";
+import { scopeClarity } from "../workspace/clarity";
 import { briefRows, checklistRows, effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
 import { pack, unpack } from "./pack";
 
@@ -26,6 +27,8 @@ const sharedSchema = z.strictObject({
          * or else from the sender.
          */
         lines: z.array(z.strictObject({ text: words, at: spanSchema.nullable(), to: words.optional() })).max(200),
+        /** Something in this part is still to be decided, though it has lines already. */
+        open: z.literal(true).optional(),
       }),
     )
     .length(DIMENSION_IDS.length)
@@ -51,6 +54,7 @@ export function sharedBrief(state: WorkspaceState): SharedBrief | null {
   const items = effectiveItems(state);
   const rows = briefRows(state);
   const gate = createGate(text, []);
+  const unsettled = new Set(scopeClarity(state).parts.flatMap((p) => (p.state === "unclear" ? [p.id] : [])));
 
   return {
     message: hide(text),
@@ -62,6 +66,7 @@ export function sharedBrief(state: WorkspaceState): SharedBrief | null {
       }
       return {
         id,
+        ...(unsettled.has(id) && { open: true as const }),
         lines: items
           .filter((i) => i.dimension === id && i.status === "Confirmed" && i.label)
           .map((i) => {
@@ -101,6 +106,9 @@ export interface CheckedLine {
 }
 export interface CheckedBrief {
   parts: Array<{ id: DimensionId; lines: CheckedLine[] }>;
+  /** Parts with something in them and nothing left to decide, counted as the workspace counts them. */
+  settled: number;
+  checklist: Array<{ text: string; proof: Exclude<Proof, "not found"> }>;
   /** Lines that name a place in the message, and how many of them hold up. */
   claimed: number;
   found: number;
@@ -120,11 +128,28 @@ function prove(message: string, gate: Gate, dimension: DimensionId, { text, at, 
 }
 
 /** Looks every quote up again. What the link says about itself is never taken on trust. */
-export function checkShared({ message, parts }: SharedBrief): CheckedBrief {
+/** A line of the checklist names no place, so its words are looked for: in the lines above it, then in the whole message. */
+function proveTask(message: string, gate: Gate, proven: CheckedLine[], text: string): Exclude<Proof, "not found"> {
+  const line = proven.find((l) => same(l.text, text));
+  if (line) return line.proof === "answer" ? "answer" : "found";
+  const spans = findQuoteSpans(message, text);
+  if (spans.length === 0) return "sender";
+  return SAYS_NO.test(text) || spans.some((span) => !gate.verifySpan("features", span).exclusionFlag) ? "found" : "ruled out";
+}
+
+export function checkShared({ message, parts, checklist }: SharedBrief): CheckedBrief {
   const gate = createGate(message, []);
   const checked = parts.map(({ id, lines }) => ({ id, lines: lines.map((line) => ({ ...line, proof: prove(message, gate, id, line) })) }));
-  const proofs = checked.flatMap((p) => p.lines).filter((l) => l.at);
-  return { parts: checked, claimed: proofs.length, found: proofs.filter((l) => l.proof === "found").length };
+  const all = checked.flatMap((p) => p.lines);
+  const proofs = all.filter((l) => l.at);
+  const proven = all.filter((l) => l.proof === "found" || l.proof === "answer");
+  return {
+    parts: checked,
+    settled: parts.filter((p) => p.lines.length > 0 && !p.open).length,
+    checklist: checklist.map((text) => ({ text, proof: proveTask(message, gate, proven, text) })),
+    claimed: proofs.length,
+    found: proofs.filter((l) => l.proof === "found").length,
+  };
 }
 
 /** Null when the brief is too long for a link, or the browser cannot compress. */

@@ -77,16 +77,28 @@ export interface SoFar {
 /** The brief as it stands while the client answers: what the message made clear, and each answer that is clear enough. */
 export function briefSoFar(ask: Ask, draft: Draft): SoFar {
   const lines: SoFar["lines"] = {};
+  const says = (id: string) => ask.said.some((s) => s.part === id);
   const parts = DIMENSIONS.map(({ id, label }) => {
-    const asked = ask.questions.filter((q) => q.part === id);
-    const own = asked.flatMap((q) =>
-      q.form === "choice"
-        ? q.things.flatMap(({ words }, i) => (draft[thingKey(q.id, i)] ? [thingLine(words, draft[thingKey(q.id, i)])] : []))
-        : progressOf(q, draft) === "clear" ? [lineOf(q, answerText(q, draft))] : [],
-    );
+    const asked = ask.questions.flatMap((q): Array<{ progress: Progress; lines: string[]; extra?: true }> => {
+      if (q.form !== "choice") {
+        if (q.part !== id) return [];
+        const progress = progressOf(q, draft);
+        return [{ progress, extra: q.extra, lines: progress === "clear" ? [lineOf(q, answerText(q, draft))] : [] }];
+      }
+      // One question can ask about things of several parts.
+      const things = q.things.map(({ words, part = q.part }, i) => ({ words, part, choice: draft[thingKey(q.id, i)] }));
+      const here = things.filter((t) => t.part === id);
+      // They are read together, under the question's own part, unless that would leave another part without a line.
+      const shown = things.filter((t) => (says(t.part) ? q.part : t.part) === id).flatMap((t) => (t.choice ? [thingLine(t.words, t.choice)] : []));
+      return here.length + shown.length === 0 ? [] : [{ progress: here.every((t) => t.choice) ? "clear" : "empty", lines: shown }];
+    });
+    const own = asked.flatMap((q) => q.lines);
     lines[id] = [...ask.said.filter((s) => s.part === id).map(({ text }) => ({ text, own: false })), ...own.map((text) => ({ text, own: true }))];
-    const open = asked.filter((q) => progressOf(q, draft) !== "clear");
-    const state: ClarityState = open.length === 0 ? (lines[id].length > 0 ? "confirmed" : "missing") : lines[id].length > 0 || open.some((q) => progressOf(q, draft) === "open") ? "unclear" : "missing";
+    const isSettled = ask.settled?.includes(id);
+    const open = asked.filter((q) => q.progress === "open" || (q.progress === "empty" && !q.extra && !isSettled));
+    // Nothing is asked about it here, but the workspace still counts it as open.
+    const leftOpen = ask.settled !== undefined && !isSettled && asked.length === 0;
+    const state: ClarityState = open.length === 0 && !leftOpen ? (lines[id].length > 0 ? "confirmed" : "missing") : lines[id].length > 0 || open.some((q) => q.progress === "open") ? "unclear" : "missing";
     return { id, label, state };
   });
   const settled = parts.filter((p) => p.state === "confirmed").length;

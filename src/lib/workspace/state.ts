@@ -2,10 +2,10 @@ import { z } from "../zod";
 import { judgeAnswer } from "../answers/judge";
 import { answerLine, kindOf, REFUSES } from "../answers/kinds";
 import { askedBack, clientQuestions, type ClientQuestion } from "../composer/asked";
-import { briefText, checklistItems, itemText, type BriefDocument } from "../composer/brief";
+import { briefText, checklistItems, itemText, NOT_INCLUDED, type BriefDocument } from "../composer/brief";
 import { askedAbout, composeQuestions, firstAsked, PRIORITIES, saysNo, TONES, type AskedAbout, type ClientAnswer, type Priority, type Question, type QuestionFormat, type QuestionTone } from "../composer/questions";
 import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
-import { hasSubstance, verifySpan } from "../gate/verifier";
+import { findQuoteSpans, hasSubstance, verifySpan } from "../gate/verifier";
 import { normalizeText } from "../gate/normalize";
 import { reviewResponseSchema, spanSchema, STATUSES, type ReviewItem, type ReviewResponse, type Span, type Status } from "../schema";
 import { questionItems } from "./question-items";
@@ -484,9 +484,16 @@ export function asksByItem(state: WorkspaceState): Record<string, string> {
 }
 
 export function briefDocument(state: WorkspaceState): BriefDocument {
+  const items = effectiveItems(state);
+  const message = state.reviewed?.text ?? "";
+  /** Words the user settled can still be the client's own, so what counts is whether the message says them. */
+  const isOwn = (line: string) => findQuoteSpans(message, line.replace(NOT_INCLUDED, "")).length === 0;
   return {
-    fields: briefRows(state).map(({ label, text }) => ({ label, text })),
-    checklist: checklistRows(state).map(({ text, done }) => ({ text, done })),
+    fields: briefRows(state).map(({ id, label, text, unresolved, byUser }) => {
+      const known = items.filter((i) => i.dimension === id && !fromUser(i)).map(itemText);
+      return { label, text, own: byUser && !unresolved ? text.split("\n").filter((l) => l.trim() && !known.includes(l) && isOwn(l)) : [] };
+    }),
+    checklist: checklistRows(state).map(({ text, done, byUser }) => ({ text, done, own: byUser && isOwn(text) })),
     openPoints: effectiveItems(state)
       .filter((i) => i.status === "Unclear")
       .map((i) => {

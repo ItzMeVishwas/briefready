@@ -22,8 +22,13 @@ const open = (reason: string, nudge: string, term: string | null = null): Verdic
 
 const BARE = /^(?:yes|yeah|yep|no|nope|ok(?:ay)?|sure|fine|good|correct|right|maybe|idk|haan|ha)[\s.!]*$/i;
 const UNDECIDED =
-  /\b(?:maybe|perhaps|possibly|not (?:really |so )?sure|unsure|undecided|don['\u2019]?t know|do not know|no idea|tbd|to be decided|(?:haven['\u2019]?t|have not|not yet) decided|let me (?:check|think|ask)|will (?:let you know|check|think about it)|depends)\b/i;
-const LEFT_TO_YOU = /\b(?:up to you|you decide|your (?:call|choice)|whatever you (?:think|like|suggest)|as you (?:like|think))\b/i;
+  /\b(?:maybe|perhaps|possibly|not (?:really |so )?sure|unsure|undecided|don['\u2019]?t know|do not know|idk|dunno|no (?:idea|clue)|not (?:been )?decided|(?:haven['\u2019]?t|have not) (?:really )?thought|i (?:guess|suppose)|probably|hopefully|tbd|to be decided|(?:haven['\u2019]?t|have not|not yet) decided|let me (?:check|think|ask)|will (?:let you know|check|think about it)|depends)\b/i;
+const LEFT_TO_YOU = /\b(?:up to (?:you|u)|(?:you|u) decide(?! (?:on|about|the|which|whether)\b)|(?:your|ur) (?:call|choice)|whatever (?:you|u) (?:think|like|suggest|want|prefer|feel)|as (?:you|u) (?:like|think|want)|surprise (?:me|us)|(?:aap|tum) (?:hi )?(?:decide|dekh|bata))\b|^(?:(?:you|u) (?:can )?(?:choose|pick))[\s.!]*$/i;
+/** "When it looks good": nobody can tell when that is. "When Asha is happy with the three test orders" can be checked. */
+const HAPPY_END =
+  /^(?:(?:when|once|if|after|whenever|as soon as) )?(?:(?:it|that|this|everything|all|(?:the|my|our) (?:site|website|work|design|page|logo|app|result))(?:['\u2019]s| is| are| looks?| feels?| seems?)|(?:i|we)(?:['\u2019]m|['\u2019]re| am| are)?(?: feel)?) (?:(?:all|really|very|so|just|totally|finally) )*(?:good|great|nice|fine|right|perfect|ok(?:ay)?|cool|amazing|happy|satisfied|pleased|(?:like|love) it)(?: (?:with (?:it|everything|the (?:result|work|design|site|look))|to (?:me|us)|enough))*[\s.!]*$/i;
+/** "The usual ones" */
+const THE_USUAL = /^(?:(?:just|only) )?(?:the )?(?:(?:usual|normal|standard|basic|regular|typical)(?: (?:ones?|stuff|things?|pages?|features?))?|basics)[\s.!]*$/i;
 const NO_DATE = /\b(?:no (?:fixed |hard |real |set )?(?:deadline|date|rush|hurry)|not (?:in a (?:hurry|rush)|urgent))\b/i;
 /** "You wrote \u201cby next week\u201d. Which exact date is that?" can only be answered with a date. */
 const ASKS_FOR_A_DAY = /\b(?:which|what) (?:exact )?(?:date|day)\b/i;
@@ -55,6 +60,8 @@ export function judgeAnswer(id: string, answer: string, question = ""): Verdict 
   if (LEFT_TO_YOU.test(text)) return open("The client leaves this to you. Suggest something and let them approve it.", "That is fine. You will get a suggestion to approve.");
   const doubt = text.match(UNDECIDED);
   if (doubt) return open("The client has not decided on this.", "Still thinking? Choose \u201cNot sure yet\u201d, and it stays open.", doubt[0]);
+  if (part === "done" && HAPPY_END.test(text)) return open("Nobody can check this, so nobody can say when the work is done.", "What will you check, and who gives the final yes?", text);
+  if (THE_USUAL.test(text)) return open(`\u201c${text}\u201d means something else to everyone.`, "Which ones? Can you name them?", text);
   if (needs === "day" && NO_DATE.test(text)) return CLEAR;
   if (needs !== "day" && isKnown(id, question) && !ASKS_FOR_A_DAY.test(question) && onlyADay(text)) return open("There is only a date in this answer.", "This is a date, and the question is about something else. Can you read it again?");
 

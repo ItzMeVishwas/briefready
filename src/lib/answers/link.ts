@@ -23,13 +23,17 @@ const askSchema = z.strictObject({
         form: z.enum(["text", "date", "choice"]),
         part: z.enum(DIMENSION_IDS),
         /** The client's words that are in or out, for a choice. `no` when they already say no, as in "no blog". */
-        things: z.array(z.strictObject({ words: line, no: z.boolean() })).max(40),
+        things: z.array(z.strictObject({ words: line, no: z.boolean(), /** When it belongs to another part than the question. */ part: z.enum(DIMENSION_IDS).optional() })).max(40),
+        /** Asks for more about something that is clear already, so its part does not wait for the answer. */
+        extra: z.literal(true).optional(),
       }),
     )
     .min(1)
     .max(60),
   /** What the message already made clear, so the client can see the brief take shape. */
   said: z.array(z.strictObject({ part: z.enum(DIMENSION_IDS), text: line })).max(80),
+  /** The parts the workspace counts as settled, so both pages show the same number. Links made before had none. */
+  settled: z.array(z.enum(DIMENSION_IDS)).max(DIMENSION_IDS.length).optional(),
 });
 export type Ask = z.infer<typeof askSchema>;
 export type AskQuestion = Ask["questions"][number];

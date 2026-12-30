@@ -73,3 +73,20 @@ describe("short answers people really give", () => {
     expect(answerStory().map((b) => Boolean(b.nudge))).toEqual([false, true, false, false, false, false, false, false, false]);
   });
 });
+
+/** Said by a first-time visitor who played the client. Each of them had passed as clear. */
+describe("an answer that hands the question back, politely", () => {
+  it.each(["idk u decide", "not decided", "whatever you want", "you choose", "dunno yet", "I guess the usual", "no clue tbh", "surprise me", "aap hi decide karo", "haven't thought about it"])("stays open: %s", (text) => {
+    for (const id of [...IN_WORDS, "constraints-missing", "timeline-missing", "style-vague"]) expect(status(id, text), id).toBe("Unclear");
+  });
+  it.each(["my cousin i guess", "probably my wife", "hopefully my brother"])("a guess about who does it stays open: %s", (text) => expect(status("responsibilities-missing", text)).toBe("Unclear"));
+  it.each(["when it looks good", "when I'm happy with it", "when we are satisfied", "once it feels right", "when i like it", "when it's perfect"])("a finish line nobody can check stays open: %s", (text) =>
+    expect(judgeAnswer("done-missing", text)).toMatchObject({ status: "Unclear", nudge: expect.stringMatching(/check/) }));
+  it.each([["deliverables-pages", "the usual ones"], ["features-missing", "the normal stuff"], ["features-missing", "just the basics"], ["content-missing", "the usual"]])("%s: \u201c%s\u201d names nothing", (id, text) => expect(status(id, text)).toBe("Unclear"));
+
+  it.each([
+    ["done-missing", "When I approve it"], ["done-missing", "When it loads in 2 seconds and looks good on an iPhone 12"], ["done-missing", "When my partner Asha is happy with the three test orders"],
+    ["responsibilities-missing", "You decide on hosting, I will approve the design"], ["features-missing", "Visitors choose a day and a barber"], ["deliverables-pages", "Home, Services and the usual contact page"],
+    ["use-missing", "Whatever fits an A5 flyer, printed on both sides"],
+  ])("%s still takes: %s", (id, text) => expect(status(id, text)).toBe("Confirmed"));
+});

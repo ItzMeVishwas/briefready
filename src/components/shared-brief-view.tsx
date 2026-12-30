@@ -45,7 +45,7 @@ const PROOF: Record<Proof, { icon: LucideIcon; words: string; className: string 
 function Opened({ brief }: { brief: SharedBrief }) {
   const checked = useMemo(() => checkShared(brief), [brief]);
   const [lit, setLit] = useState<string | null>(null);
-  const { claimed, found } = checked;
+  const { claimed, found, settled } = checked;
   const bad = claimed - found;
   const good = bad === 0 && claimed > 0;
   const show = (span: Span) => {
@@ -54,7 +54,6 @@ function Opened({ brief }: { brief: SharedBrief }) {
     document.querySelector(`[data-mark="${key(span)}"]`)?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
 
-  const settled = checked.parts.filter((p) => p.lines.length > 0).length;
   const open = brief.questions.length;
 
   return (
@@ -96,8 +95,14 @@ function Opened({ brief }: { brief: SharedBrief }) {
 
           <h2 className="mt-12 text-[1.375rem] font-semibold tracking-tight">Deliverables checklist</h2>
           <ul className="mt-4 space-y-2.5 text-lg leading-snug text-foreground">
-            {brief.checklist.length === 0 ? <li><ToBeConfirmedBadge /></li> : brief.checklist.map((text, i) => (
-              <li key={i} className="flex items-start gap-3"><span aria-hidden className="mt-1 size-4 shrink-0 rounded-[3px] border border-input" />{text}</li>
+            {checked.checklist.length === 0 ? <li><ToBeConfirmedBadge /></li> : checked.checklist.map(({ text, proof }, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span aria-hidden className="mt-1 size-4 shrink-0 rounded-[3px] border border-input" />
+                <span>
+                  {text}
+                  {(proof === "sender" || proof === "ruled out") && <Source proof={proof} />}
+                </span>
+              </li>
             ))}
           </ul>
 
@@ -127,6 +132,17 @@ function Opened({ brief }: { brief: SharedBrief }) {
 
 const key = ([from, to]: Span) => `${from}-${to}`;
 
+/** Where a line comes from, when that is not the message. */
+function Source({ proof, to }: { proof: Proof; to?: string }) {
+  const { icon: Icon, words, className } = PROOF[proof];
+  return (
+    <span className={cn("mt-1 flex items-start gap-1.5 text-sm leading-snug", className)}>
+      <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
+      <span>{words}{to && <span className="block text-muted-foreground">Asked: {to}</span>}</span>
+    </span>
+  );
+}
+
 function Line({ line: { text, at, to, proof }, lit, onLit, onShow }: { line: CheckedLine; lit: string | null; onLit: (key: string | null) => void; onShow: (span: Span) => void }) {
   const { icon: Icon, words, className } = PROOF[proof];
   const active = at !== null && lit === key(at);
@@ -148,10 +164,7 @@ function Line({ line: { text, at, to, proof }, lit, onLit, onShow }: { line: Che
           <span className="measure"><span className="sr-only">, characters </span>{at[0] + 1}–{at[1]}</span>
         </button>
       ) : (
-        <p className={cn("mt-1 flex items-start gap-1.5 text-sm leading-snug", className)}>
-          <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
-          <span>{words}{to && <span className="block text-muted-foreground">Asked: {to}</span>}</span>
-        </p>
+        <Source proof={proof} to={to} />
       )}
     </div>
   );

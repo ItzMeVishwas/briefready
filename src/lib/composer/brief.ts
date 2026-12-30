@@ -30,27 +30,32 @@ export function checklistItems(items: ReviewItem[]): ReviewItem[] {
 }
 
 export interface BriefDocument {
-  fields: Array<{ label: string; text: string }>;
-  checklist: Array<{ text: string; done: boolean }>;
+  /** `own` holds the lines somebody wrote by hand, which no quote stands behind. */
+  fields: Array<{ label: string; text: string; own?: string[] }>;
+  checklist: Array<{ text: string; done: boolean; own?: boolean }>;
   openPoints: string[];
 }
+
+const OWN = " *";
+const OWN_MEANS = "* Written by hand. The client's message does not say this.";
 
 export function formatBrief({ fields, checklist, openPoints }: BriefDocument): string {
   const sections = [
     "## Project brief",
-    ...fields.map(({ label, text }) => {
-      const lines = (text.trim() || TO_BE_CONFIRMED).split("\n").filter((l) => l.trim());
+    ...fields.map(({ label, text, own = [] }) => {
+      const lines = (text.trim() || TO_BE_CONFIRMED).split("\n").filter((l) => l.trim()).map((l) => (own.includes(l) ? l.trim() + OWN : l));
       return lines.length === 1
         ? `**${label}:** ${lines[0]}`
         : `**${label}:**\n${lines.map((l) => `- ${l.trim()}`).join("\n")}`;
     }),
     "## Deliverables checklist",
     checklist.length > 0
-      ? checklist.map((c) => `- [${c.done ? "x" : " "}] ${c.text}`).join("\n")
+      ? checklist.map((c) => `- [${c.done ? "x" : " "}] ${c.text}${c.own ? OWN : ""}`).join("\n")
       : TO_BE_CONFIRMED,
   ];
   if (openPoints.length > 0) {
     sections.push("## Not confirmed yet", openPoints.map((p) => `- ${p}`).join("\n"));
   }
+  if (fields.some((f) => f.own?.length) || checklist.some((c) => c.own)) sections.push(OWN_MEANS);
   return sections.join("\n\n");
 }
