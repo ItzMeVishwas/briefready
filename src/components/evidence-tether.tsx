@@ -8,6 +8,9 @@ import { anchorY, tetherPath } from "@/lib/workspace/tether";
 export type TetherKind = Exclude<SegmentKind, "vague">;
 const COLOR: Record<TetherKind, string> = { confirmed: "var(--confirmed)", unclear: "var(--unclear)", excluded: "var(--missing)" };
 
+/** Longer than anything takes to slide in. */
+const SETTLED_MS = 900;
+
 interface Props {
   itemId: string;
   kind: TetherKind;
@@ -59,7 +62,14 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
       layer.querySelector("[data-to]")?.setAttribute("transform", `translate(${to.x} ${to.y})`);
     };
 
-    place();
+    // An open point slides into place, and nothing reports that, so the line follows until it has arrived.
+    const began = performance.now();
+    let frame = 0;
+    const follow = () => {
+      place();
+      if (performance.now() - began < SETTLED_MS) frame = requestAnimationFrame(follow);
+    };
+    follow();
     const resized = new ResizeObserver(place);
     resized.observe(root);
     // The divider moves both sides without changing the size of the whole.
@@ -69,6 +79,7 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
     root.addEventListener("scroll", place, { capture: true, passive: true });
     window.addEventListener("resize", place);
     return () => {
+      cancelAnimationFrame(frame);
       resized.disconnect();
       changed.disconnect();
       root.removeEventListener("scroll", place, { capture: true });

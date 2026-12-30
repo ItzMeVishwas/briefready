@@ -27,7 +27,7 @@ Press **Ctrl+K** (**⌘K** on a Mac) for the command menu. The whole path from p
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief. You can scrub it back and forth, and throw your own claim at it. Below it, a client's answers fill the seven parts of the brief as you scroll. Further down, a tour of real screenshots wipes between the two themes, and two demos run the real checks on every keystroke. |
+| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief. You can scrub it back and forth, and throw your own claim at it. Below it, a client's answers light up seven bars of glass as you scroll, one for each part of the brief, and the bars close into one block when every part is clear. Further down are a tour of real screenshots that wipes between the two themes, demos that run the real checks on every keystroke, and what the check still gets wrong, with numbers. |
 | `/workspace` | The product. The client's message stays on the left, and the review, the brief and the reply each get the full panel beside it. The session is kept in this browser only. |
 | `/answer#…` | The page your client opens. One question at a time, with the brief taking shape beside it. The questions are packed into the link after the `#`, so nothing is stored. |
 | `/brief#…` | A finished brief, read-only. The whole brief is packed into the link after the `#`, a part of an address that browsers never send to a server. |
@@ -37,9 +37,9 @@ Press **Ctrl+K** (**⌘K** on a Mac) for the command menu. The whole path from p
 
 Every quote, position and question on the landing page is worked out by the same code that runs a review, using the built-in rules. Only the invented guesses and the sample client's answers are written by hand. A test checks that none of the guesses has proof in the message, and the answers go through the same check a real client's do.
 
-There are two themes, dark and light, with one switch. The choice is remembered, and it is in place before the first paint. The 3D scene repaints with it.
+There are two themes, dark and light, with one switch. The choice is remembered, and it is in place before the first paint. The 3D scenes repaint with it.
 
-The 3D scene uses plain Three.js in `src/lib/three/`, with shaders written for it: rays are traced through the block of glass and bend a little differently for each colour, and the floor reflects what stands on it. It pauses when hidden, frees its graphics memory when you leave the page, and gives way to a still picture when WebGL is missing or reduced motion is on.
+The two 3D scenes use plain Three.js in `src/lib/three/`, with shaders written for them. In the hero, rays are traced through a block of glass and bend a little differently for each colour. In the second scene they are traced through all seven bars, so the bars are seen through each other and in the floor. Only one scene is in the graphics card at a time: the hero gives its place up once it is out of sight and the other one is near. Scenes pause when hidden and free their graphics memory when you leave the page. A still picture and a plain list take over when WebGL is missing, when the processor has to draw in place of a graphics card, or when reduced motion is on. Phones get the first scene and the list.
 
 ## How it works
 
@@ -208,7 +208,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 1,282 tests in 60 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 1,315 tests in 63 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 39 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Three suites cover the client's answers: both links, the check on vague answers, and how answers reach the brief. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
@@ -243,7 +243,7 @@ Not written for this project:
 
 - **Scaffold:** `create-next-app` (Next.js 16, React 19, TypeScript, Tailwind CSS 4, ESLint config)
 - **UI primitives:** `src/components/ui/` was generated by the shadcn/ui CLI on top of Radix UI, then recoloured. `src/lib/utils.ts` comes from the same tool.
-- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scene), `gsap` and `@gsap/react` (landing page scroll animation), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
+- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scenes), `gsap` (landing page scroll animation), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
 - **Fonts:** Schibsted Grotesk, Newsreader and Martian Mono, through `next/font/google`
 - **Design review method:** [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Used as a checklist. No code from it is in this repository.
 
