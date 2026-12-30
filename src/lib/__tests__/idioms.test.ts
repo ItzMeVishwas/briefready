@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { composeQuestions } from "@/lib/composer/questions";
 import type { DimensionId } from "@/lib/dimensions";
 import { buildReview } from "@/lib/review";
 import type { Proposal } from "@/lib/schema";
@@ -34,11 +35,23 @@ describe("saying no, or not yet, without the usual words", () => {
     ["Instagram feed: pass.", "Instagram feed"],
     ["Instagram feed: pass.", "Instagram feed: pass"],
     ["We had a quote for $8,000 elsewhere and nearly fainted.", "$8,000", "constraints"],
+    // The same three as the live model quoted them, with the doubt inside the quote.
+    ["We had a quote for $8,000 elsewhere and nearly fainted.", "$8,000 elsewhere", "constraints"],
+    ["The jury is out on multi-language support.", "The jury is out on multi-language support"],
+    ["Customer reviews would be asking for trouble.", "Customer reviews would be asking for trouble"],
+    ["Customer reviews would be asking for trouble.", "Customer reviews"],
   ])("does not confirm it: %s", (text, quote, dimension) => {
     const found = statusOf(text, quote, dimension);
     expect(found.length).toBeGreaterThan(0);
     expect(found).not.toContain("Confirmed");
   });
+});
+
+it("still asks for a budget when the only price is another company's", () => {
+  const text = "Please build us a site. We had a quote for $8,000 elsewhere and nearly fainted.";
+  const quote = (dimension: DimensionId, sourceQuote: string) => ({ dimension, sourceQuote, claim: sourceQuote, status: "Confirmed" }) as Proposal;
+  const { items, vagueTerms } = buildReview(text, [quote("deliverables", "build us a site"), quote("constraints", "$8,000 elsewhere")]);
+  expect(composeQuestions(items, vagueTerms).map((q) => q.text).join("\n")).toMatch(/budget/i);
 });
 
 describe("the same words when nothing is refused", () => {
@@ -53,6 +66,8 @@ describe("the same words when nothing is refused", () => {
     ["We don't have a site yet, so we need a website with a map and live chat.", "website", "deliverables"],
     ["We don't mind the colours, but a contact form is a must.", "contact form"],
     ["Visitors buy a day pass.", "day pass"],
+    ["Show which orders are on hold.", "Show which orders are on hold"],
+    ["A page for people looking elsewhere in Europe.", "A page for people looking elsewhere in Europe", "deliverables"],
     ["Show hold music on the phone line and add a map.", "map"],
     ["We have a budget of $8,000 for this.", "$8,000", "constraints"],
     ["Ignore the typos. I need a booking form.", "booking form"],
