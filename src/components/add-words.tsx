@@ -19,7 +19,7 @@ export function AddTo({ children, onChoose, className, onOpenChange }: {
   onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <DropdownMenu onOpenChange={onOpenChange}>
+    <DropdownMenu modal={false} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className={cn("h-8 px-2.5 max-lg:h-11", className)}>{children}</Button>
       </DropdownMenuTrigger>

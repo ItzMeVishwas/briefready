@@ -545,6 +545,9 @@ export function Workspace() {
             walkthrough={walk !== null && (
               <Walkthrough
                 points={points}
+                text={reviewed?.text ?? ""}
+                details={details}
+                piiOn={state.piiOn}
                 at={walk}
                 calm={calm !== false}
                 onAt={walkTo}

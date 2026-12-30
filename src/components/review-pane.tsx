@@ -362,7 +362,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
     { status: "Missing", text: "Missing", means: "Nothing in the message proves it" },
   ];
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`Status of ${item.label ?? dimension}: ${item.status}. Change status`}
         className={cn(badgeClass, statusTone(item.status), "-mr-1.5 min-h-7 overflow-hidden border-transparent text-[0.8125rem] transition-colors duration-200 hover:bg-recessed aria-expanded:bg-recessed max-lg:min-h-9 max-lg:px-2")}

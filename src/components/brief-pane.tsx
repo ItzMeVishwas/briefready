@@ -149,7 +149,7 @@ function ExportMenu({ state, getReport, onNotice }: { state: WorkspaceState; get
     { name: "Proof report", label: "Copy Proof Report", means: "How each quote was checked", icon: FileCheck2, text: getReport },
   ];
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" className="h-9 px-3 max-lg:h-11">
           Export
@@ -189,7 +189,6 @@ function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelec
     <button
       type="button"
       data-citation={itemId}
-      aria-label={`Proof: characters ${from} to ${to}. Show in the original message`}
       onClick={() => onSelect(itemId)}
       onFocus={() => onHover(itemId)}
       onBlur={() => onHover(null)}
@@ -198,7 +197,9 @@ function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelec
       className={cn("flex h-8 items-center gap-1.5 rounded-md px-1.5 transition-colors hover:bg-selected hover:text-on-selected max-lg:h-11 max-lg:px-2.5", active ? "bg-selected text-on-selected" : "text-confirmed")}
     >
       <Quote aria-hidden className="size-3.5" />
+      <span className="sr-only">Proof: characters </span>
       <span className="measure max-sm:sr-only">{from}–{to}</span>
+      <span className="sr-only">. Show in the original message</span>
     </button>
   );
 }

@@ -26,7 +26,7 @@ export function Tour() {
   const step = STEPS.find((s) => s.id === id)!;
 
   return (
-    <section aria-labelledby="tour-title" className="border-t py-24 lg:py-32">
+    <section aria-labelledby="tour-title" className="overflow-x-clip border-t py-24 lg:py-32">
       <div className="page-grid items-end">
         <h2 data-rise id="tour-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
           The whole job on one screen.

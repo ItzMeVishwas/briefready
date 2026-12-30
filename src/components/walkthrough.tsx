@@ -2,19 +2,22 @@
 
 import { ArrowLeft, ArrowRight, Check, CircleCheck, CircleDashed, CircleHelp, MessageCircleQuestion, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { Replacement } from "@/lib/pii/masker";
 import { cn } from "@/lib/utils";
 import { dispatch } from "@/lib/workspace/store";
 import { choicesFor, type Choice, type OpenPoint } from "@/lib/workspace/walkthrough";
 import { MARK_CLASS } from "./original-pane";
+import { PiiText } from "./pii-value";
 
 const KIND = {
   unclear: { word: "Unclear", icon: CircleHelp, className: "text-unclear" },
   exclusion: { word: "Exclusion flag", icon: CircleHelp, className: "text-missing" },
   missing: { word: "Missing", icon: CircleDashed, className: "text-missing" },
 };
+const DECIDED = { open: "still open", asked: "for the client", settled: "settled" };
 /** Long enough to see the choice land before the next point takes its place. */
 const NEXT_MS = 260;
 
@@ -22,8 +25,12 @@ const NEXT_MS = 260;
  * One open point at a time. The client's words are lit on the left, and each choice says what it will do. Nothing
  * here is a dialog: the steps, the message and undo keep working around it.
  */
-export function Walkthrough({ points, at, calm, onAt, onClose, onBrief, onReply }: {
+export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onClose, onBrief, onReply }: {
   points: OpenPoint[];
+  /** The message, for showing a quote with its personal details as PII Guard has them. */
+  text: string;
+  details: Replacement[];
+  piiOn: boolean;
   /** The point on screen. One past the last means they are done. */
   at: number;
   calm: boolean;
@@ -80,20 +87,21 @@ export function Walkthrough({ points, at, calm, onAt, onClose, onBrief, onReply 
   return (
     <div ref={root} data-walkthrough className="mx-auto flex max-w-[44rem] flex-col py-2">
       <div className="flex items-center gap-3">
-        <div className="flex flex-1 gap-1" role="progressbar" aria-label="Open points decided" aria-valuemin={0} aria-valuemax={points.length} aria-valuenow={decided}>
+        <ol aria-label="Open points" className="flex flex-1 gap-1">
           {points.map((p, i) => (
-            <button
-              key={p.id}
-              type="button"
-              tabIndex={-1}
-              aria-hidden
-              onClick={() => go(i)}
-              className="group/bar flex h-8 flex-1 items-center"
-            >
-              <span className={cn("h-1 w-full rounded-full transition-[height,background-color] duration-300 group-hover/bar:h-2", i === at && "h-2", p.decision === "settled" ? "bg-confirmed" : p.decision === "asked" ? "bg-primary" : i === at ? "bg-edge-lit" : "bg-border")} />
-            </button>
+            <li key={p.id} className="flex-1">
+              <button
+                type="button"
+                aria-label={`${p.part}, ${DECIDED[p.decision]}`}
+                aria-current={i === at ? "step" : undefined}
+                onClick={() => go(i)}
+                className="group/bar flex h-8 w-full items-center rounded-sm max-lg:h-11"
+              >
+                <span className={cn("h-1 w-full rounded-full transition-[height,background-color] duration-300 group-hover/bar:h-2", i === at && "h-2", p.decision === "settled" ? "bg-confirmed" : p.decision === "asked" ? "bg-primary" : i === at ? "bg-edge-lit" : "bg-border")} />
+              </button>
+            </li>
           ))}
-        </div>
+        </ol>
         <p className="measure shrink-0 text-body">{decided} of {points.length} decided</p>
         <Button variant="ghost" size="icon" aria-label="Close and show the whole review" title="Show the whole review" onClick={onClose} className="-mr-2 max-lg:size-11">
           <X aria-hidden />
@@ -109,7 +117,7 @@ export function Walkthrough({ points, at, calm, onAt, onClose, onBrief, onReply 
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         >
           {point ? (
-            <PointCard point={point} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
+            <PointCard point={point} quote={point.span && <PiiText text={text} span={point.span} details={details} hidden={piiOn} />} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
               dispatch({ type: "override", id: point.id, status: "Confirmed", label });
               advance();
             }} onCancel={() => setWriting(false)} />
@@ -128,8 +136,9 @@ export function Walkthrough({ points, at, calm, onAt, onClose, onBrief, onReply 
   );
 }
 
-function PointCard({ point, headingRef, writing, onChoose, onWritten, onCancel }: {
+function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onCancel }: {
   point: OpenPoint;
+  quote: ReactNode;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   writing: boolean;
   onChoose: (choice: Choice) => void;
@@ -149,9 +158,9 @@ function PointCard({ point, headingRef, writing, onChoose, onWritten, onCancel }
         <span className={cn("flex items-center gap-1 text-[0.8125rem] font-medium", className)}><Icon aria-hidden className="size-3.5" />{word}</span>
       </p>
       <h3 ref={headingRef} tabIndex={-1} className="mt-2 rounded-sm text-[clamp(1.375rem,1.1rem+1cqi,1.875rem)] leading-snug font-semibold tracking-tight text-balance outline-none">
-        {point.quote ? (
+        {quote ? (
           <>{point.kind === "exclusion" ? "Is" : "What does the client mean by"}{" "}
-            <span data-quote className={cn("evidence font-client font-normal tracking-normal", MARK_CLASS[point.kind === "exclusion" ? "excluded" : "unclear"], point.kind === "exclusion" && "no-underline")}>{point.quote}</span>{point.kind === "exclusion" && " in or out"}?</>
+            <span data-quote className={cn("evidence font-client font-normal tracking-normal", MARK_CLASS[point.kind === "exclusion" ? "excluded" : "unclear"], point.kind === "exclusion" && "no-underline")}>{quote}</span>{point.kind === "exclusion" && " in or out"}?</>
         ) : `Nothing about ${point.part.toLowerCase()}`}
       </h3>
       <p className="mt-2.5 max-w-[60ch] leading-relaxed text-body">{point.why}</p>

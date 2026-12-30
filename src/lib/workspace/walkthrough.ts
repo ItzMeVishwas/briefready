@@ -1,5 +1,6 @@
 import type { Question } from "../composer/questions";
 import { DIMENSIONS, type DimensionId } from "../dimensions";
+import type { Span } from "../schema";
 import { foundItems, questionFor, type Action, type WorkspaceState } from "./state";
 
 export interface OpenPoint {
@@ -9,6 +10,7 @@ export interface OpenPoint {
   part: string;
   kind: "unclear" | "exclusion" | "missing";
   quote: string | null;
+  span: Span | null;
   why: string;
   /** What the client would be asked, or null when there is nothing to ask. */
   question: Question | null;
@@ -32,7 +34,7 @@ export function openPoints(state: WorkspaceState): OpenPoint[] {
       const vague = span && vagueTerms.find((t) => span[0] < t.end && span[1] > t.start);
       const settled = state.overrides[id] ? state.overrides[id].status !== "Unclear" : state.briefEdits[dimension] !== undefined;
       return {
-        id, dimension, part, quote,
+        id, dimension, part, quote, span,
         kind: nothing ? "missing" : item.exclusionFlag ? "exclusion" : "unclear",
         why: blockedClaim
           ? `The AI claimed \u201c${blockedClaim}\u201d. The message does not say that.`
