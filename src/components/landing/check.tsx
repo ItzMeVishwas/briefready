@@ -7,7 +7,7 @@ import { Tamper } from "./tamper";
 export function Check() {
   return (
     <>
-      <section id="check" aria-labelledby="check-title" className="scroll-mt-15 border-t py-24 lg:py-36">
+      <section id="check" aria-labelledby="check-title" className="scroll-mt-15 py-24 lg:py-36">
         <div className="page-grid items-end gap-y-5">
           <h2 data-rise id="check-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-7">
             Try to get a <span className="whitespace-nowrap">made-up</span> claim past it.

@@ -422,6 +422,14 @@
 }
 
 /* The landing page grid: twelve columns, one gutter, one margin. */
+/* A sheet as wide as the page, laid over the desk. It is what the second colour is for between two parts of the page. */
+@utility wide-sheet {
+  position: relative;
+  border-radius: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--card);
+  box-shadow: inset 0 1px 0 var(--edge-lit), 0 -1.5rem 3rem -2rem rgb(var(--shade) / var(--shade-strength));
+}
+
 @utility page-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

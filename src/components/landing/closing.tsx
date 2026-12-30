@@ -13,7 +13,7 @@ const LIMITS = [
   "It finds refusals through lists of common wording. One phrased in a new way can slip through.",
   "The privacy guard finds emails and common phone formats. It can miss a name, and it doesn’t look for addresses.",
   "A client’s answer is checked for its form: a date, an amount, more than a word. A longer answer that misses the point still passes.",
-  "Nobody outside the project has tried it yet. Every message on this page is made up.",
+  "Friends have looked at it, and their remarks changed the design. No freelancer or client has used it on a real job yet. Every message on this page is made up.",
 ];
 
 const FACTS: Array<[string, string]> = [
@@ -25,7 +25,7 @@ const FACTS: Array<[string, string]> = [
 /** What was measured, what it still gets wrong, and what stands behind it. */
 export function Limits() {
   return (
-    <section id="limits" aria-labelledby="limits-title" className="scroll-mt-15 border-t py-24 lg:py-32">
+    <section id="limits" aria-labelledby="limits-title" className="wide-sheet scroll-mt-15 py-24 lg:py-32">
       <div className="page-grid">
         <h2 data-rise id="limits-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-8">
           We tried to fool it. {confirmed} of {total} got through.

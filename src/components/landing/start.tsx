@@ -30,7 +30,7 @@ export function Start({ beats }: { beats: Beat[] }) {
   const picture = calm || able === false || wide === false;
 
   return (
-    <section ref={place} aria-labelledby="start-title" className="relative flex items-center overflow-clip border-t py-24 lg:min-h-svh lg:py-20">
+    <section ref={place} aria-labelledby="start-title" className="relative flex items-center overflow-clip py-24 lg:min-h-svh lg:py-20">
       {!picture && able && turn && (
         <div className={cn("absolute inset-0 transition-opacity duration-500", status !== "ready" && "opacity-0")}>
           <StoryCanvas phrases={NO_PHRASES} beats={beats} beat={beats.at(-1)!} guesses={NO_GUESSES} gone={past} tried={past} seen={seen} wide onStatus={setStatus} />

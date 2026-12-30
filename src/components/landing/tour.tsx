@@ -30,9 +30,9 @@ export function Tour() {
   const step = STEPS.find((s) => s.id === id)!;
 
   return (
-    <section aria-label={TITLE} className="relative">
+    <section aria-label={TITLE} className="wide-sheet z-10 -mt-8 pinned:-mt-[100svh]">
       <Deck shots={STEPS} title={TITLE} className="hidden pinned:block" />
-      <div className="page-grid items-end overflow-x-clip border-t py-24 lg:py-32 pinned:hidden">
+      <div className="page-grid items-end overflow-x-clip py-24 lg:py-32 pinned:hidden">
         <h2 data-rise className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">{TITLE}</h2>
         <div className="col-span-12 mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Segmented name="tour" label="Step" options={STEPS} value={id} onChange={setId} className="max-sm:w-full" />
