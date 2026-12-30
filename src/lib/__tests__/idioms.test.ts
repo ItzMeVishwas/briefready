@@ -27,6 +27,13 @@ describe("saying no, or not yet, without the usual words", () => {
     ["Shopify is too expensive for us.", "Shopify", "constraints"],
     ["Not a fan of the search bar.", "search bar"],
     ["We need a blog. Scratch that.", "blog"],
+    ["The blog is on hold.", "blog"],
+    ["The loyalty program is on ice until summer.", "loyalty program"],
+    ["Gift cards are a conversation for another day.", "Gift cards"],
+    ["The jury is out on multi-language support.", "multi-language support"],
+    ["Instagram feed: pass.", "Instagram feed"],
+    ["Instagram feed: pass.", "Instagram feed: pass"],
+    ["We had a quote for $8,000 elsewhere and nearly fainted.", "$8,000", "constraints"],
   ])("does not confirm it: %s", (text, quote, dimension) => {
     const found = statusOf(text, quote, dimension);
     expect(found.length).toBeGreaterThan(0);
@@ -44,6 +51,10 @@ describe("the same words when nothing is refused", () => {
     ["Budget is $3,000 for this year.", "$3,000", "constraints"],
     ["It isn't a big job: a portfolio site with a blog.", "portfolio site", "deliverables"],
     ["We don't have a site yet, so we need a website with a map and live chat.", "website", "deliverables"],
+    ["We don't mind the colours, but a contact form is a must.", "contact form"],
+    ["Visitors buy a day pass.", "day pass"],
+    ["Show hold music on the phone line and add a map.", "map"],
+    ["We have a budget of $8,000 for this.", "$8,000", "constraints"],
     ["Ignore the typos. I need a booking form.", "booking form"],
     ["We need a page where you decide on a cake size.", "decide on a cake size"],
   ])("still confirms it: %s", (text, quote, dimension) => expect(statusOf(text, quote, dimension)).toContain("Confirmed"));

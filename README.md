@@ -14,7 +14,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 4. Select **Decide … Open Points** (the button says how many). Each gap comes up alone: ask the client, answer it yourself, or take their words as written. **Ctrl+Z** takes any choice back.
 5. Select words in the message that the review missed and choose **Add to Review**. The gate checks them like any other quote.
 6. Under **Brief**, open **Export** and select **Copy Brief Link**. Open the link in another window: that browser looks up every quote again.
-7. Under **Reply**, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
+7. Under **Reply**, see what the client asked you, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
 
 The sun or moon in the top bar switches between the dark and the light theme.
 
@@ -71,6 +71,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
 | Second look | The built-in rules read every message as well. They add exclusions a model skipped or paraphrased, and rescue a plain fact from a quote that was held back only for a vague word beside it. All of it goes through the same gate. This matters most for the backup models, which miss more. |
+| Whole thoughts | A quote that means nothing alone ("make them scroll", "until the end of Q1") is widened to its clause, still letter for letter, and the gate checks all of it. |
 | Questions | One proven fact never hides another gap. Budget is asked until an amount is proven, and sign-off until a finish line is. |
 
 Brief and checklist text is taken from the verified quote, never from the model's paraphrase.
@@ -96,6 +97,8 @@ The plan is the build specification in [CLAUDE.md](CLAUDE.md).
 | PII Guard and follow-up composer, Email or Chat | Built. It finds emails and common phone formats. Names are typed in by the user |
 | Three models in order, then built-in rules | Built. The first two models were checked live, including a real switch when the first was over its limit. The third was checked with recorded answers |
 | Four samples, no login, no database | Built |
+| The 20 test cases run automatically | Built. GitHub runs them, and every other test, on each push |
+| Feedback from three to five target users | Not done |
 | Contrast and keyboard access (WCAG AA) | Built and checked with automated tools. Not yet tried with a screen reader |
 
 These parts changed or were added along the way:
@@ -130,6 +133,9 @@ Today's closest features do less. The clashing-date rule reads one message. **Co
 | Open points | Everything the gate could not confirm, one at a time, with the client's words lit in the message and the reason it is open. Keys 1 to 3 choose, arrows move. |
 | Add to Review | Select any words in the message and file them under one of the seven parts. They go through the same gate, so a refusal or a vague word is still held back. |
 | Not used in the review | Sentences no item quotes, so nothing the client wrote is dropped without you knowing. |
+| They asked you | Questions the client put to you, such as "how much and how fast?", are quoted in the reply. A question about price or time gets no number, only the reason it has to wait. The rest leave a marked space for your answer. |
+| Often left out of a brief | Four gaps that commonly cause trouble later: rounds of changes, payment, access and upkeep. Each appears only when the message does not mention it, and is added only when you select it. |
+| Scope stack | The seven parts as slabs in 3D. A settled part is solid and an open one is an outline. Select a part to open it in the review. It shows when a short message leaves room for it. |
 | Undo and redo | The last 100 edits to a review. Settings and the text in the box are left alone. |
 | Brief link | A read-only page to send. It is checked again in the reader's browser: each line says whether its words are in the message, or that the sender wrote it. Personal details stay as tokens while PII Guard is on. |
 | Name suggestions | PII Guard points out names in greetings, introductions and sign-offs. Nothing is hidden until you select one. |
@@ -192,19 +198,24 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 962 tests in 51 files. Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 1,129 tests in 55 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 39 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
-- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. On 30 December 2026 a separate AI review agent wrote 25 new messages to break it. It had seen earlier versions of the rules, so the test was not fully blind. Of 15 things that were refused, undecided or only mentioned, 13 still came out `Confirmed`, for example "The blog can go." Of 10 ordinary requests, 2 had something wanted held back. The messages were deliberately hard, so this is not the rate for typical ones. A stricter rule, which only confirms a feature when the sentence asks for it, was tried and left out: it caught most of those misses, but in one quick trial it also held back more than half of the wanted items in eight ordinary messages written by Claude Code for that trial.
+- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. Measured on 30 December 2026:
+  - **Worst case, the gate alone.** Claude Code wrote 15 indirect refusals the rules had never seen, such as "A members area is more of a dream than a plan", and the test pretended that the AI called every one of them Confirmed. The gate let 10 of the 15 through. It also held back 1 of 10 ordinary requests. An earlier set of 15, written by a separate AI review agent, let 13 through. Its wording is now covered.
+  - **The whole app.** The same 15 were put into three messages and sent to the live app once, with `gpt-oss-20b` answering. 3 of the 15 came out `Confirmed`, 7 were held at `Unclear`, and 5 were not proposed at all.
+  - The commonest of these wordings were added afterwards. New ones will still slip through.
+  - A stricter rule, which only confirms a feature when the sentence asks for it, was tried and left out. In one quick trial it held back more than half of the wanted items in eight ordinary messages.
+- **How it does on everyday messages.** Also on 30 December 2026, Claude Code wrote four sets of made-up requests (40 in all) and sent each to the live models once. After each set the faults became tests and were fixed, so only the first run of a set says anything about new messages. In the last set of eight, no refused or invented point came out `Confirmed` in 67 lines with a quote, but two wishes too vague to promise did ("easy to run", "seo should be good"), and five of the eight messages still had a line or question worth correcting. Those are fixed too, and no fifth set was run. The same AI wrote the messages and judged the answers. No real clients took part.
 - It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
 - PII Guard finds emails and common Indian, US, UK and international phone formats. It suggests names it sees in greetings, introductions and sign-offs, but it misses others and it does not find addresses: add names under **Hide names**.
-- The built-in rules know common words only, so they find fewer details than the AI models. The app says when they made the review.
+- The built-in rules read the message by its wording and find fewer details than the AI models. The app says when they made the review.
 - A brief link proves that the quotes are in the message inside the link. It cannot prove who wrote that message, and the page says so. Anyone with the link can read it, and it cannot be taken back. A very long brief does not fit in a link.
 - Undo starts over when the page is reloaded or another review is opened.
 - One pasted message at a time, up to 6,000 characters. No file upload.
@@ -212,7 +223,7 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - The rate limit and the 60-second result cache live in memory, per server instance.
 - A saved sample answer can be up to a day old, or longer while a new one is being fetched. The app shows its age.
 - The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
-- Vague terms, negation cues and the built-in rules are English only.
+- Vague terms, negation cues and the built-in rules are written for English. A few common Hinglish words are known ("nahi chahiye", "jaldi", "sasta"). Other languages are not.
 
 ## Boilerplate and libraries (Rule 6)
 

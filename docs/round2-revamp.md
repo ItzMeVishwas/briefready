@@ -20,5 +20,5 @@ Asked for: no sudden white in the dark theme, a light theme to switch to, more r
 
 ## Left alone on purpose
 
-- **The gate's rules.** Better wording lists for refusals would change what Confirmed means. The known gaps are in the README.
+- **The gate's principle.** It still only lowers a claim. Later the same day its wording lists were widened, after everyday test messages showed what they missed. The remaining gaps are in the README.
 - **The three Round 3 improvements.** Nothing here reads files, compares replies, scores a brief or exports a PDF.
