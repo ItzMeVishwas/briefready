@@ -116,7 +116,7 @@ describe("a client who writes Markdown", () => {
 
 describe("phone numbers as people type them", () => {
   it.each([
-    "(020) 7946 0958", "9876 543 210", "+91  98765  43210", "+91 98765  43210", "98 7654 3210",
+    "(020) 7946 0958", "9876 543 210", "+91/9876543210", "+91  98765  43210", "+91 98765  43210", "98 7654 3210",
     "\u096f\u096e\u096d\u096c\u096b \u096a\u0969\u0968\u0967\u0966", "\u06f0\u06f9\u06f1\u06f2 \u06f3\u06f4\u06f5 \u06f6\u06f7\u06f8\u06f9",
   ])("hides %s", (value) => expect(maskPII(`Call ${value} today`, []).masked).toBe("Call [PHONE_1] today"));
 

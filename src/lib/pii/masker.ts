@@ -26,7 +26,7 @@ const SEP = "(?:[ \\u00a0]{0,2}|[.\\-])";
 const PHONE = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
     [
-      `(?:\\+|00)\\d{1,3}${SEP}(?:\\(?\\d{1,5}\\)?${SEP}){1,4}\\d{2,5}`, // international
+      `(?:\\+|00)\\d{1,3}(?:${SEP}|/)(?:\\(?\\d{1,5}\\)?${SEP}){1,4}\\d{2,5}`, // international
       `(?:0|91${SEP})?[6-9]\\d{4}${SEP}\\d{5}`, // Indian mobile, 5+5
       `[6-9]\\d{3} \\d{3} \\d{3}|[6-9]\\d \\d{4} \\d{4}`, // the same, as others group it
       `(?:1${SEP})?\\(?\\d{3}\\)?${SEP}\\d{3}${SEP}\\d{4}`, // US, and 3+3+4 grouping
