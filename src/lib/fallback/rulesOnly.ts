@@ -10,8 +10,10 @@ export const RULES_ONLY_ENGINE = "rules-only";
  */
 const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 const MONEY = "(?:(?:rs\\.?|inr|usd|eur|gbp|\u20b9|\\$|\u20ac|\u00a3) ?\\d+(?:,\\d+)*(?:\\.\\d+)?(?: ?(?:k|lakhs?|million))?|\\d+(?:,\\d+)*(?:\\.\\d+)? ?(?:(?:k|lakhs?|crores?|million) ?)?(?:rs|inr|rupees|usd|dollars|eur|euros?|gbp|pounds))";
+/** "$60 per video" is not "$60". */
+const PER = "(?: per [\\p{L}]+| each| an? (?:month|week|day|hour|year|piece|page|video|post|photo|word|session|person|head))?";
 /** "around $1,200" is not "$1,200", and half a range is not a budget. */
-const BUDGET = `between ${MONEY} and ${MONEY}|(?:(?:(?:can'?t|cannot) (?:spend|pay|go) (?:more than|over|above)|no more than|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?) )?(?:\\d[\\d,.]*k? ?(?:-|to) ?)?${MONEY}(?: ?(?:-|to) ?(?:${MONEY}|\\d[\\d,]*(?: ?(?:k|lakhs?|million))?))?`;
+const BUDGET = `between ${MONEY} and ${MONEY}|(?:(?:(?:can'?t|cannot) (?:spend|pay|go) (?:more than|over|above)|no more than|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?) )?(?:\\d[\\d,.]*k? ?(?:-|to) ?)?${MONEY}(?: ?(?:-|to) ?(?:${MONEY}|\\d[\\d,]*(?: ?(?:k|lakhs?|million))?))?${PER}`;
 const SUM = "(?:\\d{1,3}(?:,\\d{2,3})+|\\d+(?:\\.\\d+)? ?(?:k|lakhs?|crores?|million)|(?!20[2-4]\\d(?!\\d))\\d{3,})(?![\\d,.]*\\d)";
 /** "Budget 40k" names no currency, but there is no doubt what it is. With one, BUDGET quotes the amount alone. */
 const BARE_BUDGET = `budget:?(?: (?:is|of|will be|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?|between))*:? ?${SUM}(?: ?(?:-|to|and) ?${SUM})?(?! ?(?:-|to) ?\\d)(?! ?(?:rs|inr|rupees|usd|dollars|eur|euros?|gbp|pounds|words|people|users|visitors|customers|products|pages|photos|items|hours|days|weeks)\\b)(?: max(?:imum)?)?|${SUM} budget`;
@@ -20,8 +22,14 @@ const PLATFORMS = `${OS} first(?:,? (?:and |then )?${OS}(?: (?:later|next|second
 /** Up to two describing words, so "student testimonials" is kept whole. */
 const NOUN = "(?:(?!(?:a|an|and|the|with|for|or|my|our|your|need|needs|want|include|add|some|any|of|to|in|on|is|are|like|then|also|we|have|has|make|build|simple|basic|modern|clean|nice|quick|fresh|sleek|minimal|no|not|without|skip|don't|i|you|they|will|can|should|must|send|provide|supply|share|give|write|upload|post)\\b)[\\p{L}]+[ -]){0,2}";
 
+/** What people cannot do today is no refusal of it: "we can't log in anymore". */
+const CANNOT = "(?<!(?:can'?t|cannot|can not|unable to|not able to|don'?t|never) )";
 /** "Book an appointment online" */
 const BOOKED = "(?:(?:an?|the|their) )?(?:appointments?|tables?|slots?|class(?:es)?|lessons?|sessions?|rooms?|tickets?|visits?|food)";
+
+/** A site they already have, named only to say where the new part goes: "a chatbot for my website". */
+const NOT_THEIRS =
+  "(?<!(?<![\\p{L}])(?:video|trailer|logo|ads?|photos?|icons?|flyer|chat ?bot|bot|button|form|page|gallery|map|plugin|widget|banner|calendar|checkout|section|search|blog|shop|chat|copy|feature|integration) (?:for|on|to|in|into|of) (?:my|our) )";
 
 const PAGE = "(?:home ?page|home|about(?: us| me)?|services?|team|contact(?: us)?|blog|gallery|portfolio|pricing|prices|faqs?|menu|shop|testimonials|reviews|careers|events|news|courses?|products?|work|projects?|privacy(?: policy)?|terms)(?: ?\\([^)\\n]{1,30}\\))?";
 /** "Home, About, Services (6 services), Team, Contact" is one answer: which pages there are. */
@@ -32,23 +40,27 @@ const RULES: Record<DimensionId, string[]> = {
   deliverables: [
     PAGE_LIST,
     `\\d+[ -]pages?(?: website| site)?`,
-    `(?:landing|home|about|contact|course|product|service|menu|pricing|appointment|faq|team|staff|careers?|jobs?|membership|donations?|registration|sign-?up|login|booking|events?|news|testimonials?|reviews?|profile|volunteer|checkout)[ -]?pages?`,
-    "websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "portfolio(?: site| website)?", "online (?:store|shop|menu)",
-    "dashboard", "logo", "brochure", "blog", "store",
+    `(?:landing|home|about|contact|course|product|service|menu|pricing|appointment|faq|team|staff|careers?|jobs?|membership|donations?|registration|booking|events?|news|testimonials?|reviews?|profile|volunteer|checkout)[ -]?pages?`,
+    ...["websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "store"].map((theirs) => NOT_THEIRS + theirs), "portfolio(?: site| website)?", "online (?:store|shop|menu)",
+    "dashboard", "logo", "brochure", "blog(?! posts?)", "(?:(?:whatsapp|ai|support) )?chat ?bot",
+    "(?:packaging|product|bottle|jar) labels?", "packaging(?: design)?", "instagram (?:kit|templates?|posts)", "(?:photo |wedding )?album(?: of \\d+ pages)?",
+    `${NOUN}(?:photographer|videographer|illustrator|copywriter|translator)`,
   ],
   features: [
     `(?:(?:online|pickup|contact|booking|enquiry|inquiry|order|registration|sign-?up|feedback|appointment|payment) ){1,3}(?:form|button|system|calendar)`,
     "whatsapp (?:(?:inquiry|enquiry|chat) )?(?:button|chat|link)", "newsletter", "live chat", "(?:photo |image )?gallery",
     "(?:sms|text|e-?mail|whatsapp|push) (?:reminders?|notifications?|alerts?|confirmations?)", "(?:reminders?|notifications?|alerts?|confirmations?) (?:by|via|on|over) (?:sms|text|e-?mail|whatsapp)",
-    // What people cannot do today is no refusal of it.
-    `(?<!(?:can'?t|cannot|can not|unable to|not able to|don'?t|never) )(?:book|order|pay|reserve|buy|register|apply|donate)(?: ${BOOKED})? (?:online|ahead)`, "(?:team|staff|trainer|teacher|coach|doctor|member|user) profiles?",
-    "online (?:payments?|ordering|orders|booking)", "payment gateway", "log[ -]?in", "search(?: bar)?", "map", "forum", "multi-?language",
+    `${CANNOT}(?:book|order|pay|reserve|buy|register|apply|donate)(?: ${BOOKED})? (?:online|ahead)`, "(?:team|staff|trainer|teacher|coach|doctor|member|user) profiles?",
+    "online (?:payments?|ordering|orders|booking)", "payment gateway", `${CANNOT}log[ -]?in`, "search(?: bar)?", "map", "forum", "captions", "subtitles", "thumbnails?", "multi-?language",
   ],
   content: [
     `${NOUN}(?:testimonials?|reviews|photos|videos|images|price list|case studies)`, "logo files?", "copywriting",
   ],
   timeline: [
-    `\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}(?: \\d{4})?`, `${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?`,
+    // "14 to 16 Nov" is three days, not one.
+    `(?:\\d{1,2}(?:st|nd|rd|th)? ?(?:-|to|and|&) ?)?\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}(?: \\d{4})?`,
+    `${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?: ?(?:-|to) ?\\d{1,2}(?:st|nd|rd|th)?(?=,? \\d{4}|\\s*(?:[.,;!?\\n]|$)))?(?:,? \\d{4})?`,
+    `(?:by|before|until) (?:the )?(?:end|start|beginning) of ${MONTH}(?: \\d{4})?`,
     "\\d{4}-\\d{2}-\\d{2}", "\\d{1,2}/\\d{1,2}/\\d{2,4}", "(?:by|on|before) (?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day",
     "(?:by|before|on) the \\d{1,2}(?:st|nd|rd|th)",
     "(?:by|before) (?:black friday|cyber monday|christmas|diwali|eid|easter|thanksgiving|halloween|holi|new year(?:'s eve)?|valentine'?s day)",

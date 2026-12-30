@@ -3,7 +3,7 @@ import { sentenceStart } from "./sentences";
 
 /** What a client brings to a job, or says they cannot bring yet. */
 const MATERIAL =
-  "(?:photos?|pics|pictures?|images?|logos?|texts?|content|copy|videos?|footage|branding|brand (?:guide(?:lines?)?|book|colou?rs?)|domain(?: name)?|hosting|illustrations?|icons?|testimonials?|descriptions?|artwork)";
+  "(?:photos?|pics|pictures?|images?|logos?|texts?|content|copy|videos?|footage|branding|brand (?:guide(?:lines?)?|book|colou?rs?)|domain(?: name)?|hosting|illustrations?|icons?|testimonials?|descriptions?|artwork|voice[ -]?overs?|music|recordings?|scripts?)";
 const ONLINE = "(?:websites?|web ?sites?|sites?|web ?pages?|apps?|online (?:shop|store|presence)|web ?shop|portfolio|booking system)";
 const OWNED = `(?:${MATERIAL}|${ONLINE})`;
 const DESCRIBED = "(?:(?:good|real|proper|professional|nice|decent|new|current|recent|own|finished|final|product|food|team|high[- ]quality|mobile|android|iphone|ios) ){0,2}";

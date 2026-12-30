@@ -4,7 +4,7 @@ import { namesPages, rulesOnly } from "./fallback/rulesOnly";
 import { bringsIt, fileUnder, fileVague } from "./filing";
 import { inContext } from "./gate/context";
 import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/dates";
-import { createNegationGuard, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
+import { createNegationGuard, findLeftBehind, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
 import { normalizeText } from "./gate/normalize";
 import { DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, verifyProposals } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
@@ -20,7 +20,7 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
-  const decided = [...leftOut, ...findNotNeeded(text)];
+  const decided = [...leftOut, ...findNotNeeded(text), ...findLeftBehind(text)];
   const toUs = clientQuestions(text).map((q) => q.span);
   const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []).map((claim) => brought(text, claim));
   const answers = verifyProposals(text, proposals, vagueTerms).items;

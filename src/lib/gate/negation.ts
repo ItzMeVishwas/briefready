@@ -7,8 +7,8 @@ export const NEGATION_WINDOW = 35;
 
 /** "It doesn't need to be pretty" lowers a standard. "It doesn't need to be included" leaves something out. */
 const NEED_TO_BE = " (?:need|have) to be(?! (?:there|includ|in |on |part|live|added|built|made|done))";
-/** "We can't move it" describes where the client is stuck, not something they refuse. */
-const STUCK = " (?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))";
+/** "We can't move it" and "we can't log in anymore" describe where the client is stuck, not something they refuse. */
+const STUCK = " (?:(?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))|log[ -]?in|sign in|get in|access|reach|remember)(?![\\p{L}])";
 
 /** "It isn't a big job" is about size. */
 const BIG_JOB = " an? (?:big|huge|large|major|complicated|complex|hard|difficult) (?:job|project|deal|thing|task|ask)";
@@ -19,6 +19,9 @@ const CLEANS_UP =
 
 /** "The contact form doesn't send" is a fault to repair. "The blog doesn't work for us" is a refusal. */
 const FAULT = " (?:(?:even|really|always|properly|seem to|actually) )?(?:work|load|send|open|show|display|update|save|play|submit|respond|sync|print|fit|scroll|scale|arrive|appear|connect|fire)(?![\\p{L}])(?! (?:for|with) (?:us|me|our|my))";
+
+/** "Moving from Wix", "migrate everything over from Wix". */
+const MOVES = "(?:mov|switch|migrat)(?:e|ed|ing)(?: (?:away|over|everything|it|all|(?:our|the|my) (?:site|website|store|shop|blog|data)))?";
 
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
@@ -35,14 +38,14 @@ const CUES = new RegExp(
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
       "talked (?:us|me|him|her|them) out of", "(?<!from )scratch(?= (?:the|that|our|any)(?![\\p{L}]))", "(?:got|was|were|been) (?:vetoed|shot down|axed|binned|canned)", "ignore (?:him|her|them)", "(?<=: )pass(?=\\s*(?:[.!;,]|$))",
-      "hold(?:ing)? off", "hardly", "hates?", "stop(?:ping)? (?:using|doing|running|sending)", "(?<=(?:we|i|they|have|'ve|you) )stopped (?:using|doing|running|sending)",
+      "hold(?:ing)? off", "hardly", "hate[sd]?", "stop(?:ping)? (?:using|doing|running|sending)", "(?<=(?:we|i|they|have|'ve|you) )stopped (?:using|doing|running|sending)",
       "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
       // "Nothing cartoonish" rules out a look. "Nothing fancy" is about size, and "nothing really" is about nothing.
       "nothing(?= (?!fancy|really|only|many|any|every)(?:[\\p{L}-]{3,}(?:ish|[^l]y|sy|ly-looking|[iu]c|al|ful)|corporate|dark|loud|pink|cute|childlike|generic|salesy)(?![\\p{L}]))",
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never", "except", "zero (?:interest|need|use|plans?|desire)", "(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",
-      "(?:mov|switch|migrat)(?:e|ed|ing) (?:away |over )?from", "minus(?! \\d)", "out of scope", "leave out", "instead of",
+      `${MOVES} from`, "minus(?! \\d)", "out of scope", "leave out", "instead of",
       // Romanised Hindi, as in "online payment nahi chahiye", "blog mat daalna" and "blog ke bina".
       "nah?[ie]e?n?(?= )", "nahi", "nahin", "mat (?=(?:karna|karo|dalna|daalna|dalo|daalo|rakhna|banana|lagana|dena)(?![\\p{L}]))", "(?<=k[ei] )bina", "rather than", "neither", "nor",
     ].join("|") +
@@ -100,6 +103,22 @@ const NOT_THAT_LOOK = /^not (?!(?:needed|required|necessary|wanted|now|yet|sure|
 const NAMES_A_THING = new RegExp(`(?<![\\p{L}])${THING}(?![\\p{L}])`, "iu");
 /** Hindi puts "nahi" after the thing it refuses, and "chahiye" closes the thought before it. */
 const HINDI = /^(?:nah|nai|mat |bina)/;
+/**
+ * "Hand over to a person when it doesn't know", "text the parents if the child is not at school": the "not" says when.
+ * Only plain states count, and never the client's own people: "if our boss doesn't need it" is a doubt about the thing itself.
+ */
+const SAYS_WHEN = /(?<![\p{L}])(?:when(?:ever)?|once|until|in case|if|unless)\s+(?!(?:we|i|you|u|my|our|that|this)(?![\p{L}]))(?:[\p{L}'\u2019-]+\s+){0,4}$/iu;
+const STATE =
+  /^\s+(?:[\p{L}]+\s+){0,2}?(?:knows?|understands?|answers?|reply|replies|responds?|paid|pays?(?! for)|valid|available|present|at (?:school|home|work)|in (?:our|the|your|their) (?:area|range|zone|list)|logged in|signed in|registered|online(?!\s+[\p{L}])|internet|connection|signal|wi-?fi|in stock|stock|found|confirmed|arrived?|delivered|turn(?:ed)? up|show(?:ed)? up)(?![\p{L}])/iu;
+/** "Order cakes online, but we can't deliver outside Leeds": the "but" starts a sentence of its own, with its own subject. */
+const BUT_THEY = /(?:,|\s)\s*but\s+(?:we|i|they|he|she|(?:our|my|the) [\p{L}]+)\s+$/iu;
+/** What such a sentence is about: another thing, or how far they deliver. "But we don't want more work" is a reason against the first half. */
+const ITS_OWN_MATTER = new RegExp(`^\\s+(?:(?:want|need|include|have|take|offer) (?:any |an? )?(?:[\\p{L}-]+ ){0,2}?${THING}|(?:deliver|ship|post|travel) [\\p{L}]+)(?![\\p{L}])`, "iu");
+/** "But we can't afford it", "but we don't have time" and "but we don't use the page" do speak of what came before. */
+const SPEAKS_OF_IT =
+  /(?<![\p{L}])(?:it|that|this|the|them|these|those|ones?|either|any ?more|yet|afford|justify|think|see|sure|costs?|expensive|budget|money|time)(?![\p{L}])/iu;
+/** "From Wix to WordPress" leaves Wix behind, and nothing else. The words before "to" are what is left. */
+const ONWARD = /^(\s+[^.!?,;\n]{1,40}?)\s+(?:over )?(?:to|onto|into)\s+[\p{L}]/iu;
 const COMPARES = /^not like (?:those|these|the|other|some|your)\b/i;
 
 export interface NegationTrigger {
@@ -127,6 +146,26 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   /** "We have a logo but no photos" turns down neither of them. What follows the photos is still guarded. */
   const isLack = (cue: Span, [start, end]: Span) =>
     lacks.some((lack) => lack.whole[0] < cue[1] && lack.whole[1] > cue[0] && (end <= lack.cue[0] || lack.things.some(([s, e]) => start < e && end > s)));
+
+  /** "Moving from Wix to WordPress, keep the old links": only Wix is left behind. */
+  const isOnward = ([cueStart, cueEnd]: Span, [start]: Span) => {
+    const left = /^(?:mov|switch|migrat)/i.test(text.slice(cueStart, cueEnd)) ? text.slice(cueEnd).match(ONWARD)?.[1].length : undefined;
+    return left !== undefined && (start < cueEnd || start >= cueEnd + left);
+  };
+
+  const isCondition = ([cueStart, cueEnd]: Span, [, end]: Span) => {
+    if (cueStart < end) return false;
+    const gap = text.slice(end, cueStart);
+    return !/[.!?;\n]/.test(gap) && SAYS_WHEN.test(gap) && STATE.test(text.slice(cueEnd, sentenceEnd(text, cueEnd)));
+  };
+
+  const isAside = ([cueStart, cueEnd]: Span, [start, end]: Span) => {
+    if (cueStart < end) return false;
+    const gap = text.slice(end, cueStart);
+    const rest = text.slice(cueEnd, sentenceEnd(text, cueEnd));
+    const repeats = (text.slice(start, end).match(/[\p{L}]{4,}/gu) ?? []).some((word) => rest.toLowerCase().includes(word.toLowerCase()));
+    return BUT_THEY.test(gap) && ITS_OWN_MATTER.test(rest) && !SPEAKS_OF_IT.test(rest) && !repeats;
+  };
 
   const tiedByOr = (cueEnd: number, start: number) => OR_COMMAND.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, start))).norm);
   /** The verb may stand before the quote or be its first word. */
@@ -172,7 +211,7 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const headings = excludedLists.filter(({ item: [s, e] }) => start >= s && end <= e).map(({ cue }) => cue);
     const near = cuesIn(from, to).filter((cue) => !isAboutSomethingElse(cue, [start, end]));
     const listed = cues.filter((cue) => listReaches(cue, [start, end]));
-    const found = [...[...near, ...listed].filter((cue) => !isLack(cue, [start, end])), ...headings].map((cue): NegationTrigger => {
+    const found = [...[...near, ...listed].filter((cue) => ![isLack, isOnward, isCondition, isAside].some((excuses) => excuses(cue, [start, end]))), ...headings].map((cue): NegationTrigger => {
       if (cue[1] <= start) return { cue, distance: start - cue[1], where: "before" };
       if (cue[0] >= end) return { cue, distance: cue[0] - end, where: "after" };
       return { cue, distance: 0, where: "inside" };
@@ -204,8 +243,9 @@ const NOT_REQUIRED = new RegExp(
   "giu",
 );
 
-/** "Do not use the photos from our old site" is about those photos, so new ones can still be asked for. */
-export const onlyTheOldOnes = (text: string, [, end]: Span): boolean =>
+/** "Do not use the photos from our old site" and "we hate our current website" are about the old ones, so new ones can still be asked for. */
+export const onlyTheOldOnes = (text: string, [start, end]: Span): boolean =>
+  /\b(?:old|current|existing|previous|last) $/i.test(text.slice(0, start)) ||
   /^ (?:from|on|of|in) (?:(?:our|the|my|that|your) )?(?:old|current|existing|previous|last)\b/i.test(text.slice(end));
 
 /** What the client names right before "not required". */
@@ -219,6 +259,11 @@ export const findRefused = (text: string): Span[] =>
 /** Things the client says they do not need, or asks to leave out in so many words. That is a decision, so nobody has to ask whether it is in or out. */
 export const findNotNeeded = (text: string): Span[] =>
   Array.from(text.matchAll(REFUSES)).filter((m) => /(?:(?:n['\u2019]?t|not) (?:need|want|include|add)|\b(?:skip|leave out|exclude))\s/i.test(m[0])).map((m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
+
+const LEFT_BEHIND = new RegExp(`(?<![\\p{L}])${MOVES} from (?:(?:the|our|my|an?|old) )*([\\p{L}][\\p{L}\\p{N}.-]*[\\p{L}\\p{N}])`, "giu");
+/** "We are moving from Wix": the client has said goodbye to it. */
+export const findLeftBehind = (text: string): Span[] =>
+  Array.from(text.matchAll(LEFT_BEHIND), (m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
 
 /** "Not in scope: mobile app, user management." names each thing once, on one line. */
 const OUT_OF_SCOPE = /(?<![\p{L}])(?:not in scope|out of scope|not included|excluded|exclusions)\s*:[ \t]*(?=\S)([^\n.;!?]+)/giu;

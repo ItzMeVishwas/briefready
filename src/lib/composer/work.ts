@@ -9,10 +9,10 @@ const word = (list: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p
 export const USED = word("web|sites?|websites?|webpages?|pages?|apps?|applications?|stores?|shop|portal|platform|dashboard|tool|system|software|game|bot|extension|plugin|blog|marketplace|directory|crm|portfolio|menu|landing|online");
 export const PAGE_ALONE = /^(?:the )?(?:home|pricing|about(?: us)?|blog|services?|contact(?: us)?|faqs?|team|gallery|careers|portfolio|testimonials|case studies)(?: page)?$/i;
 /** "Connect our store to Zoho Books" is a job on something that exists, whatever it mentions. */
-export const JOB = /^(?:please )?(?:connect|integrate|sync|link|edit|cut|trim|automate|migrate|move|install|translate|proofread)\b/i;
+export const JOB = /^(?:please )?(?:connect|integrate|sync|link|edit|cut|trim|automate|migrat(?:e|ing)|mov(?:e|ing)|install|translate|proofread)\b/i;
 export const HAS_PAGES = word("web ?sites?|sites?|landing pages?|web ?pages?|stores?|shop|portal|portfolio|marketplace");
 /** Software people work in. It holds their own data, so the question is which data, not which photos. */
-const WORKED_IN = word("screens?|prototypes?|bots?|crm|dashboard|tool|system|software|extension|plugin|script|api|integration|automat\\p{L}+");
+const WORKED_IN = word("screens?|prototypes?|bots?|chat ?bots?|crm|dashboard|tool|tracker|spreadsheet|calculator|system|software|extension|plugin|script|api|integration|automat\\p{L}+");
 /** The thing is there already and needs repair, so its pages and purpose are known. */
 export const REPAIR = /\b(?:fix(?:ed|es|ing)?|repair|slow|slowly|broken|bugs?|errors?|crash(?:es|ed|ing)?|stopped|not working|down|hacked)\b/i;
 
@@ -27,11 +27,14 @@ const MADE: Array<[Work, RegExp]> = [
 /** "Banner for our shop" is a banner. What stands before "for", "of" or "about" is the thing itself. */
 export const headOf = (quote: string) => quote.split(/\s(?:for|of|about|to|with|on|in|from|at|by|that|which|where)\s/i)[0];
 
+/** "Translate our manual, 48 pages" and "a photographer, album of 60 pages" count paper, not web pages. */
+const TRADE = /^(?:translate|proofread|edit|cut|trim)\b|\b(?:photographer|videographer|illustrator|copywriter|translator)\b/i;
+
 export function workOf(quotes: string[]): Work {
   const heads = quotes.map(headOf);
   const repair = (q: string) => REPAIR.test(q) || JOB.test(q);
   const strong = heads.some((h, i) => HAS_PAGES.test(h) && !repair(quotes[i])) || heads.filter((h) => PAGE_ALONE.test(h) || /\bpages?\b/i.test(h)).length > 0 || heads.some((h, i) => word("apps?|applications?|games?|platform").test(h) && !repair(quotes[i]));
-  if (strong) return "web";
+  if (strong && !(heads.some((h) => TRADE.test(h)) && !heads.some((h) => HAS_PAGES.test(h)))) return "web";
   // "Translate our menu" and "edit 8 videos" name a trade. "Connect our store to Zoho" does not.
   const made = MADE.find(([, kind]) => heads.some((h) => kind.test(h)))?.[0];
   if (made && !heads.some((h) => WORKED_IN.test(h)) && !quotes.some((q) => REPAIR.test(q))) return made;

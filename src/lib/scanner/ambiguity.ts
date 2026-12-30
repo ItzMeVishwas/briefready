@@ -77,7 +77,8 @@ const LEXICON: Entry[] = [
     category: "budget",
     risk: "No figure behind it. Risk: the quote lands far from what the client had in mind.",
     patterns: [
-      "cheap(?:ly|er)?", "sast[aei]", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
+      // "Cheap Android phones" are what people use, not what the work may cost.
+      "cheap(?:ly|er)?(?! (?:(?:android|smart|mobile|old|older|slow) )?(?:phones?|smartphones?|devices?|laptops?|tablets?|computers?|hardware|internet)(?![\\p{L}]))", "sast[aei]", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
       "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]", "(?:nothing|not) too (?:expensive|pricey|costly)",
       "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited|flexible|open|negotiable)", "flexible budget",
     ],
