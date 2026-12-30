@@ -7,24 +7,24 @@ export const HISTORY_LIMIT = 5;
 
 /** One past review with the user's edits. The settings (PII Guard, hidden names, tone) are not part of it. */
 const entrySchema = stateSchema
-  .pick({ overrides: true, briefEdits: true, checklist: true, questions: true, cited: true, asked: true, nextId: true })
+  .pick({ overrides: true, briefEdits: true, checklist: true, questions: true, cited: true, asked: true, answers: true, nextId: true })
   .extend({ reviewed: stateSchema.shape.reviewed.unwrap(), at: z.number() });
 export type HistoryEntry = z.infer<typeof entrySchema>;
 
 /** Adds the review on screen, or updates its entry. `fresh` is for a new answer, which moves it to the top. */
 export function remember(list: HistoryEntry[], state: WorkspaceState, now: number, fresh: boolean): HistoryEntry[] {
-  const { reviewed, overrides, briefEdits, checklist, questions, cited, asked, nextId } = state;
+  const { reviewed, overrides, briefEdits, checklist, questions, cited, asked, answers, nextId } = state;
   if (!reviewed) return list;
   const known = list.find((e) => e.reviewed.text === reviewed.text);
-  const entry = { reviewed, overrides, briefEdits, checklist, questions, cited, asked, nextId, at: known && !fresh ? known.at : now };
+  const entry = { reviewed, overrides, briefEdits, checklist, questions, cited, asked, answers, nextId, at: known && !fresh ? known.at : now };
   if (known && !fresh) return list.map((e) => (e === known ? entry : e));
   return [entry, ...list.filter((e) => e !== known)].slice(0, HISTORY_LIMIT);
 }
 
 /** Puts a past review on screen, under the settings in force now. */
 export function openEntry(state: WorkspaceState, entry: HistoryEntry): WorkspaceState {
-  const { reviewed, overrides, briefEdits, checklist, questions, cited, asked, nextId } = entry;
-  return { ...state, reviewed, overrides, briefEdits, checklist, questions, cited, asked, nextId, draft: reviewed.text };
+  const { reviewed, overrides, briefEdits, checklist, questions, cited, asked, answers, nextId } = entry;
+  return { ...state, reviewed, overrides, briefEdits, checklist, questions, cited, asked, answers, nextId, draft: reviewed.text };
 }
 
 const MINUTE = 60_000;

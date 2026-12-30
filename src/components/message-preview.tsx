@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, MessageCircle } from "lucide-react";
+import { Link2, Mail, MessageCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { composeMessage, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
 import { cn } from "@/lib/utils";
@@ -9,8 +9,8 @@ import type { QuestionRow } from "@/lib/workspace/state";
 const SPRING = { type: "spring", stiffness: 380, damping: 36 } as const;
 
 /** What the client will receive. Built from the same parts as the copied text. */
-export function MessagePreview({ questions, format, tone, askedBack }: { questions: QuestionRow[]; format: QuestionFormat; tone: QuestionTone; askedBack: string[] }) {
-  const message = composeMessage(questions, format, tone, askedBack);
+export function MessagePreview({ questions, format, tone, askedBack, link }: { questions: QuestionRow[]; format: QuestionFormat; tone: QuestionTone; askedBack: string[]; link: string | null }) {
+  const message = composeMessage(questions, format, tone, askedBack, link);
   if (!message) return <p className="rounded-lg bg-recessed p-3 text-body">Tick at least one question to build the message.</p>;
   const email = format === "email";
 
@@ -58,6 +58,12 @@ export function MessagePreview({ questions, format, tone, askedBack }: { questio
             ])}
           </AnimatePresence>
         </ul>
+        {message.link && (
+          <motion.p layout="position" transition={SPRING} data-answer-link title="The full link is copied with the message">
+            {message.link.lead}
+            <span className="mt-0.5 flex items-center gap-1.5 font-medium text-primary"><Link2 aria-hidden className="size-4 shrink-0" /><span className="truncate">{shortLink(message.link.url)}</span></span>
+          </motion.p>
+        )}
         {message.closing.map((line) => (
           <motion.p key={line} layout="position" transition={SPRING} className="whitespace-pre-line">{line}</motion.p>
         ))}
@@ -65,3 +71,6 @@ export function MessagePreview({ questions, format, tone, askedBack }: { questio
     </motion.div>
   );
 }
+
+/** The questions travel inside the link, so it is long. Only its beginning helps a reader. */
+const shortLink = (url: string) => `${url.replace(/^https?:\/\//, "").slice(0, url.indexOf("#") - 8 + 10)}…`;

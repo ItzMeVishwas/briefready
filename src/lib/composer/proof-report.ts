@@ -23,6 +23,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
       const [start, end] = item.span;
       return `- “${hide(text.slice(start, end))}”, characters ${start + 1} to ${end}.${item.picked ? " Picked by you." : ""}${checks || ` ${item.status}, decided by you.`}`;
     }
+    if (item.answer) return `- \u201c${hide(item.answer.text)}\u201d. Client\u2019s answer to \u201c${hide(item.answer.question)}\u201d. It came after the message, so it has no position there. ${item.status}${item.byUser ? ", decided by you" : ""}.`;
     if (item.byUser && item.label) return `- ${hide(item.label)}. Added by you, so there is no quote.`;
     return "- Not in the message";
   };

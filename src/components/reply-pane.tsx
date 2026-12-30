@@ -1,12 +1,17 @@
 "use client";
 
-import { Mail, Plus, Share2 } from "lucide-react";
-import { useMemo, useSyncExternalStore } from "react";
+import { ArrowRight, Mail, Plus, Share2, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { findReplyLink } from "@/lib/answers/link";
+import { useAnswerLink } from "@/lib/client/answer-link";
 import { suggestions } from "@/lib/composer/asked";
 import { lengthNote } from "@/lib/composer/length";
-import { mailtoLink } from "@/lib/composer/mailto";
+import { linkMail, mailtoLink } from "@/lib/composer/mailto";
 import { formatQuestions, PRIORITIES, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
 import { cn } from "@/lib/utils";
 import { questionItems } from "@/lib/workspace/question-items";
@@ -16,6 +21,7 @@ import { AddRow } from "./add-row";
 import { CopyButton } from "./copy-button";
 import { ListRow, ListSection } from "./list-section";
 import { MessagePreview } from "./message-preview";
+import { TO_WORKSPACE } from "./page-gate";
 import { Pane } from "./pane";
 import { Segmented } from "./segmented";
 
@@ -33,15 +39,23 @@ const never = () => () => {};
 const canShare = () => typeof navigator.share === "function";
 
 /** The questions on the left, and on the right the exact message the client will get. The user sends it. */
-export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: (id: string | null) => void }) {
+export function ReplyPane({ state, onHover, onReply }: {
+  state: WorkspaceState;
+  onHover: (id: string | null) => void;
+  /** Opens the answers a pasted message carries. */
+  onReply: (packed: string) => void;
+}) {
   const items = useMemo(() => effectiveItems(state), [state]);
   const questions = useMemo(() => questionRows(state), [state]);
   const picked = useMemo(() => questions.filter((q) => q.included), [questions]);
   const asked = useMemo(() => askedRows(state), [state]);
   const answers = useMemo(() => askedLines(state), [state]);
   const forgotten = useMemo(() => suggestions(state.reviewed?.text ?? "", questions.map((q) => q.text)), [state.reviewed, questions]);
-  const message = formatQuestions(picked, state.format, state.tone, answers);
-  const mail = state.format === "email" ? mailtoLink(picked, state.tone, answers) : null;
+  const page = useAnswerLink(state);
+  const link = state.withLink ? page : null;
+  const message = formatQuestions(picked, state.format, state.tone, answers, link);
+  const mail = state.format === "email" ? mailtoLink(picked, state.tone, answers, link) : null;
+  const short = state.format === "email" && !mail && link ? linkMail(picked.length, link) : null;
   const shareable = useSyncExternalStore(never, canShare, () => false);
 
   return (
@@ -52,6 +66,10 @@ export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: 
         <>
           <Segmented name="question-format" label="Question format" options={FORMATS} value={state.format} onChange={(format) => dispatch({ type: "format", format })} />
           <Segmented quiet name="question-tone" label="Tone of the message" options={TONE_OPTIONS} value={state.tone} onChange={(tone) => dispatch({ type: "tone", tone })} />
+          <label title="Your client answers one question at a time, and hears at once when an answer is too vague. They need no account." className="ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-foreground">
+            Answer link
+            <Switch checked={state.withLink} onCheckedChange={(on) => dispatch({ type: "withLink", on })} aria-label="Answer link: let the client answer one question at a time" />
+          </label>
         </>
       }
       footer={
@@ -62,7 +80,12 @@ export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: 
               <a href={mail} data-mail><Mail aria-hidden />Open in Email App</a>
             </Button>
           )}
-          {shareable && !mail && message && (
+          {short && (
+            <Button asChild variant="outline" className="h-9 px-3 max-lg:h-11">
+              <a href={short} data-mail="link" title="Opens a short email with the link. The questions are on the page behind it."><Mail aria-hidden />Email the Link</a>
+            </Button>
+          )}
+          {shareable && !mail && !short && message && (
             <Button
               variant="outline"
               // Closing the system's share sheet is a choice, not a failure.
@@ -72,7 +95,11 @@ export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: 
               <Share2 aria-hidden />Share
             </Button>
           )}
-          <p className="ml-auto text-muted-foreground max-sm:hidden">Nothing is sent for you.</p>
+          {link && (
+            <Button asChild variant="ghost" className="ml-auto h-9 px-3 text-primary max-lg:h-11 max-sm:px-2">
+              <Link href={link.slice(link.indexOf("/answer"))} transitionTypes={TO_WORKSPACE} data-try-answers>Try It as Your Client<ArrowRight aria-hidden /></Link>
+            </Button>
+          )}
         </div>
       }
       bodyClassName="@container"
@@ -172,10 +199,55 @@ export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: 
               <span className="text-sm font-normal text-body tabular-nums">({picked.length} of {questions.length} questions)</span>
             )}
           </h3>
-          <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} />
-          {message && <p data-length className="mt-2 text-[0.8125rem] text-body">{lengthNote(message)}</p>}
+          <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} link={link} />
+          {message && <p data-length className="mt-2 text-[0.8125rem] text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.</p>}
+          <TheirAnswers state={state} onReply={onReply} />
         </section>
       </div>
     </Pane>
+  );
+}
+
+/** Where the answers come back in, and those already added. */
+function TheirAnswers({ state, onReply }: { state: WorkspaceState; onReply: (packed: string) => void }) {
+  const [text, setText] = useState("");
+  const read = (value: string) => {
+    const packed = findReplyLink(value);
+    setText(packed ? "" : value);
+    if (packed) onReply(packed);
+  };
+  return (
+    <div className="mt-6 border-t pt-4">
+      <h3 className="text-base font-semibold">When they answer</h3>
+      <p className="mt-1 max-w-[56ch] leading-relaxed text-body">Open the link they send back, or paste their message here.</p>
+      <Input
+        data-paste-answers
+        value={text}
+        onChange={(e) => read(e.target.value)}
+        aria-label="Your client’s message with the answers"
+        aria-invalid={text !== "" || undefined}
+        aria-describedby="no-answers"
+        placeholder="Paste their message"
+        className="mt-3 h-10 max-lg:h-11"
+      />
+      <p id="no-answers" role="status" className={cn("text-[0.8125rem] leading-snug text-unclear", text && "mt-2")}>
+        {text && "There is no answer link in this text. Only answers your client gave on the answer page can be read."}
+      </p>
+      {state.answers.length > 0 && (
+        <ul data-answers className="mt-4 divide-y border-t">
+          {state.answers.map((a) => (
+            <li key={a.id} className="group/row flex items-start gap-2 py-2">
+              <p className="min-w-0 flex-1">
+                <span className="block text-[0.8125rem] leading-snug text-muted-foreground">{a.question}</span>
+                <span className="block font-client text-base leading-snug break-words whitespace-pre-line text-foreground">
+                  {a.item && <>{`\u201c${effectiveItems(state).find((i) => i.id === a.item)?.sourceQuote ?? ""}\u201d`}: </>}{a.text}
+                </span>
+              </p>
+              <Button variant="ghost" size="icon" aria-label={`Remove the answer: ${a.text}`} onClick={() => dispatch({ type: "removeAnswer", id: a.id })} className="text-muted-foreground max-lg:size-11"><Trash2 aria-hidden /></Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

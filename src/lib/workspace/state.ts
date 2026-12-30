@@ -1,12 +1,28 @@
 import { z } from "zod";
+import { judgeAnswer } from "../answers/judge";
+import { answerLine, kindOf, REFUSES } from "../answers/kinds";
 import { askedBack, clientQuestions, type ClientQuestion } from "../composer/asked";
 import { briefText, checklistItems, itemText, type BriefDocument } from "../composer/brief";
-import { composeQuestions, PRIORITIES, TONES, type Priority, type Question, type QuestionFormat, type QuestionTone } from "../composer/questions";
+import { askedAbout, composeQuestions, firstAsked, PRIORITIES, saysNo, TONES, type AskedAbout, type ClientAnswer, type Priority, type Question, type QuestionFormat, type QuestionTone } from "../composer/questions";
 import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
 import { hasSubstance, verifySpan } from "../gate/verifier";
 import { normalizeText } from "../gate/normalize";
 import { reviewResponseSchema, spanSchema, STATUSES, type ReviewItem, type ReviewResponse, type Span, type Status } from "../schema";
 import { questionItems } from "./question-items";
+
+/** What the client answered. `item` is set when they only said whether those words are in or out. */
+const answerSchema = z.object({
+  id: z.string(),
+  /** The question's id, and the question as the client read it. */
+  to: z.string(),
+  question: z.string(),
+  /** Exactly as the client wrote it. */
+  text: z.string(),
+  dimension: z.enum(DIMENSION_IDS),
+  item: z.string().nullable(),
+  choice: z.enum(["in", "out"]).nullable(),
+});
+export type SavedAnswer = z.infer<typeof answerSchema>;
 
 /**
  * The review itself is never changed. User decisions are stored beside it and
@@ -19,6 +35,8 @@ export const stateSchema = z.object({
   format: z.enum(["email", "chat"]),
   /** The default keeps older saved sessions readable. */
   tone: z.enum(TONES).default("warm"),
+  /** Whether the message to the client carries a link for answering. */
+  withLink: z.boolean().default(true),
   reviewed: z.object({
     text: z.string(),
     response: reviewResponseSchema,
@@ -47,6 +65,8 @@ export const stateSchema = z.object({
   cited: z.array(z.object({ id: z.string(), dimension: z.enum(DIMENSION_IDS), span: spanSchema })).default([]),
   /** Open points the user has decided to ask the client about. */
   asked: z.array(z.string()).default([]),
+  /** The client's answers, in the order they were added. They are judged again each time they are read. */
+  answers: z.array(answerSchema).default([]),
   nextId: z.number(),
 });
 export type WorkspaceState = z.infer<typeof stateSchema>;
@@ -58,11 +78,12 @@ const NO_EDITS = {
   questions: { edits: {}, removed: [], added: [], skipped: [] },
   cited: [],
   asked: [],
+  answers: [],
   nextId: 1,
 } satisfies Partial<WorkspaceState>;
 
 export const initialState: WorkspaceState = {
-  draft: "", piiOn: true, names: [], format: "email", tone: "warm", reviewed: null, ...NO_EDITS,
+  draft: "", piiOn: true, names: [], format: "email", tone: "warm", withLink: true, reviewed: null, ...NO_EDITS,
 };
 
 export type Action =
@@ -72,6 +93,7 @@ export type Action =
   | { type: "removeName"; name: string }
   | { type: "format"; format: QuestionFormat }
   | { type: "tone"; tone: QuestionTone }
+  | { type: "withLink"; on: boolean }
   | { type: "reviewed"; text: string; response: ReviewResponse; guarded?: boolean }
   | { type: "override"; id: string; status: Status; label?: string; excluded?: boolean }
   | { type: "undoOverride"; id: string }
@@ -80,6 +102,9 @@ export type Action =
   | { type: "uncite"; id: string }
   /** Leaves a point open and makes sure its question goes to the client. */
   | { type: "ask"; id: string }
+  /** Adds what the client answered. The newest answer to a question stands. */
+  | { type: "answers"; answers: Array<Omit<SavedAnswer, "id">> }
+  | { type: "removeAnswer"; id: string }
   | { type: "editBrief"; id: DimensionId; text: string }
   | { type: "toggleCheck"; id: string }
   | { type: "editCheck"; id: string; text: string }
@@ -117,6 +142,8 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
       return { ...state, format: action.format };
     case "tone":
       return { ...state, tone: action.tone };
+    case "withLink":
+      return { ...state, withLink: action.on };
     case "reviewed":
       return { ...state, ...NO_EDITS, reviewed: { text: action.text, response: action.response, guarded: action.guarded ?? state.piiOn } };
     case "override": {
@@ -160,6 +187,30 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
       const { skipped, removed } = questions;
       return { ...next, questions: { ...questions, skipped: without(skipped, question.id), removed: without(removed, question.id) } };
     }
+    case "answers": {
+      if (!state.reviewed) return state;
+      let next = state;
+      for (const answer of action.answers) {
+        const text = answer.text.trim();
+        if (!text) continue;
+        const to = firstAsked(answer.to);
+        const saved: SavedAnswer = { ...answer, to, text, id: `answer-${next.nextId}` };
+        const others = next.answers.filter((a) => a.to !== to || a.item !== answer.item);
+        next = {
+          ...next,
+          nextId: next.nextId + 1,
+          answers: [...others, saved],
+          // The client has spoken since the user decided about these words.
+          overrides: answer.item ? omit(next.overrides, answer.item) : next.overrides,
+        };
+        const own = next.briefEdits[answer.dimension];
+        const line = foundItems(next).find((i) => i.id === (answer.item ?? saved.id) && i.status === "Confirmed");
+        if (own !== undefined && line) next = { ...next, briefEdits: { ...next.briefEdits, [answer.dimension]: `${own}\n${itemText(line)}` } };
+      }
+      return next;
+    }
+    case "removeAnswer":
+      return { ...state, answers: state.answers.filter((a) => a.id !== action.id), overrides: omit(state.overrides, action.id), asked: without(state.asked, action.id) };
     case "editBrief": {
       const text = action.text.trim();
       const same = !text || text === briefText(effectiveItems(state), action.id);
@@ -221,8 +272,8 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
 }
 
 /** Whether the user has changed anything that a new review would replace. */
-export function hasEdits({ overrides, briefEdits, checklist, questions, cited, asked }: WorkspaceState): boolean {
-  return [overrides, briefEdits, cited, asked, ...Object.values(checklist), ...Object.values(questions)].some(
+export function hasEdits({ overrides, briefEdits, checklist, questions, cited, asked, answers }: WorkspaceState): boolean {
+  return [overrides, briefEdits, cited, asked, answers, ...Object.values(checklist), ...Object.values(questions)].some(
     (part) => Object.keys(part).length > 0,
   );
 }
@@ -230,14 +281,16 @@ export function hasEdits({ overrides, briefEdits, checklist, questions, cited, a
 type FoundItem = ReviewItem & {
   /** The user picked these words out of the message. The words are still the client's. */
   picked?: true;
+  /** The client settled this after the message. */
+  answer?: ClientAnswer & { id: string };
 };
 export type EffectiveItem = FoundItem & { byUser: boolean };
 
 /** Whether an item is there, or reads as it does, because of the user. */
 export const fromUser = ({ byUser, picked }: EffectiveItem) => byUser || Boolean(picked);
 
-/** What the gate found, together with the words the user picked, before any decision of the user's. */
-export function foundItems({ reviewed, cited, overrides }: WorkspaceState): FoundItem[] {
+/** What the gate found in the message, together with the words the user picked out of it. */
+function citedItems({ reviewed, cited, overrides }: WorkspaceState): FoundItem[] {
   if (!reviewed) return [];
   const { text, response: { items, vagueTerms } } = reviewed;
   if (cited.length === 0) return items;
@@ -251,6 +304,57 @@ export function foundItems({ reviewed, cited, overrides }: WorkspaceState): Foun
       .sort((a, b) => (a.span?.[0] ?? text.length) - (b.span?.[0] ?? text.length)),
   );
 }
+
+/** The questions as they stood before the client answered any. */
+const firstQuestions = (state: WorkspaceState): AskedAbout[] => (state.reviewed ? askedAbout(citedItems(state), state.reviewed.response.vagueTerms) : []);
+
+const CHANGED = "The client says this has changed. Ask what they want instead.";
+
+/** What the client's answers do to the review. Nothing in the message is rewritten, and an open answer settles nothing. */
+function withAnswers(state: WorkspaceState): { items: FoundItem[]; replaced: FoundItem[] } {
+  const items = citedItems(state);
+  if (state.answers.length === 0) return { items, replaced: [] };
+  const questions = firstQuestions(state);
+  const written = state.answers.filter((a) => !a.choice).map((a): FoundItem & { answer: NonNullable<FoundItem["answer"]> } => {
+    const { status, reason } = judgeAnswer(a.to, a.text, a.question);
+    const label = answerLine(a.to, a.question, a.text, questions.find((q) => q.id === a.to));
+    return {
+      id: a.id, dimension: a.dimension, status, label, sourceQuote: null, span: null, exclusionFlag: false, blockedClaim: null, reason,
+      answer: { id: a.id, to: a.to, question: a.question, text: a.text, choice: null },
+    };
+  });
+  const clear = new Map(written.filter((i) => i.status === "Confirmed").map((i) => [i.answer.to, i.answer]));
+  const answeredParts = new Set(written.map((i) => i.dimension));
+  const replaced: FoundItem[] = [];
+
+  const settled = items.flatMap((item): FoundItem[] => {
+    const choice = state.answers.find((a) => a.choice && a.item === item.id);
+    if (choice) {
+      const answer = { id: choice.id, to: choice.to, question: choice.question, text: choice.text, choice: choice.choice };
+      if (choice.choice === "in" && saysNo(item.sourceQuote ?? "")) return [{ ...item, status: "Unclear", reason: CHANGED, answer }];
+      return [{ ...item, status: "Confirmed", exclusionFlag: choice.choice === "out", reason: null, blockedClaim: null, answer }];
+    }
+    if (item.status === "Missing" && !item.blockedClaim && !state.overrides[item.id] && answeredParts.has(item.dimension)) return [];
+    // One word may be open while another in the same quote is settled, so every question about it has to be answered.
+    const about = questions.filter((q) => q.about.includes(item.id) && item.status === "Unclear");
+    if (about.length === 0 || !about.every((q) => clear.has(q.id))) return [item];
+    // "modern" on its own is said again in front of its explanation. "Modern website" is not.
+    const repeated = about.some((q) => q.words.includes(`"${item.sourceQuote?.replace(/\s+/g, " ")}"`));
+    if (!repeated && about.some((q) => kindOf(q.id).explains)) return [{ ...item, status: "Confirmed", reason: null, answer: clear.get(about[0].id) }];
+    replaced.push(item);
+    return [];
+  });
+  return {
+    replaced,
+    items: DIMENSION_IDS.flatMap((id) => [...settled, ...written].filter((i) => i.dimension === id)),
+  };
+}
+
+/** The review with the client's answers in it, before any decision of the user's. */
+export const foundItems = (state: WorkspaceState): FoundItem[] => withAnswers(state).items;
+
+/** Places in the message that a clear answer has taken over, such as "next week" once there is a date. */
+export const replacedSpans = (state: WorkspaceState): Span[] => withAnswers(state).replaced.flatMap((i) => (i.span ? [i.span] : []));
 
 /** Review items with the user's status decisions applied. */
 export function effectiveItems(state: WorkspaceState): EffectiveItem[] {
@@ -278,6 +382,8 @@ export interface BriefRow {
   text: string;
   unresolved: boolean;
   byUser: boolean;
+  /** The client's answers behind this line. */
+  answers: ClientAnswer[];
 }
 
 export function briefRows(state: WorkspaceState): BriefRow[] {
@@ -286,7 +392,8 @@ export function briefRows(state: WorkspaceState): BriefRow[] {
     const edit = state.briefEdits[id];
     const text = edit ?? briefText(items, id);
     const touched = items.some((i) => i.dimension === id && i.status === "Confirmed" && fromUser(i));
-    return { id, label, text, unresolved: text === TO_BE_CONFIRMED, byUser: edit !== undefined || touched };
+    const answers = edit !== undefined ? [] : items.flatMap((i) => (i.dimension === id && i.status === "Confirmed" && i.answer && !i.byUser ? [i.answer] : []));
+    return { id, label, text, unresolved: text === TO_BE_CONFIRMED, byUser: edit !== undefined || touched, answers };
   });
 }
 
@@ -299,7 +406,8 @@ export interface ChecklistRow {
 
 export function checklistRows(state: WorkspaceState): ChecklistRow[] {
   const { edits, done, removed, added } = state.checklist;
-  const derived = checklistItems(effectiveItems(state)) as EffectiveItem[];
+  const isWork = ({ answer, span }: EffectiveItem) => !answer || span !== null || (kindOf(answer.to, answer.question).work && !REFUSES.test(answer.text));
+  const derived = (checklistItems(effectiveItems(state)) as EffectiveItem[]).filter(isWork);
   return [
     ...derived.map((i) => ({ id: i.id, text: edits[i.id] ?? itemText(i), byUser: fromUser(i) || i.id in edits })),
     ...added.map((a) => ({ id: a.id, text: edits[a.id] ?? a.text, byUser: true })),
@@ -321,6 +429,7 @@ export function questionRows(state: WorkspaceState): QuestionRow[] {
   if (!state.reviewed) return [];
   const { edits, removed, added, skipped } = state.questions;
   const derived = composeQuestions(effectiveItems(state), state.reviewed.response.vagueTerms);
+  const answered = new Set(state.answers.filter((a) => !a.choice).map((a) => a.to));
   const known = new Set([...derived, ...added].map((q) => q.id));
   const rewritten = Object.entries(edits)
     .filter(([id]) => !known.has(id))
@@ -330,7 +439,7 @@ export function questionRows(state: WorkspaceState): QuestionRow[] {
     ...[...rewritten, ...added].map((q) => ({ ...q, byUser: true })),
   ]
     .map((q) => (edits[q.id] ? { ...q, text: edits[q.id].text, byUser: true } : q))
-    .filter((q) => !removed.includes(q.id))
+    .filter((q) => !removed.includes(q.id) && !answered.has(q.id))
     .map((q) => ({ ...q, included: !skipped.includes(q.id) }))
     .sort((a, b) => a.priority.localeCompare(b.priority));
 }
@@ -366,7 +475,8 @@ export function briefDocument(state: WorkspaceState): BriefDocument {
       .filter((i) => i.status === "Unclear")
       .map((i) => {
         const where = DIMENSIONS.find((d) => d.id === i.dimension)!.label;
-        const what = i.sourceQuote ? `"${i.sourceQuote.replace(/\s+/g, " ")}"` : i.label;
+        const own = i.sourceQuote ?? i.answer?.text;
+        const what = own ? `"${own.replace(/\s+/g, " ")}"` : i.label;
         return `${what} (${where})${i.exclusionFlag ? ": may be something to leave out" : ""}`;
       }),
   };

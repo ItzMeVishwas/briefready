@@ -1,7 +1,7 @@
 import type { Action, WorkspaceState } from "./state";
 
 /** The parts of the state that hold the user's work on a review. Settings and the text in the box are not among them. */
-const PARTS = ["overrides", "briefEdits", "checklist", "questions", "cited", "asked", "nextId"] as const;
+const PARTS = ["overrides", "briefEdits", "checklist", "questions", "cited", "asked", "answers", "nextId"] as const;
 type Work = Pick<WorkspaceState, (typeof PARTS)[number]>;
 
 export interface Timeline {

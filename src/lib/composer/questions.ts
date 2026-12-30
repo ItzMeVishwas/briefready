@@ -57,6 +57,9 @@ const UNMEASURED = /^(?:seo|speed|performance|quality|good seo|great seo|strong 
 const NAMES_A_DESIGN = /^(?:just |exactly |something )?(?:like|similar to) /i;
 const SUPPLIED_BY = /\b(?:provided|supplied|written|sent) by\b/i;
 
+/** The client already says no in these words, so "in" would contradict them. */
+export const saysNo = (quote: string) => STARTS_WITH_NO.test(quote) || ENDS_WITH_NO.test(quote);
+
 /** Something people open and use. Nobody clicks on a logo, a brochure or a video. */
 const USED = /\b(?:web|site|website|webpage|pages?|apps?|application|stores?|shop|portal|platform|dashboard|tool|system|software|game|bot|extension|plugin|blog|marketplace|directory|crm|portfolio|menu|landing|online)\b/i;
 const PAGE_ALONE = /^(?:the )?(?:home|pricing|about(?: us)?|blog|services?|contact(?: us)?|faqs?|team|gallery|careers|portfolio|testimonials|case studies)(?: page)?$/i;
@@ -79,23 +82,51 @@ const quoteList = (values: string[]) => {
   return unique.length < 2 ? unique.join("") : `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}`;
 };
 
+/** What the client wrote in answer to a question, and the question it answers. */
+export interface ClientAnswer {
+  /** The question's id. */
+  to: string;
+  question: string;
+  text: string;
+  /** Set when the client only had to say whether something is in or out. */
+  choice: "in" | "out" | null;
+}
+type AskedItem = ReviewItem & { byUser?: boolean; answer?: ClientAnswer };
+
+export interface AskedAbout extends Question {
+  /** The review items it would settle, and the client's words it asks about, already in quotation marks. */
+  about: string[];
+  words: string;
+}
+
 /** Builds one focused question per open topic, highest priority first. Fully deterministic. */
-export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>, vagueTerms: VagueTerm[]): Question[] {
-  const questions: Question[] = [];
-  const ask = (id: string, priority: Priority, text: string) => questions.push({ id, priority, text });
+export const composeQuestions = (items: AskedItem[], vagueTerms: VagueTerm[]): Question[] =>
+  askedAbout(items, vagueTerms).map(({ id, priority, text }) => ({ id, priority, text }));
+
+const AGAIN = "again-";
+/** A second question about the same thing is answered in the place of the first. */
+export const firstAsked = (id: string) => (id.startsWith(AGAIN) ? id.slice(AGAIN.length) : id);
+
+export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAbout[] {
+  const questions: AskedAbout[] = [];
+  const ask = (id: string, priority: Priority, text: string, about: ReviewItem[] = [], words = "") =>
+    questions.push({ id, priority, text, about: about.map((i) => i.id), words });
   const quotes = (list: ReviewItem[]) => quoteList(list.flatMap((i) => (i.sourceQuote ? [i.sourceQuote] : [])));
   const unclear = items.filter((i) => i.status === "Unclear" && i.sourceQuote);
   const isVague = (item: ReviewItem, ...categories: VagueCategory[]) =>
     vagueTerms.some(
       (t) => categories.includes(t.category) && item.span && item.span[0] < t.end && item.span[1] > t.start,
     );
+  const holds = (i: ReviewItem, t: VagueTerm) => !i.exclusionFlag && i.span !== null && i.span[0] < t.end && i.span[1] > t.start;
   const vagueWords = (category: VagueCategory, only: (term: string) => boolean = () => true) =>
     quoteList(
       vagueTerms
         .filter((t) => t.category === category && only(t.term))
-        .filter((t) => unclear.some((i) => !i.exclusionFlag && i.span && i.span[0] < t.end && i.span[1] > t.start))
+        .filter((t) => unclear.some((i) => holds(i, t)))
         .map((t) => t.term),
     );
+  const withWords = (category: VagueCategory, only: (term: string) => boolean = () => true) =>
+    unclear.filter((i) => vagueTerms.some((t) => t.category === category && only(t.term) && holds(i, t)));
 
   // "Skip the blog" and a list headed "What we don't need" are decisions. They get a sentence in writing, not a question.
   const excluded = unclear.filter((i) => i.exclusionFlag);
@@ -107,10 +138,10 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     const several = things.includes('" and "');
     ask("exclusions", "P1", several
       ? `Please confirm whether each of these is in or out of this project: ${things}.`
-      : `Please confirm whether ${things} is in or out of this project.`);
+      : `Please confirm whether ${things} is in or out of this project.`, open, things);
   }
-  if (listed.length > 0) ask("left-out", "P1", `We will leave out ${quotes(listed)}, as you asked. Is that right?`);
-  if (plain.length > 0) ask("left-out-plain", "P1", `You wrote ${quotes(plain)}. We will plan it that way. Is that right?`);
+  if (listed.length > 0) ask("left-out", "P1", `We will leave out ${quotes(listed)}, as you asked. Is that right?`, listed, quotes(listed));
+  if (plain.length > 0) ask("left-out-plain", "P1", `You wrote ${quotes(plain)}. We will plan it that way. Is that right?`, plain, quotes(plain));
 
   /** Whether something confirmed here really answers the question: the right kind of quote, or a detail the user wrote. */
   const answered = (d: DimensionId, answer: RegExp) =>
@@ -128,13 +159,13 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const used = deliverables.some((i) => isIn(USED, i)) && !repair;
   const withPages = deliverables.filter((i) => isIn(HAS_PAGES, i) && !isIn(REPAIR, i) && !JOB.test(i.sourceQuote ?? ""));
   const pagesKnown = deliverables.filter((i) => PAGE_ALONE.test(i.sourceQuote ?? "")).length > 1 || deliverables.some((i) => /\bpages?\b/i.test(i.label ?? "") || (namesPages(i.sourceQuote ?? "") && /[,&/]/.test(i.sourceQuote ?? "")));
-  if (withPages.length > 0 && !pagesKnown) ask("deliverables-pages", "P1", `Which pages should ${quotes(withPages) || "it"} include?`);
+  if (withPages.length > 0 && !pagesKnown) ask("deliverables-pages", "P1", `Which pages should ${quotes(withPages) || "it"} include?`, withPages);
 
   const comparisons = vagueWords("comparison");
-  if (comparisons) ask("comparison", "P1", `You want something ${comparisons}. Which parts of it do you need in the first version?`);
+  if (comparisons) ask("comparison", "P1", `You want something ${comparisons}. Which parts of it do you need in the first version?`, withWords("comparison"), comparisons);
 
   const scopeWords = vagueWords("scope");
-  if (scopeWords) ask("scope-vague", "P1", `You described this as ${scopeWords}. What should we leave out to keep it that way?`);
+  if (scopeWords) ask("scope-vague", "P1", `You described this as ${scopeWords}. What should we leave out to keep it that way?`, withWords("scope"), scopeWords);
 
   // A repair or an automation has no text and photos to collect, and only things people use have features.
   const beside = (d: DimensionId) =>
@@ -153,8 +184,8 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const budgetWords = vagueWords("budget");
   // An amount nobody has agreed to yet: "maybe 20,000", or the price somebody else gave.
   const guessed = unclear.filter((i) => i.dimension === "constraints" && !i.exclusionFlag && AMOUNT.test(i.sourceQuote!) && !isVague(i, "budget"));
-  if (budgetWords) ask("budget-vague", "P1", `You ${budgetWords.startsWith('"budget') ? "wrote" : "asked for"} ${budgetWords}${guessed.length > 0 ? ` and mentioned ${quotes(guessed)}` : ""}. What budget range does that mean?`);
-  else if (guessed.length > 0) ask("budget-guess", "P1", `You mentioned ${quotes(guessed)}. Is that the budget we should plan within?`);
+  if (budgetWords) ask("budget-vague", "P1", `You ${budgetWords.startsWith('"budget') ? "wrote" : "asked for"} ${budgetWords}${guessed.length > 0 ? ` and mentioned ${quotes(guessed)}` : ""}. What budget range does that mean?`, [...withWords("budget"), ...guessed]);
+  else if (guessed.length > 0) ask("budget-guess", "P1", `You mentioned ${quotes(guessed)}. Is that the budget we should plan within?`, guessed);
   else if (!answered("constraints", AMOUNT)) {
     const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : WHEN_MISSING.constraints;
     ask("constraints-missing", "P1", text);
@@ -166,7 +197,7 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     .filter((i, _, all) => !all.some((o) => o !== i && o.span![0] <= i.span![0] && o.span![1] >= i.span![1] && o.sourceQuote !== i.sourceQuote));
   if (doubted.length > 0) {
     const things = quotes(doubted);
-    ask("wanted", "P1", things.includes('" and "') ? `Do you want each of these in this project: ${things}?` : `Do you want ${things} in this project?`);
+    ask("wanted", "P1", things.includes('" and "') ? `Do you want each of these in this project: ${things}?` : `Do you want ${things} in this project?`, doubted, things);
   }
 
   // Anything the reviewer left Unclear that no other question already covers.
@@ -175,7 +206,7 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     if (doubted.some((d) => d.span![0] <= item.span![0] && d.span![1] >= item.span![1])) continue;
     if (isVague(item, "style", "scope", "comparison", "budget", "urgency", "soft-date")) continue;
     const what = TOO_MUCH.test(item.sourceQuote!) ? "Which parts of it do you still need?" : "What exactly do you need there?";
-    ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. ${what}`);
+    ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. ${what}`, [item], quotes([item]));
   }
 
   // "Our team is busy until March" and "getting married 14 Feb" are dates, but nobody has said when the work is due.
@@ -184,24 +215,32 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   if (openDates.length > 0) {
     // "By the end of September, ideally sooner": the firm half belongs in the question too.
     const firm = items.filter((i) => i.dimension === "timeline" && i.status === "Confirmed" && LAUNCHES.test(i.sourceQuote ?? "") && !i.byUser);
-    ask("timeline-unclear", "P2", `You wrote ${quotes([...firm, ...openDates])}. What exact launch date should we plan for, and is it fixed?`);
+    ask("timeline-unclear", "P2", `You wrote ${quotes([...firm, ...openDates])}. What exact launch date should we plan for, and is it fixed?`, openDates);
   } else if (!items.some((i) => i.dimension === "timeline" && i.status !== "Missing" && !i.exclusionFlag && !elsewhere(i))) {
     ask("timeline-missing", "P2", WHEN_MISSING.timeline);
   }
 
   const alike = vagueWords("style", (t) => NAMES_A_DESIGN.test(t));
-  if (alike) ask("style-alike", "P3", `You want it to feel ${alike}. What do you like most about that design?`);
+  if (alike) ask("style-alike", "P3", `You want it to feel ${alike}. What do you like most about that design?`, withWords("style", (t) => NAMES_A_DESIGN.test(t)), alike);
   const easy = vagueWords("style", (t) => EASY.test(t));
-  if (easy) ask("style-easy", "P3", `You asked for ${easy}. Which tasks should people be able to do without help?`);
+  if (easy) ask("style-easy", "P3", `You asked for ${easy}. Which tasks should people be able to do without help?`, withWords("style", (t) => EASY.test(t)), easy);
   const unmeasured = vagueWords("style", (t) => UNMEASURED.test(t));
-  if (unmeasured) ask("style-unmeasured", "P3", `You wrote ${unmeasured}. How will you measure that?`);
-  const styleWords = vagueWords("style", (t) => !NAMES_A_DESIGN.test(t) && !EASY.test(t) && !UNMEASURED.test(t));
-  if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three examples that get this right?`);
+  if (unmeasured) ask("style-unmeasured", "P3", `You wrote ${unmeasured}. How will you measure that?`, withWords("style", (t) => UNMEASURED.test(t)), unmeasured);
+  const isTaste = (t: string) => !NAMES_A_DESIGN.test(t) && !EASY.test(t) && !UNMEASURED.test(t);
+  const styleWords = vagueWords("style", isTaste);
+  if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three examples that get this right?`, withWords("style", isTaste), styleWords);
   if (!items.some((i) => i.dimension === "done" && i.status === "Confirmed" && i.sourceQuote && !i.byUser) && !answered("done", FINISH_LINE)) {
     ask("done-missing", "P3", approver ? `You wrote ${quotes([approver])}. What will they check before the work counts as finished?` : WHEN_MISSING.done);
   }
 
-  return questions.sort((a, b) => a.priority.localeCompare(b.priority));
+  // An answer that is as open as the message was needs one more question, in the place of the first.
+  const written = items.flatMap((i) => (i.answer && !i.answer.choice ? [{ ...i, answer: i.answer }] : []));
+  for (const item of written.filter((i) => i.status === "Unclear")) {
+    const { to, text } = item.answer;
+    const first = questions.find((q) => q.id === to);
+    ask(AGAIN + to, first?.priority ?? PRIORITY[item.dimension], `You answered "${text.replace(/\s+/g, " ")}". ${item.dimension === "timeline" ? "What exact date should we plan for?" : "Can you be more exact, so we can plan and price it?"}`, first ? questions.find((q) => q.id === to)!.about.flatMap((id) => items.filter((i) => i.id === id)) : []);
+  }
+  return questions.filter((q) => !written.some((i) => i.answer.to === q.id)).sort((a, b) => a.priority.localeCompare(b.priority));
 }
 
 export type QuestionFormat = "email" | "chat";
@@ -247,6 +286,8 @@ export interface ClientMessage<Q> {
   opening: string[];
   groups: Array<{ priority: Priority; questions: Array<Q & { n: number }> }>;
   closing: string[];
+  /** Where the client can answer one question at a time, with the words that offer it. */
+  link: { lead: string; url: string } | null;
 }
 
 /** The message as parts, so the preview and the copied text can never disagree. */
@@ -256,6 +297,7 @@ export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   tone: QuestionTone = "warm",
   /** Lines that answer what the client asked. They stand after the questions. */
   askedBack: string[] = [],
+  link?: string | null,
 ): ClientMessage<Q> | null {
   const usable = questions.filter((q) => q.text.trim());
   if (usable.length === 0) return null;
@@ -267,7 +309,7 @@ export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   });
 
   const { subject, opening, closing } = WORDING[format][tone];
-  return { subject, opening, groups, closing: [...askedBack, ...closing] };
+  return { subject, opening, groups, closing: [...askedBack, ...closing], link: link ? { lead: "Or answer them one at a time here. No login needed:", url: link } : null };
 }
 
 export function formatQuestions(
@@ -275,8 +317,9 @@ export function formatQuestions(
   format: QuestionFormat,
   tone?: QuestionTone,
   askedBack?: string[],
+  link?: string | null,
 ): string {
-  const message = composeMessage(questions, format, tone, askedBack);
+  const message = composeMessage(questions, format, tone, askedBack, link);
   if (!message) return "";
   const { subject, opening, groups, closing } = message;
   const lines = groups.map((g) => ({ ...g, text: g.questions.map((q) => `${q.n}. ${q.text}`).join("\n") }));
@@ -286,6 +329,7 @@ export function formatQuestions(
     ...(format === "chat"
       ? [lines.map((g) => g.text).join("\n")]
       : lines.map((g) => `${PRIORITY_LABEL[g.priority]}\n${g.text}`)),
+    ...(message.link ? [`${message.link.lead}\n${message.link.url}`] : []),
     ...closing,
   ].join("\n\n");
 }

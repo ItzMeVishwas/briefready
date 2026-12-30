@@ -22,7 +22,7 @@ import { CopyButton } from "./copy-button";
 import { EditableText } from "./editable-text";
 import { ListRow, ListSection } from "./list-section";
 import { Pane } from "./pane";
-import { AddedByYou, ToBeConfirmedBadge } from "./status-badge";
+import { AddedByYou, ClientsAnswer, ToBeConfirmedBadge } from "./status-badge";
 
 export const BRIEF_TITLE = "Project brief";
 
@@ -89,7 +89,12 @@ export function BriefPane({ state, highlighted, getReport, onCompare, onJump, on
               >
                 {row.unresolved ? <ToBeConfirmedBadge /> : row.text}
               </EditableText>
-              {row.byUser && <div className="px-2 pb-1"><AddedByYou /></div>}
+              {(row.byUser || row.answers.length > 0) && (
+                <div className="flex flex-wrap gap-1.5 px-2 pb-1">
+                  {row.answers.length > 0 && <ClientsAnswer question={row.answers.map((a) => a.question).join(" ")} />}
+                  {row.byUser && <AddedByYou />}
+                </div>
+              )}
             </dd>
             {cited[row.id].length > 0 && (
               <dd className="-mr-1 flex flex-col items-end pt-0.5">

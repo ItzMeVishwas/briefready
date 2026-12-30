@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleDashed, CircleHelp, UserPen, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, CircleHelp, MessageCircleReply, UserPen, type LucideIcon } from "lucide-react";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
 import type { Status } from "@/lib/schema";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,16 @@ export function AddedByYou() {
     <span className={cn(badgeClass, "border-border bg-recessed text-primary")}>
       <UserPen aria-hidden className="size-3.5" />
       Added by you
+    </span>
+  );
+}
+
+/** For what the client said later, in answer to a question. It is their word, but it is not in the message. */
+export function ClientsAnswer({ question }: { question?: string }) {
+  return (
+    <span title={question && `Asked: ${question}`} className={cn(badgeClass, "border-border bg-recessed text-confirmed")}>
+      <MessageCircleReply aria-hidden className="size-3.5" />
+      Client’s answer
     </span>
   );
 }

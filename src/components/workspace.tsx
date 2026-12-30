@@ -1,13 +1,16 @@
 "use client";
 
 import {
-  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
+  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, MessageCircleReply, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
   ShieldOff, Sun, Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
 import { Suspense, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { refOf } from "@/lib/answers/ask";
+import { isReplyLink, openReply } from "@/lib/answers/link";
+import { findReview } from "@/lib/answers/receive";
 import { writeClipboard } from "@/lib/client/clipboard";
 import { useCalm, useWide } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
@@ -27,7 +30,7 @@ import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
-import { askedLines, briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
+import { askedLines, briefDocument, effectiveItems, hasEdits, questionRows, replacedSpans, type SavedAnswer, type WorkspaceState } from "@/lib/workspace/state";
 import { currentHistory, currentState, dispatch, setHistory, step as stepBack, useTimeline, useWorkspace } from "@/lib/workspace/store";
 import { openPoints } from "@/lib/workspace/walkthrough";
 import { Bench } from "./bench";
@@ -40,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import { MESSAGE_TITLE, OriginalPane, ScanningPane } from "./original-pane";
 import { Pane, PaneSkeleton } from "./pane";
 import type { PipelineProgress } from "./pipeline";
+import type { Received } from "./received-answers";
 import { ReplyPane } from "./reply-pane";
 import { REVIEW_TITLE, ReviewPane, type StatusFilter } from "./review-pane";
 import { SampleLink } from "./sample-link";
@@ -53,10 +57,11 @@ import { Walkthrough } from "./walkthrough";
 // Only needed after a click, so they load apart from the first view.
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
 const GateInspector = dynamic(() => import("./gate-inspector").then((m) => m.GateInspector));
+const ReceivedAnswers = dynamic(() => import("./received-answers").then((m) => m.ReceivedAnswers));
 const InventedDrawer = dynamic(() => import("./invented-drawer").then((m) => m.InventedDrawer));
 
 /** One at a time, so overlays can never stack. */
-type OverlayId = "palette" | "gate" | "invented";
+type OverlayId = "palette" | "gate" | "invented" | "answers";
 
 /** What took the user's work away, and the button that brings it back. */
 const REPLACED = {
@@ -64,6 +69,7 @@ const REPLACED = {
   sample: { text: "The sample replaced your message.", button: "Bring It Back", seconds: 12 },
   history: { text: "The saved review replaced your message.", button: "Bring It Back", seconds: 12 },
   clear: { text: "Session cleared.", button: "Bring It Back", seconds: 20 },
+  answers: { text: "The answers are in the brief.", button: "Take Them Out", seconds: 12 },
 };
 
 const STEP_ORDER: Step[] = ["review", "brief", "reply"];
@@ -76,6 +82,12 @@ export function Workspace() {
   const calm = useCalm();
   const { reviewed } = state;
   const items = useMemo(() => effectiveItems(state), [state]);
+  const replacedPlaces = useMemo(() => replacedSpans(state), [state]);
+  /** Vague words the client has since explained are no longer a risk, so the message stops marking them. */
+  const vagueTerms = useMemo(() => {
+    const settled = [...replacedPlaces, ...items.flatMap((i) => (i.answer && i.span && i.status === "Confirmed" ? [i.span] : []))];
+    return (reviewed?.response.vagueTerms ?? []).filter((t) => !settled.some(([from, to]) => from < t.end && to > t.start));
+  }, [reviewed, replacedPlaces, items]);
   const points = useMemo(() => openPoints(state), [state]);
   const timeline = useTimeline();
 
@@ -103,6 +115,8 @@ export function Workspace() {
   const [attacksStopped, setAttacksStopped] = useState(0);
   const [overlay, setOverlay] = useState<OverlayId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** What the client's link brought back. Kept while its window closes, so the window does not go blank. */
+  const [received, setReceived] = useState<Received | null>(null);
   /** The work that a new review or a cleared session took away, until the user brings it back or moves on. */
   const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED; history?: HistoryEntry[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -290,6 +304,42 @@ export function Workspace() {
     leaveSampleLink(entry.reviewed.text);
   };
 
+  /** Opens what a client's link carries, on top of the review it belongs to. */
+  const receive = async (packed: string) => {
+    const reply = await openReply(packed);
+    const onScreen = currentState().reviewed;
+    if (reply && !(onScreen && refOf(onScreen.text) === reply.ref)) {
+      const entry = findReview(reply.ref, currentHistory());
+      if (entry) openPast(entry);
+    }
+    setReceived({ reply });
+    setOverlay("answers");
+  };
+  const receiveFromAddress = useEffectEvent(() => {
+    if (!isReplyLink(location.hash)) return;
+    const packed = location.hash;
+    // Taken out of the address, so a reload or a copied address does not bring the answers up again.
+    history.replaceState(history.state, "", location.pathname + location.search);
+    void receive(packed);
+  });
+  useEffect(() => {
+    const first = setTimeout(receiveFromAddress);
+    window.addEventListener("hashchange", receiveFromAddress);
+    return () => {
+      clearTimeout(first);
+      window.removeEventListener("hashchange", receiveFromAddress);
+    };
+  }, []);
+  const addAnswers = (answers: Array<Omit<SavedAnswer, "id">>) => {
+    const before = currentState();
+    dispatch({ type: "answers", answers });
+    setOverlay(null);
+    resetSelection();
+    setFilter("all");
+    showStep("brief");
+    setReplaced({ state: before, by: "answers" });
+  };
+
   const clear = () => {
     // Kept in this tab's memory only. The saved copies are gone at once.
     const before = currentState();
@@ -420,6 +470,16 @@ export function Workspace() {
           ...(timeline.past.length > 0 ? [{ id: "undo", label: "Undo the last change", keywords: "back revert ctrl z", icon: Undo2, run: () => takeBack("undo") }] : []),
           ...(timeline.future.length > 0 ? [{ id: "redo", label: "Redo the change", keywords: "again forward ctrl y", icon: Redo2, run: () => takeBack("redo") }] : []),
           { id: "xray", label: `Turn X-Ray ${xray ? "off" : "on"}`, keywords: "highlight risk heat map", icon: ScanEye, run: () => { showMessage(); setXray(!xray); } },
+          {
+            id: "answers",
+            label: "Add the client\u2019s answers",
+            keywords: "reply paste link received response",
+            icon: MessageCircleReply,
+            run: () => {
+              showStep("reply");
+              requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-paste-answers]")?.focus());
+            },
+          },
           { id: "invented", label: "Generic AI Diff", keywords: "see what generic ai would invent compare hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
           { id: "rerun", label: "Re-run Live", keywords: "again fresh new answer bypass saved cache ai", icon: RotateCw, run: rerun },
           { id: "copy-report", label: "Copy Proof Report", keywords: "clipboard markdown audit evidence sha fingerprint verify", icon: FileCheck2, run: () => void copy("Proof report", report()) },
@@ -476,7 +536,7 @@ export function Workspace() {
       key={run}
       text={reviewed.text}
       items={items}
-      vagueTerms={reviewed.response.vagueTerms}
+      vagueTerms={vagueTerms}
       details={details}
       piiOn={state.piiOn}
       xray={xray}
@@ -533,6 +593,7 @@ export function Workspace() {
               : proof && !editing && <ProofLine proof={proof} />
             }
             details={details}
+            replaced={replacedPlaces}
             piiOn={state.piiOn}
             proof={proof?.results ?? NO_PROOF_CHANGES}
             filter={filter}
@@ -584,7 +645,7 @@ export function Workspace() {
       <TabsContent forceMount value="reply" className={panelClass}>
         {loading ? (
           <Pane work title="Reply to the client" bodyClassName="py-1"><PaneSkeleton rows={6} /></Pane>
-        ) : reviewed && <ReplyPane key={run} state={state} onHover={hoverFromReview} />}
+        ) : reviewed && <ReplyPane key={run} state={state} onHover={hoverFromReview} onReply={(packed) => void receive(packed)} />}
       </TabsContent>
     </div>
   );
@@ -660,6 +721,13 @@ export function Workspace() {
         source={targetName}
         stopped={attacksStopped}
         onStopped={() => setAttacksStopped((n) => n + 1)}
+      />
+      <ReceivedAnswers
+        received={overlay === "answers" ? received : null}
+        state={state}
+        matches={Boolean(received?.reply && reviewed && refOf(reviewed.text) === received.reply.ref)}
+        onAdd={addAnswers}
+        onClose={() => setOverlay(null)}
       />
       <InventedDrawer open={overlay === "invented"} onClose={() => setOverlay(null)} state={state} />
     </MotionConfig>

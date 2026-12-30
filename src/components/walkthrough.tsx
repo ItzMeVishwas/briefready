@@ -117,7 +117,7 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         >
           {point ? (
-            <PointCard point={point} quote={point.span && <PiiText text={text} span={point.span} details={details} hidden={piiOn} />} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
+            <PointCard point={point} quote={point.span ? <PiiText text={text} span={point.span} details={details} hidden={piiOn} /> : point.quote} headingRef={heading} writing={writing} onChoose={choose} onWritten={(label) => {
               dispatch({ type: "override", id: point.id, status: "Confirmed", label });
               advance();
             }} onCancel={() => setWriting(false)} />

@@ -23,6 +23,7 @@ function collect(state: WorkspaceState) {
       part: label,
       lines: (rewritten && !row.unresolved ? row.text.split("\n").filter((l) => l.trim()) : rewritten ? [] : proven.map(itemText)).map(hide),
       addedByYou: rewritten || proven.some(fromUser),
+      fromAnswers: !rewritten && proven.some((i) => i.answer && !i.byUser),
       // A line the user rewrote settles its part, whatever the message left open.
       open: rewritten && !row.unresolved ? [] : own.filter((i) => i.status === "Unclear" && !i.exclusionFlag),
       excludes: own.some((i) => i.exclusionFlag),
@@ -33,7 +34,14 @@ function collect(state: WorkspaceState) {
     telemetry: response.telemetry,
     characters: text.length,
     detailsHidden: hide(text) !== text,
-    confirmedScope: parts.filter((p) => p.lines.length > 0).map(({ part, lines, addedByYou }) => ({ part, lines, addedByYou })),
+    confirmedScope: parts.filter((p) => p.lines.length > 0).map(({ part, lines, addedByYou, fromAnswers }) => ({ part, lines, addedByYou, ...(fromAnswers && { fromAnswers }) })),
+    ...(state.answers.length > 0 && {
+      answers: state.answers.flatMap((a) => {
+        const item = items.find((i) => i.answer?.id === a.id && (i.id === a.id || i.id === a.item));
+        const of = a.item && item?.sourceQuote ? `${hide(item.sourceQuote)}: ` : "";
+        return item ? [{ question: hide(a.question), answer: of + hide(a.text), part: DIMENSIONS.find((d) => d.id === a.dimension)!.label, status: item.status }] : [];
+      }),
+    }),
     toBeConfirmed: parts
       .filter((p) => p.lines.length === 0 || p.open.length > 0)
       .map(({ part, open, excludes }) => ({
@@ -43,7 +51,7 @@ function collect(state: WorkspaceState) {
       })),
     exclusions: items
       .filter((i) => i.exclusionFlag)
-      .map((i) => ({ quote: i.span ? quote(i.span) : hide(i.label ?? ""), confirmedByYou: i.status === "Confirmed" })),
+      .map((i) => ({ quote: i.span ? quote(i.span) : hide(i.label ?? ""), confirmedByYou: i.status === "Confirmed" && !(i.answer && !i.byUser), ...(i.answer && !i.byUser && { confirmedByClient: true }) })),
     quotes: items
       .flatMap((i) => (i.span ? [{ ...i, span: i.span }] : []))
       .sort((a, b) => a.span[0] - b.span[0])
@@ -80,20 +88,23 @@ export function briefMarkdown(state: WorkspaceState): string {
 
   return [
     "# Project brief",
-    `Reviewed by BriefReady (${telemetry.engine})${when}. A line without \u201cadded by you\u201d is backed by the client\u2019s exact words.`,
+    `Reviewed by BriefReady (${telemetry.engine})${when}. A line without \u201cadded by you\u201d is backed by the client\u2019s exact words${brief.answers?.length ? ", from the message or from their answers" : ""}.`,
     `## Confirmed scope\n\n${bullets(
-      brief.confirmedScope.map(({ part, lines, addedByYou }) => `**${part}:** ${lines.map(plain).join("; ")}${addedByYou ? " (added by you)" : ""}`),
+      brief.confirmedScope.map(({ part, lines, addedByYou, fromAnswers }) => `**${part}:** ${lines.map(plain).join("; ")}${fromAnswers ? " (with the client\u2019s answers)" : ""}${addedByYou ? " (added by you)" : ""}`),
       "Nothing is confirmed yet",
     )}`,
     `## To be confirmed\n\n${bullets(brief.toBeConfirmed.map((gap) => `**${gap.part}:** ${reason(gap)}`), "Nothing is open")}`,
     `## Exclusions\n\n${bullets(
-      brief.exclusions.map((e) => `${quoted(e.quote)}, ${e.confirmedByYou ? "confirmed by you" : "to be confirmed with the client"}`),
+      brief.exclusions.map((e) => `${quoted(e.quote)}, ${"confirmedByClient" in e ? "confirmed by the client" : e.confirmedByYou ? "confirmed by you" : "to be confirmed with the client"}`),
       "None in the message",
     )}`,
     `## Verbatim quotes\n\nCharacters are counted from 1 in the original message, and both ends are included.\n\n${bullets(
       brief.quotes.map((q) => `${quoted(q.text)} [${q.from}\u2013${q.to}], ${q.status}${q.exclusionFlag ? ", Exclusion flag" : ""}${q.setByYou ? ", set by you" : ""}`),
       "No quotes",
     )}`,
+    ...(brief.answers?.length
+      ? [`## Answers from the client\n\nAs you received them. They came after the message, so they have no position in it.\n\n${bullets(brief.answers.map((a) => `${plain(a.question)} ${quoted(a.answer)}, ${a.status}`), "")}`]
+      : []),
     `## Questions for the client\n\n${
       brief.questions.map((q) => `${q.rank}. **${q.priority}** ${plain(q.text)}`).join("\n") || "- None selected"
     }`,

@@ -28,7 +28,7 @@ import { GatePill } from "./gate-pill";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
-import { AddedByYou, badgeClass, ExclusionFlag, statusClass, StatusIcon, statusTone } from "./status-badge";
+import { AddedByYou, badgeClass, ClientsAnswer, ExclusionFlag, statusClass, StatusIcon, statusTone } from "./status-badge";
 
 export type StatusFilter = "all" | Status;
 
@@ -62,10 +62,12 @@ interface Props {
   /** The open points one at a time. Takes the place of the list while it runs. */
   walkthrough: ReactNode;
   onAdd: (dimension: DimensionId, span: Span) => void;
+  /** Places in the message that an answer has taken over. */
+  replaced: Span[];
 }
 
 export function ReviewPane({
-  text, items, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, walkthrough, onAdd,
+  text, items, replaced, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, walkthrough, onAdd,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -157,15 +159,15 @@ export function ReviewPane({
             </section>
           );
         })}
-        {filter === "all" && <Unused text={text} items={items} details={details} hidden={piiOn} onAdd={onAdd} />}
+        {filter === "all" && <Unused text={text} items={items} replaced={replaced} details={details} hidden={piiOn} onAdd={onAdd} />}
       </div>}
     </Pane>
   );
 }
 
 /** What the client wrote that no item quotes, so nothing is dropped without the user knowing. */
-function Unused({ text, items, details, hidden, onAdd }: { text: string; items: EffectiveItem[]; details: Replacement[]; hidden: boolean; onAdd: Props["onAdd"] }) {
-  const unused = useMemo(() => unusedSentences(text, items), [text, items]);
+function Unused({ text, items, replaced, details, hidden, onAdd }: { text: string; items: EffectiveItem[]; replaced: Span[]; details: Replacement[]; hidden: boolean; onAdd: Props["onAdd"] }) {
+  const unused = useMemo(() => unusedSentences(text, [...items, ...replaced.map((span) => ({ span }))]), [text, items, replaced]);
   if (unused.length === 0) return null;
   return (
     <section data-unused aria-labelledby="unused" className="mt-6 mb-3 rounded-lg bg-recessed/60 px-3.5 py-3">
@@ -271,7 +273,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
         <StatusMenu item={item} dimension={dimension} onChoose={choose} focusOnClose={detailInput} />
       </div>
 
-      {(proof !== "holds" || fromUser(item) || item.exclusionFlag || trace) && (
+      {(proof !== "holds" || fromUser(item) || item.exclusionFlag || item.answer || trace) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
           {proof !== "holds" && (
             <motion.span
@@ -286,6 +288,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
               {proof === "lost" ? "Proof gone: your edit removed these words" : "Your edit now reads as leaving this out"}
             </motion.span>
           )}
+          {item.answer && <ClientsAnswer />}
           {fromUser(item) && <AddedByYou />}
           {item.exclusionFlag && <ExclusionFlag />}
           {item.blockedClaim && (
@@ -294,7 +297,14 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
               <span className="min-w-0 break-words">AI claim blocked: {item.blockedClaim}</span>
             </span>
           )}
-          {item.exclusionFlag && item.span ? (
+          {item.answer && (
+            <span data-asked className="basis-full leading-snug break-words">
+              Asked: {item.answer.question}
+              {item.span && <span className="block text-body">Answered: {`\u201c${item.answer.text}\u201d`}</span>}
+              {!item.span && item.reason && <span className="block text-body">{item.reason}</span>}
+            </span>
+          )}
+          {item.answer?.choice && !item.byUser ? item.reason && <span className="basis-full leading-snug text-body">{item.reason}</span> : item.exclusionFlag && item.span ? (
             <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason === LEFT_OUT} />
           ) : (
             item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
@@ -410,6 +420,15 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
             <DropdownMenuItem onSelect={() => dispatch({ type: "uncite", id: item.id })} className="min-h-8 px-2">
               <Trash2 aria-hidden />
               Remove from the review
+            </DropdownMenuItem>
+          </>
+        )}
+        {item.answer && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => dispatch({ type: "removeAnswer", id: item.answer!.id })} className="min-h-8 px-2">
+              <Trash2 aria-hidden />
+              Remove the client’s answer
             </DropdownMenuItem>
           </>
         )}

@@ -846,6 +846,36 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   }
 }
 
+/* The same slabs beside the brief a client is answering. At the end they come together into one block. */
+.brief-stack {
+  --row: 3.5rem;
+  --side: 5.25rem;
+  --step: calc(var(--row) / 0.883);
+  --thick: calc(var(--row) * 0.2);
+}
+.brief-stage-room {
+  flex: none;
+  margin-left: -0.5rem;
+}
+@media (width >= 40rem) {
+  .brief-stack {
+    --row: 4rem;
+    --side: 8.5rem;
+  }
+}
+@media (width >= 80rem) {
+  .brief-stack {
+    --side: 10rem;
+  }
+}
+.scope-stage[data-closed] {
+  --step: calc(var(--thick) + 2px);
+}
+.scope-stage[data-closed] .scope-plate {
+  transition: transform 900ms var(--ease-spring), background-color 350ms;
+  transition-delay: calc(var(--level) * 45ms);
+}
+
 /* Loops stop completely. State changes still happen, without travel. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

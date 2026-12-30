@@ -29,7 +29,7 @@ export function snapSpan(text: string, [from, to]: Span, details: Replacement[])
 const COURTESY = /^(?:hi|hey|hello|dear|good (?:morning|afternoon|evening)|thanks|thank you|many thanks|regards|best|cheers|kind regards|best regards|warm regards|sincerely)\b[^.!?\n]{0,30}[.!?,]*$/i;
 
 /** Sentences of the message that no review item quotes, so nothing the client wrote is dropped without a word. */
-export function unusedSentences(text: string, items: ReviewItem[]): Span[] {
+export function unusedSentences(text: string, items: Array<Pick<ReviewItem, "span">>): Span[] {
   const unused: Span[] = [];
   const names = suggestNames(text, []);
   for (let at = 0; at < text.length; ) {

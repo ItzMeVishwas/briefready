@@ -1,0 +1,71 @@
+import type { DimensionId } from "../dimensions";
+import { dateKey } from "../gate/dates";
+import { findInstructionSpans } from "../gate/injection";
+import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
+import type { VagueCategory } from "../schema";
+import { isOwn, kindOf } from "./kinds";
+
+export interface Verdict {
+  /** Never Missing: something was answered. */
+  status: "Confirmed" | "Unclear";
+  /** Why it is not enough, for the person writing the brief. */
+  reason: string | null;
+  /** The same for the client, as the question that would help. */
+  nudge: string | null;
+  /** The word that is too open, when there is one. */
+  term: string | null;
+}
+
+const CLEAR: Verdict = { status: "Confirmed", reason: null, nudge: null, term: null };
+const open = (reason: string, nudge: string, term: string | null = null): Verdict => ({ status: "Unclear", reason, nudge, term });
+
+const BARE = /^(?:yes|yeah|yep|no|nope|ok(?:ay)?|sure|fine|good|correct|right|maybe|idk|haan|ha)[\s.!]*$/i;
+const UNDECIDED =
+  /\b(?:maybe|perhaps|possibly|not (?:really |so )?sure|unsure|undecided|don['\u2019]?t know|do not know|no idea|tbd|to be decided|(?:haven['\u2019]?t|have not|not yet) decided|let me (?:check|think|ask)|will (?:let you know|check|think about it)|depends)\b/i;
+const LEFT_TO_YOU = /\b(?:up to you|you decide|your (?:call|choice)|whatever you (?:think|like|suggest)|as you (?:like|think))\b/i;
+const NO_DATE = /\b(?:no (?:fixed |hard |real |set )?(?:deadline|date|rush|hurry)|not (?:in a (?:hurry|rush)|urgent))\b/i;
+const AMOUNT = /\d|\b(?:lakhs?|crores?|thousand|hundred|million)\b/i;
+/** A website, something in quotation marks, a colour code or a name with its capital letter. */
+const REFERENCE = /[\p{L}\p{N}-]+\.(?:[a-z]{2,})(?![\p{L}])|https?:|#[0-9a-f]{3,6}\b|["\u201c][^"\u201d]+["\u201d]|(?<!^)(?<![.!?]\s)\b\p{Lu}[\p{L}\p{N}]+/u;
+
+const NUDGE: Record<VagueCategory, string> = {
+  style: "looks different to everyone. Which website, photo or colour gets it right?",
+  scope: "has no size yet. What can be left out?",
+  comparison: "does a lot of things. Which of them do you need on day one?",
+  urgency: "means a different day to everyone. Which date would still be fine?",
+  "soft-date": "could be several days. Which date should we plan for?",
+  budget: "is different for everyone. What is the most you want to spend?",
+};
+
+/**
+ * Whether an answer is enough to plan on, by the rules the client's message went through: no open words, no doubt,
+ * and no text meant for an AI. The client sees the same verdict while typing, so a vague answer can be made exact at once.
+ */
+export function judgeAnswer(id: string, answer: string, question = ""): Verdict {
+  const text = answer.trim();
+  const { needs, form } = kindOf(id, question);
+  if (form === "choice") return CLEAR;
+  if (!/[\p{L}\p{N}]/u.test(text)) return open("There are no words in this answer.", "Can you say it in a few words?");
+  if (findInstructionSpans(text).length > 0) return open("This reads like an instruction to an AI, not like an answer.", "Can you answer the question in your own words?");
+  if (isOwn(id) && BARE.test(text)) return open(`\u201c${text}\u201d does not answer the question.`, "Can you say a little more?", text);
+  if (LEFT_TO_YOU.test(text)) return open("The client leaves this to you. Suggest something and let them approve it.", "That is fine. You will get a suggestion to approve.");
+  const doubt = text.match(UNDECIDED);
+  if (doubt) return open("The client has not decided on this.", "Still thinking? Choose \u201cNot sure yet\u201d, and it stays open.", doubt[0]);
+  if (needs === "day" && NO_DATE.test(text)) return CLEAR;
+
+  // Naming another product is what a question about taste asks for, and "like Uber" is what the other question is about.
+  const names = needs === "reference" || id === "comparison" || id.startsWith("style-");
+  const vague = scanAmbiguity(text).filter((t) => !(names && (t.category === "comparison" || /^(?:just |something )?(?:like|similar to) /i.test(t.term))));
+  const shown = needs === "reference" && REFERENCE.test(text) ? [] : vague;
+  if (shown.length > 0) {
+    const [{ term, category }] = shown;
+    return open(`\u201c${term}\u201d: ${vagueCause(shown[0])}`, `\u201c${term}\u201d ${NUDGE[category]}`, term);
+  }
+  if (needs === "day" && (dateKey(text)?.kind ?? "weekday") === "weekday") return open("There is no calendar date in this answer.", "Which day of which month?");
+  if (needs === "amount" && !AMOUNT.test(text)) return open("There is no amount in this answer.", "Can you give a number, even a rough upper limit?");
+  if (needs === "reference" && !REFERENCE.test(text) && text.split(/\s+/).length < 4) return open("There is no example in this answer.", "Which website, photo or colour gets it right?");
+  return CLEAR;
+}
+
+/** Where an answer belongs: with the words it is about, or else where the question says. */
+export const partOf = (id: string, question: string, about: Array<{ dimension: DimensionId }>): DimensionId => about[0]?.dimension ?? kindOf(id, question).part;

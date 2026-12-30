@@ -7,11 +7,9 @@ import { labelFromQuote, verifySpan } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
 import { spanSchema, type Span } from "../schema";
 import { briefRows, checklistRows, effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
+import { pack, unpack } from "./pack";
 
-/** Longest link that chat and mail apps still pass on whole. */
-export const SHARE_LIMIT = 16_000;
-/** No real brief comes near this once it is unpacked. */
-const UNPACKED_LIMIT = 200_000;
+export { LINK_LIMIT as SHARE_LIMIT } from "./pack";
 const VERSION = "1.";
 
 const words = z.string().max(4_000);
@@ -21,8 +19,11 @@ const sharedSchema = z.strictObject({
     .array(
       z.strictObject({
         id: z.enum(DIMENSION_IDS),
-        /** `at` is where the words are in the message. Null means the sender wrote the line. */
-        lines: z.array(z.strictObject({ text: words, at: spanSchema.nullable() })).max(200),
+        /**
+         * `at` is where the words are in the message. Null means they came later: from the client, in answer to `to`,
+         * or else from the sender.
+         */
+        lines: z.array(z.strictObject({ text: words, at: spanSchema.nullable(), to: words.optional() })).max(200),
       }),
     )
     .length(DIMENSION_IDS.length)
@@ -59,10 +60,16 @@ export function sharedBrief(state: WorkspaceState): SharedBrief | null {
         id,
         lines: items
           .filter((i) => i.dimension === id && i.status === "Confirmed" && i.label)
-          .map((i) => ({
-            text: hide(itemText(i)),
-            at: i.span && state.overrides[i.id]?.label === undefined ? ([move(i.span[0], false), move(i.span[1], true)] satisfies Span) : null,
-          })),
+          .map((i) => {
+            // Words the message seemed to rule out, and the client then asked for: the answer is the proof, not the quote.
+            const later = i.answer && !i.byUser && (!i.span || (i.answer.choice === "in" && verifySpan(text, id, i.span, []).exclusionFlag));
+            const quoted = i.span && !later && state.overrides[i.id]?.label === undefined;
+            return {
+              text: hide(itemText(i)),
+              at: quoted ? ([move(i.span![0], false), move(i.span![1], true)] satisfies Span) : null,
+              ...(later && { to: hide(i.answer!.question) }),
+            };
+          }),
       };
     }),
     checklist: checklistRows(state).map((c) => hide(c.text)),
@@ -76,12 +83,16 @@ export type Proof =
   /** They are there, next to wording that rules them out, and the line does not say so. */
   | "ruled out"
   | "not found"
+  /** The client said it later, in answer to a question. The link shows it as the sender received it. */
+  | "answer"
   /** The sender wrote the line and does not claim otherwise. */
   | "sender";
 
 export interface CheckedLine {
   text: string;
   at: Span | null;
+  /** The question an answer belongs to. */
+  to?: string;
   proof: Proof;
 }
 export interface CheckedBrief {
@@ -93,8 +104,8 @@ export interface CheckedBrief {
 
 const same = (a: string, b: string) => normalizeText(a).norm.trim() === normalizeText(b).norm.trim();
 
-function prove(message: string, dimension: DimensionId, text: string, at: Span | null): Proof {
-  if (!at) return "sender";
+function prove(message: string, dimension: DimensionId, text: string, at: Span | null, to?: string): Proof {
+  if (!at) return to ? "answer" : "sender";
   if (at[1] > message.length || at[0] >= at[1]) return "not found";
   const prefixed = text.startsWith(NOT_INCLUDED);
   const claim = prefixed ? text.slice(NOT_INCLUDED.length) : text;
@@ -106,42 +117,13 @@ function prove(message: string, dimension: DimensionId, text: string, at: Span |
 
 /** Looks every quote up again. What the link says about itself is never taken on trust. */
 export function checkShared({ message, parts }: SharedBrief): CheckedBrief {
-  const checked = parts.map(({ id, lines }) => ({ id, lines: lines.map(({ text, at }) => ({ text, at, proof: prove(message, id, text, at) })) }));
+  const checked = parts.map(({ id, lines }) => ({ id, lines: lines.map((line) => ({ ...line, proof: prove(message, id, line.text, line.at, line.to) })) }));
   const proofs = checked.flatMap((p) => p.lines).filter((l) => l.at);
   return { parts: checked, claimed: proofs.length, found: proofs.filter((l) => l.proof === "found").length };
 }
 
 /** Null when the brief is too long for a link, or the browser cannot compress. */
-export async function packShared(brief: SharedBrief, limit = SHARE_LIMIT): Promise<string | null> {
-  if (typeof CompressionStream === "undefined") return null;
-  // "deflate" carries a checksum, so a link that was cut or changed on the way is noticed.
-  const packed = new Blob([JSON.stringify(brief)]).stream().pipeThrough(new CompressionStream("deflate"));
-  const bytes = new Uint8Array(await new Response(packed).arrayBuffer());
-  const text = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
-  const link = VERSION + text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return link.length > limit ? null : link;
-}
+export const packShared = (brief: SharedBrief, limit?: number): Promise<string | null> => pack(brief, VERSION, limit);
 
-/** Null for anything that is not a brief this app packed. A link can come from anyone, so nothing about it is assumed. */
-export async function openShared(fragment: string): Promise<SharedBrief | null> {
-  const link = fragment.replace(/^#/, "");
-  if (!link.startsWith(VERSION) || link.length > SHARE_LIMIT) return null;
-  try {
-    const bytes = Uint8Array.from(atob(link.slice(VERSION.length).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
-    const chunks: BlobPart[] = [];
-    for (let size = 0; ; ) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > UNPACKED_LIMIT) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-    return sharedSchema.parse(JSON.parse(await new Blob(chunks).text()));
-  } catch {
-    return null;
-  }
-}
+/** Null for anything that is not a brief this app packed. */
+export const openShared = async (fragment: string): Promise<SharedBrief | null> => sharedSchema.safeParse(await unpack(fragment, VERSION)).data ?? null;

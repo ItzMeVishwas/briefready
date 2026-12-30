@@ -37,7 +37,7 @@ const failed = (text: string): GateCheck => ({ text, ok: false });
 
 /** The checks behind one review item, or null when the gate had nothing to check or the user decided. */
 export function gateTrace(text: string, item: EffectiveItem, vagueTerms: VagueTerm[]): GateTrace | null {
-  if (item.byUser) return null;
+  if (item.byUser || (item.answer && !item.span)) return null;
   if (item.blockedClaim) {
     const result = "Blocked to Missing";
     return item.reason === INSTRUCTION
@@ -49,6 +49,11 @@ export function gateTrace(text: string, item: EffectiveItem, vagueTerms: VagueTe
   const [start, end] = item.span;
   const match = `Match ${start + 1}\u2013${end}`;
   const checks = [passed(`Found at characters ${start + 1} to ${end}.`)];
+  if (item.answer) {
+    const { text: said, choice } = item.answer;
+    const line = choice ? `The client settled it: ${said.toLowerCase()}.` : `The client explained it: \u201c${said.replace(/\s+/g, " ")}\u201d.`;
+    return { steps: [match, "Answered by the client"], result: item.status, checks: [...checks, passed(line)] };
+  }
   if (item.exclusionFlag) {
     const cue = exclusionTrigger(text, item.span)?.cue;
     checks.push(failed(`${cue ? `\u201c${cue}\u201d` : "Wording nearby"} rules it out.`));

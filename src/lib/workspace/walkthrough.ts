@@ -30,7 +30,8 @@ export function openPoints(state: WorkspaceState): OpenPoint[] {
     const unclear = own.filter((i) => i.status === "Unclear");
     const nothing = own.every((i) => i.status === "Missing");
     return (nothing ? own.slice(0, 1) : unclear).map((item): OpenPoint => {
-      const { id, span, sourceQuote: quote, blockedClaim } = item;
+      const { id, span, blockedClaim } = item;
+      const quote = item.sourceQuote ?? item.answer?.text ?? null;
       const vague = span && vagueTerms.find((t) => span[0] < t.end && span[1] > t.start);
       const settled = state.overrides[id] ? state.overrides[id].status !== "Unclear" : state.briefEdits[dimension] !== undefined;
       return {

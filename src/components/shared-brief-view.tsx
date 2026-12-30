@@ -1,66 +1,34 @@
 "use client";
 
-import { ArrowRight, Ban, Check, Link2Off, Quote, UserPen, X, type LucideIcon } from "lucide-react";
+import { Ban, Check, Link2Off, MessageCircleReply, Quote, UserPen, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useFromHash } from "@/lib/client/from-hash";
 import { DIMENSIONS } from "@/lib/dimensions";
 import type { Span } from "@/lib/schema";
 import { checkShared, openShared, type CheckedLine, type Proof, type SharedBrief } from "@/lib/share/shared-brief";
 import { cn } from "@/lib/utils";
-import { Brand } from "./brand";
+import { LinkPage, UnreadableLink } from "./link-page";
 import { TO_WORKSPACE } from "./page-gate";
 import { ToBeConfirmedBadge } from "./status-badge";
-import { ThemeSwitch } from "./theme-switch";
-
-const onHash = (changed: () => void) => {
-  window.addEventListener("hashchange", changed);
-  return () => window.removeEventListener("hashchange", changed);
-};
-/** Null on the server, which never sees what follows the #. */
-const useHash = () => useSyncExternalStore(onHash, () => location.hash, () => null);
 
 export function SharedBriefView() {
-  const hash = useHash();
-  const [opened, setOpened] = useState<{ hash: string; brief: SharedBrief | null } | null>(null);
-  useEffect(() => {
-    if (hash === null) return;
-    let current = true;
-    void openShared(hash).then((brief) => current && setOpened({ hash, brief }));
-    return () => {
-      current = false;
-    };
-  }, [hash]);
-  const ready = opened !== null && opened.hash === hash;
-
+  const { ready, value: brief, empty } = useFromHash(openShared);
   return (
-    <div className="min-h-dvh">
-      <header className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-5 py-2 max-sm:px-3">
-        <div className="mr-auto"><Brand /></div>
-        <ThemeSwitch />
+    <LinkPage
+      action={
         <Button asChild variant="outline" className="h-9 px-3 max-lg:h-11">
           <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message<span className="max-sm:hidden"> of Your Own</span></Link>
         </Button>
-      </header>
-      <main className="mx-auto max-w-6xl px-5 pt-8 pb-20 max-sm:px-3 max-sm:pt-4">
-        {!ready ? <p role="status" className="py-16 text-body">Opening the brief…</p> : opened.brief ? <Opened brief={opened.brief} /> : <Unreadable empty={hash === ""} />}
-      </main>
-    </div>
-  );
-}
-
-function Unreadable({ empty }: { empty: boolean }) {
-  return (
-    <div className="max-w-[60ch] py-16">
-      <Link2Off aria-hidden className="size-7 text-muted-foreground" />
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance">{empty ? "This link has no brief in it" : "This link is damaged"}</h1>
-      <p className="mt-3 text-lg leading-relaxed text-body">
-        The whole brief travels inside the link, so a link that was cut short cannot be opened. Ask the sender to copy it again.
-      </p>
-      <Button asChild className="mt-6 h-11 px-4">
-        <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message of Your Own<ArrowRight aria-hidden /></Link>
-      </Button>
-    </div>
+      }
+    >
+      {!ready ? <p role="status" className="py-16 text-body">Opening the brief…</p> : brief ? <Opened brief={brief} /> : (
+        <UnreadableLink icon={Link2Off} title={empty ? "This link has no brief in it" : "This link is damaged"}>
+          The whole brief travels inside the link, so a link that was cut short cannot be opened. Ask the sender to copy it again.
+        </UnreadableLink>
+      )}
+    </LinkPage>
   );
 }
 
@@ -68,6 +36,7 @@ const PROOF: Record<Proof, { icon: LucideIcon; words: string; className: string 
   found: { icon: Quote, words: "In the message", className: "text-confirmed" },
   "ruled out": { icon: Ban, words: "The message seems to rule this out", className: "text-missing" },
   "not found": { icon: X, words: "The message does not say this", className: "text-missing" },
+  answer: { icon: MessageCircleReply, words: "Client\u2019s answer, as the sender received it", className: "text-confirmed" },
   sender: { icon: UserPen, words: "Written by the sender", className: "text-primary" },
 };
 
@@ -146,7 +115,7 @@ function Opened({ brief }: { brief: SharedBrief }) {
 
 const key = ([from, to]: Span) => `${from}-${to}`;
 
-function Line({ line: { text, at, proof }, lit, onLit, onShow }: { line: CheckedLine; lit: string | null; onLit: (key: string | null) => void; onShow: (span: Span) => void }) {
+function Line({ line: { text, at, to, proof }, lit, onLit, onShow }: { line: CheckedLine; lit: string | null; onLit: (key: string | null) => void; onShow: (span: Span) => void }) {
   const { icon: Icon, words, className } = PROOF[proof];
   const active = at !== null && lit === key(at);
   return (
@@ -167,7 +136,10 @@ function Line({ line: { text, at, proof }, lit, onLit, onShow }: { line: Checked
           <span className="measure"><span className="sr-only">, characters </span>{at[0] + 1}–{at[1]}</span>
         </button>
       ) : (
-        <p className={cn("mt-1 flex items-center gap-1.5 text-[0.8125rem]", className)}><Icon aria-hidden className="size-3.5 shrink-0" />{words}</p>
+        <p className={cn("mt-1 flex items-start gap-1.5 text-[0.8125rem] leading-snug", className)}>
+          <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
+          <span>{words}{to && <span className="block text-muted-foreground">Asked: {to}</span>}</span>
+        </p>
       )}
     </div>
   );
