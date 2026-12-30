@@ -8,9 +8,10 @@ import type { Verdict } from "../redteam/attacks";
 import type { Theme } from "../theme/theme";
 import { BARS, distanceFor, Glass, TALL, WIDE, Words } from "./bars";
 import { Label } from "./label";
+import { Engraving } from "./engraving";
 import { createPalette, repaint } from "./palette";
 import { Plate } from "./plate";
-import type { StageScene } from "./stage";
+import { GLASS, type StageScene } from "./stage";
 import { inTwo } from "./words";
 
 /**
@@ -113,11 +114,13 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
   const box = new RoundedBoxGeometry(half.x * 2, half.y * 2, half.z * 2, 3, 0.05);
   const meshes = glass.bars.map(() => new Mesh(box, glass));
+  const engraved = glass.bars.map((bar, i) => new Engraving(bar, i, shape, words, tones));
   // Drawn last, so no light is worked out for the part of the floor that the bars cover.
   const floor = new Mesh(new PlaneGeometry(18, 13).rotateX(-Math.PI / 2), glass);
   floor.position.y = FLOOR;
   floor.renderOrder = 2;
-  scene.add(...meshes, floor);
+  for (const mesh of [...meshes, floor]) mesh.layers.set(GLASS);
+  scene.add(...meshes, floor, ...engraved);
   glass.uniforms.uFloor.value = FLOOR;
 
   /** The client's own words. */
@@ -139,10 +142,10 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
     let at = OPENING;
     const taken = Array.from({ length: BARS }, () => start.x);
     // Within a bar the clear words come first, because they end up engraved at its start.
-    const engraved = new Set(phrases.filter((p) => p.kind === "confirmed").map((p) => p.rail));
+    const clear = new Set(phrases.filter((p) => p.kind === "confirmed").map((p) => p.rail));
     for (const phrase of phrases) {
       const made = phrase.kind === "invented";
-      const label = phrase.kind === "invented" ? guess([phrase.text], start.size * 0.95) : quote(phrase.text, phrase.kind, start.size);
+      const label = phrase.kind === "invented" ? guess([phrase.text], start.size * 0.68) : quote(phrase.text, phrase.kind, start.size);
       const lands = at + (made ? THROWN : FLIGHT);
       travellers.push({ ...phrase, label, start: at, lands, x: start.x });
       at += made ? STEP * 1.35 : STEP;
@@ -150,15 +153,22 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
     for (const kind of ["confirmed", "unclear"] as const) {
       for (const t of travellers) {
         if (t.kind !== kind) continue;
-        if (kind === "unclear" && engraved.has(t.rail) && taken[t.rail] === start.x) taken[t.rail] += 1;
+        if (kind === "unclear" && clear.has(t.rail) && taken[t.rail] === start.x) taken[t.rail] += 1;
         t.x = taken[t.rail];
         taken[t.rail] += t.label.width + 0.12;
       }
     }
     for (const t of travellers) {
-      const room = half.x - t.x - 0.1;
-      if (t.kind === "invented") t.x = half.x - 0.22 - t.label.width;
-      else if (t.label.width > room) t.label.scale.setScalar(Math.max(0.5, room / t.label.width));
+      if (t.kind === "invented") {
+        t.x = half.x - 0.22 - t.label.width;
+        continue;
+      }
+      // It hangs in front of the glass, so it has to end a little earlier to stand over it.
+      const over = t.x + t.label.width - (half.x - 0.3);
+      if (over <= 0) continue;
+      // Beside engraved words there is some room to give before letters have to shrink.
+      if (t.kind === "unclear" && clear.has(t.rail)) t.x -= Math.min(0.28, over);
+      t.label.scale.setScalar(Math.max(0.5, Math.min(1, (half.x - 0.3 - t.x) / t.label.width)));
     }
   }
   const fits = travellers.map((t) => t.label.scale.x);
@@ -199,6 +209,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   const forward = new Vector3();
   const flat = new Quaternion();
   const ray = new Raycaster();
+  ray.layers.enable(GLASS);
 
   const write = (i: number, line: string | null) => {
     const { label } = first.parts[i];
@@ -257,7 +268,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         scene.remove(thrown.label);
         thrown.label.release();
       }
-      const label = verdict === "passed" ? quote(text, "confirmed", start.size) : verdict === "vague" ? quote(text, "unclear", start.size) : guess([text], start.size);
+      const label = verdict === "passed" ? quote(text, "confirmed", start.size) : verdict === "vague" ? quote(text, "unclear", start.size) : guess([text], start.size * 0.8);
       label.scale.setScalar(Math.min(1, (half.x - start.x - 0.2) / label.width));
       thrown = { label, verdict, bar, clock: 0, hit: false, x: verdict === "vague" ? start.x : half.x - 0.22 - label.width * label.scale.x };
     },
@@ -271,7 +282,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         answers: fit(width * 0.56, (height - NAV) * 0.9, 0.2),
       };
     },
-    update(time, pointer, _scroll, step) {
+    update(time, pointer, _scroll, step, ratio) {
       const now = Math.min(time, end);
       const smooth = (rate: number) => 1 - Math.exp(-step / rate);
       let busy = false;
@@ -311,7 +322,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       camera.setViewOffset(width, height, across, down - above, width, height + above + below);
       camera.updateMatrixWorld();
       const unit = (Math.tan((FOV * Math.PI) / 360) * 2) / height;
-      const pixel = (unit * away) / Math.min(window.devicePixelRatio, 2);
+      const pixel = (unit * away) / ratio;
       glass.uniforms.uPixel.value = pixel;
       glass.uniforms.uWordsLod.value = Math.max(0, Math.log2(words.perUnit * pixel) - 0.2);
 
@@ -370,6 +381,8 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         state.set(bar.solid, bar.swept, Math.max(bar.lit, flare), clamp(risen * 1.4));
         meshes[i].position.copy(middle);
         meshes[i].visible = risen > 0.01;
+        engraved[i].position.copy(middle);
+        engraved[i].visible = meshes[i].visible;
         // The nearest is drawn first, so what it hides costs nothing.
         meshes[i].renderOrder = -Math.round(bar.out * 10) / 10;
         light += (bar.solid * (0.4 + bar.swept * 0.6)) / BARS;

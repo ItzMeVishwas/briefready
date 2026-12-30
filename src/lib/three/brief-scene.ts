@@ -4,8 +4,9 @@ import { TO_BE_CONFIRMED } from "../dimensions";
 import type { Theme } from "../theme/theme";
 import type { GlassPart } from "../workspace/glass";
 import { BARS, COLUMN, distanceFor, DESK, Glass, Words } from "./bars";
+import { Engraving } from "./engraving";
 import { createPalette, repaint } from "./palette";
-import type { StageScene } from "./stage";
+import { GLASS, type StageScene } from "./stage";
 
 /**
  * The brief being worked on, in the same glass as on the landing page. A bar fills when its part is settled, and an open
@@ -53,11 +54,13 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
   const box = new RoundedBoxGeometry(half.x * 2, half.y * 2, half.z * 2, 3, 0.05);
   const meshes = glass.bars.map(() => new Mesh(box, glass));
+  const engraved = glass.bars.map((bar, i) => new Engraving(bar, i, shape, words, tones));
   // Drawn last, so no light is worked out for the part of the floor that the bars cover.
   const floor = new Mesh(new PlaneGeometry(18, 13).rotateX(-Math.PI / 2), glass);
   floor.position.y = FLOOR;
   floor.renderOrder = 2;
-  scene.add(...meshes, floor);
+  for (const mesh of [...meshes, floor]) mesh.layers.set(GLASS);
+  scene.add(...meshes, floor, ...engraved);
   glass.uniforms.uFloor.value = FLOOR;
   // The bars are small here, and a far edge behind a name would cross it out.
   glass.uniforms.uFar.value = 0.06;
@@ -70,6 +73,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
   const sum = glass.uniforms.uSum.value as Vector3;
   const wanted = new Vector3();
   const ray = new Raycaster();
+  ray.layers.enable(GLASS);
   let clock = 0;
   let closed = 0;
   let gaze = 0;
@@ -110,7 +114,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
       camera.aspect = width / height;
       far = distanceFor(shape, size, { width: width * 0.94, height: height * 0.88 }, YAW, FOV);
     },
-    update(_time, pointer, _scroll, step) {
+    update(_time, pointer, _scroll, step, ratio) {
       clock += step;
       const smooth = (rate: number) => 1 - Math.exp(-step / rate);
       let busy = clock < 1.8 || view.reading;
@@ -134,7 +138,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
       const { width, height, above, below } = size;
       camera.setViewOffset(width, height, 0, -above, width, height + above + below);
       camera.updateMatrixWorld();
-      const pixel = (((Math.tan((FOV * Math.PI) / 360) * 2) / height) * far) / Math.min(window.devicePixelRatio, 2);
+      const pixel = (((Math.tan((FOV * Math.PI) / 360) * 2) / height) * far) / ratio;
       glass.uniforms.uPixel.value = pixel;
       glass.uniforms.uWordsLod.value = Math.max(0, Math.log2(words.perUnit * pixel) - 0.2);
 
@@ -195,6 +199,8 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
         shown.set(bar.solid, bar.swept, Math.max(bar.lit, flare, read), clamp(risen * 1.4));
         meshes[i].position.copy(middle);
         meshes[i].visible = risen > 0.01;
+        engraved[i].position.copy(middle);
+        engraved[i].visible = meshes[i].visible;
         // The nearest is drawn first, so what it hides costs nothing.
         meshes[i].renderOrder = -Math.round(bar.out * 10) / 10;
         light += (bar.solid * (0.4 + bar.swept * 0.6)) / BARS;

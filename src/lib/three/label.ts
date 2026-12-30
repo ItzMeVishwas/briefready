@@ -1,6 +1,7 @@
 import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, type Texture, type Vector3 } from "three";
+import { CRISP } from "./crisp";
 
-const PX = 96;
+const PX = 128;
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -20,9 +21,10 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uTone;
   uniform vec3 uSky;
   varying vec2 vUv;
+  ${CRISP}
 
   void main() {
-    float letter = texture2D(uMap, vUv).a;
+    float letter = crisp(uMap, vUv).a;
     // Underlined as it is in the message: a full line for words that can be used, and dashes for vague ones.
     float under = step(0.055, vUv.y) * step(vUv.y, 0.1) * step(0.02, vUv.x) * step(vUv.x, 0.98);
     if (uDashes > 0.0) under *= step(fract(vUv.x * uDashes), 0.6);

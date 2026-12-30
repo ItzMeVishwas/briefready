@@ -1,6 +1,7 @@
 import {
   BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector2, type Texture,
 } from "three";
+import { CRISP } from "./crisp";
 import { chance, fracture } from "./fracture";
 import type { Palette } from "./palette";
 import { STUDIO, studioUniforms } from "./studio";
@@ -69,6 +70,7 @@ const FRAGMENT = /* glsl */ `
   varying float vGone;
   varying float vFront;
   ${STUDIO}
+  ${CRISP}
 
   void main() {
     // The sides of a crack are only there once it has opened.
@@ -80,7 +82,7 @@ const FRAGMENT = /* glsl */ `
     vec3 mirror = studio(reflect(dir, n));
     vec3 tone = mix(uPale, uTone, uReject);
 
-    vec2 ink = texture2D(uMap, vUv).rg;
+    vec2 ink = crisp(uMap, vUv).rg;
     bool side = vRim > 1.5;
     float struck = ink.r * step(vUv.x, uReject * 1.05) * uReject;
     // They stand on the front only, or the back would show them a second time.

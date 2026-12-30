@@ -12,12 +12,12 @@ export interface Shape {
   name: { size: number; x: number; y: number };
   line: { size: number; x: number; y: number };
 }
-export const WIDE: Shape = { half: new Vector3(3.25, 0.29, 1.15), gap: 0.2, name: { size: 44, x: 62, y: 96 }, line: { size: 84, x: 540, y: 80 } };
+export const WIDE: Shape = { half: new Vector3(3.25, 0.32, 1.15), gap: 0.14, name: { size: 53, x: 48, y: 98 }, line: { size: 96, x: 630, y: 80 } };
 /** For the workspace, where the bars stand smaller, so their names are written larger. */
-export const DESK: Shape = { ...WIDE, name: { size: 58, x: 52, y: 100 }, line: { size: 88, x: 660, y: 80 } };
-export const COLUMN: Shape = { half: new Vector3(1.86, 0.36, 0.8), gap: 0.13, name: { size: 40, x: 34, y: 52 }, line: { size: 68, x: 34, y: 110 } };
+export const DESK: Shape = { half: new Vector3(3.25, 0.34, 1.15), gap: 0.12, name: { size: 57, x: 44, y: 100 }, line: { size: 96, x: 622, y: 80 } };
+export const COLUMN: Shape = { half: new Vector3(1.86, 0.36, 0.8), gap: 0.13, name: { size: 45, x: 34, y: 54 }, line: { size: 76, x: 34, y: 112 } };
 /** For a phone: shorter bars, with the name of the part above what the client said. */
-export const TALL: Shape = { half: new Vector3(1.72, 0.36, 0.8), gap: 0.14, name: { size: 34, x: 34, y: 48 }, line: { size: 66, x: 34, y: 106 } };
+export const TALL: Shape = { half: new Vector3(1.72, 0.36, 0.8), gap: 0.14, name: { size: 44, x: 34, y: 54 }, line: { size: 76, x: 34, y: 112 } };
 
 /** How far away a camera has to stand for all bars to fit into a part of the stage. All sizes are in pixels. */
 export function distanceFor({ half, gap }: Shape, stage: { width: number; height: number }, part: { width: number; height: number }, yaw: number, fov: number) {
@@ -141,6 +141,8 @@ const FRAGMENT = /* glsl */ `
     vec3 color = vec3(0.0);
     vec3 left = vec3(1.0);
     int bar = -1;
+    // Words seen straight through the front are drawn apart from the glass, sharper than it can draw them.
+    bool direct = false;
     bool mirrored = false;
     bool ended = false;
 
@@ -183,6 +185,7 @@ const FRAGMENT = /* glsl */ `
         vec3 at = from - uMiddle[bar];
         vec4 state = uState[bar];
         vec3 normal = surface(at);
+        direct = turn == 0 && normal.z > 0.5;
         float facing = clamp(-dot(normal, dir), 0.0, 1.0);
         float shine = (0.05 + 0.95 * pow(1.0 - facing, 5.0)) * state.x;
         color += left * shine * room(reflect(dir, normal));
@@ -211,7 +214,7 @@ const FRAGMENT = /* glsl */ `
       float path = max(0.0, min(reach.x, min(reach.y, reach.z)));
       // The words stand in one plane just behind the front face.
       float crosses = (uHalf.z - ${DEEP.toFixed(3)} - at.z) / dir.z;
-      if (crosses > 0.0 && crosses < path) {
+      if (!direct && crosses > 0.0 && crosses < path) {
         vec3 met = at + dir * crosses;
         float shown = 1.0 - smoothstep(-0.25, 0.25, met.x - mix(-uHalf.x - 0.3, uHalf.x + 0.3, state.y));
         vec3 ink = words(bar, met, shown, min(4.0, float(turn) * 0.75));
@@ -278,7 +281,7 @@ export class Glass extends ShaderMaterial {
         uMark: { value: bars.map((b) => b.mark) }, uStruck: { value: bars.map((b) => b.struck) }, uSum: { value: new Vector3() }, uDrift: { value: 0 },
         uHalf: { value: shape.half }, uFloor: { value: 0 }, uPixel: { value: 0.01 }, uShine: { value: 0 },
         uWords: { value: words }, uWordsLod: { value: 0 },
-        uDesk: { value: palette.desk }, uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap }, uPool: { value: palette.pool }, uDark: dark, uLamp: lamp, uPale: { value: palette.strip }, uFar: { value: 0.22 },
+        uDesk: { value: palette.desk }, uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap }, uPool: { value: palette.pool }, uDark: dark, uLamp: lamp, uPale: { value: palette.strip }, uFar: { value: 0.1 },
       },
     });
     this.bars = bars;
@@ -287,7 +290,7 @@ export class Glass extends ShaderMaterial {
 
 const ROW = 160;
 /** The size of the smallest letters, as a part of the full size. */
-const SMALLEST = 0.5;
+const SMALLEST = 0.56;
 
 /** What is engraved in each bar. Its name is drawn in red, the client's words in green and the gap in blue, so the glass can tell them apart. */
 export class Words extends CanvasTexture {
@@ -324,12 +327,12 @@ export class Words extends CanvasTexture {
     pen.globalCompositeOperation = "lighter";
     pen.textBaseline = "alphabetic";
     pen.fillStyle = "#f00";
-    pen.font = `500 ${shape.name.size}px ${fonts.ui}`;
+    pen.font = `600 ${shape.name.size}px ${fonts.ui}`;
     pen.fillText(name, shape.name.x, top + shape.name.y);
     const { x: start, y: middle, size: full } = shape.line;
     const room = width - start - shape.name.x;
     pen.fillStyle = "#00f";
-    pen.font = `500 ${Math.round(full * 0.66)}px ${fonts.ui}`;
+    pen.font = `600 ${Math.round(full * 0.66)}px ${fonts.ui}`;
     pen.fillText(gap, start, top + middle + full * 0.23);
     if (line) {
       pen.fillStyle = "#0f0";

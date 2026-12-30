@@ -1,4 +1,8 @@
-import { Texture, WebGLRenderer, type Camera, type Material, type Object3D, type Scene, type WebGLRenderTarget } from "three";
+import {
+  Camera, CustomBlending, LinearSRGBColorSpace, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Scene, ShaderMaterial, Texture, WebGLRenderer, WebGLRenderTarget,
+  type Material, type Object3D,
+} from "three";
+import { createDetail } from "./detail";
 
 /** What a stage element reports in `data-webgl`. Only "ready" means the 3D scene is on screen. */
 export type StageStatus = "loading" | "ready" | "static" | "unavailable";
@@ -9,6 +13,9 @@ export interface Pointer {
   y: number;
 }
 
+/** The layer of everything that is traced ray by ray. It can be drawn in less detail than the words in front of it. */
+export const GLASS = 1;
+
 export interface StageScene {
   scene: Scene;
   camera: Camera;
@@ -17,16 +24,13 @@ export interface StageScene {
   /** How long the scene plays, in seconds. A scene that only answers the pointer lasts 0. */
   duration: number;
   /**
-   * Moves the scene to a time in seconds. `scroll` is how far the stage has left the top, 0 to 1, and `step`
-   * is the time since the last frame. Returns whether something besides the timeline is still moving.
+   * Moves the scene to a time in seconds. `scroll` is how far the stage has left the top, 0 to 1, `step` is the
+   * time since the last frame, and `ratio` is how many pixels of glass are drawn for one pixel of the page.
+   * Returns whether something besides the timeline is still moving.
    */
-  update: (time: number, pointer: Pointer, scroll: number, step: number) => boolean;
+  update: (time: number, pointer: Pointer, scroll: number, step: number, ratio: number) => boolean;
   /** Which of its parts lies under a point on the canvas, given from -1 to 1 with y upwards. */
   pick?: (x: number, y: number) => number | null;
-  /** Runs before each frame is drawn, for a scene that needs a picture of itself first. */
-  beforeFrame?: (renderer: WebGLRenderer) => void;
-  /** Where that picture is drawn. What is drawn there needs programs of its own. */
-  picture?: WebGLRenderTarget;
   dispose?: () => void;
 }
 
@@ -60,8 +64,44 @@ export interface Stage {
 }
 
 const MAX_PIXEL_RATIO = 2;
-/** Slower than about 30 frames a second, so draw fewer pixels. */
-const SLOW_FRAME_MS = 34;
+/** How long the scene has to stand still before it is drawn once more in full detail. */
+const REST_MS = 250;
+
+/** Draws the glass in fewer pixels, spreads it over the canvas, and puts everything else on top at full sharpness. */
+function createRough() {
+  const target = new WebGLRenderTarget(1, 1, { samples: 4 });
+  const sheet = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: "uniform sampler2D uMap; varying vec2 vUv; void main() { gl_FragColor = texture2D(uMap, vUv); }",
+      uniforms: { uMap: { value: target.texture } },
+      transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+    }),
+  );
+  sheet.frustumCulled = false;
+  const page = new Scene().add(sheet);
+  const eye = new Camera();
+  return {
+    draw(renderer: WebGLRenderer, { scene, camera }: StageScene, detail: number) {
+      const { width, height } = renderer.domElement;
+      target.setSize(Math.max(1, Math.round(width * detail)), Math.max(1, Math.round(height * detail)));
+      camera.layers.set(GLASS);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(page, eye);
+      renderer.autoClear = false;
+      camera.layers.set(0);
+      renderer.render(scene, camera);
+      renderer.autoClear = true;
+    },
+    dispose() {
+      target.dispose();
+      disposeTree(page);
+    },
+  };
+}
 
 /**
  * Runs a scene in a canvas of its own. `dispose` removes every trace of it. Once the scene has played,
@@ -88,8 +128,15 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   }
 
   const stage = build();
-  let ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+  // Shaders write their colours as they are. Saying so here lets one program draw to the canvas and to a texture.
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
   renderer.setPixelRatio(ratio);
+  const detail = createDetail();
+  let rough: ReturnType<typeof createRough> | undefined;
+  let rest = 0;
+  /** The next frame is the last one before the scene stands still, so it may take its time. */
+  let still = false;
   host.append(canvas);
 
   const goal: Pointer = { x: 0, y: 0 };
@@ -109,14 +156,15 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     refused = true;
     console.warn("This graphics driver cannot run the 3D scene.", gl.getProgramInfoLog(program), gl.getShaderInfoLog(fragment));
   };
-  let slow = 0;
-  let sampled = 0;
   /** Where the mouse is over the canvas, and what lay under it in the last frame. */
   let over: Pointer | null = null;
   let under: number | null = null;
 
   const draw = (now: number) => {
     frame = 0;
+    clearTimeout(rest);
+    const fine = still ? 1 : detail.now;
+    still = false;
     const gap = last ? now - last : 16;
     last = now;
     // A long gap means the page was paused, so the scene picks up where it stopped.
@@ -133,11 +181,13 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     pointer.x += (goal.x - pointer.x) * follow;
     pointer.y += (goal.y - pointer.y) * follow;
     const box = host.getBoundingClientRect();
-    const busy = stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))), step);
+    const busy = stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))), step, ratio * fine);
     if (time !== before) onProgress?.(stage.duration ? time / stage.duration : 0);
     if (motion !== "done" && glideTo === null && time >= stage.duration) setMotion("done");
-    stage.beforeFrame?.(renderer);
-    renderer.render(stage.scene, stage.camera);
+    if (fine === 1) {
+      stage.camera.layers.enableAll();
+      renderer.render(stage.scene, stage.camera);
+    } else (rough ??= createRough()).draw(renderer, stage, fine);
     if (refused) return giveUp();
     if (!drawn) {
       drawn = true;
@@ -145,10 +195,18 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     }
     // Asked after each frame, because the scene can move under a mouse that stays still.
     if (over) point(over);
-    if (motion === "playing" || busy) easeOff(gap);
+    if (motion === "playing" || busy) detail.took(gap);
     const settling = Math.abs(goal.x - pointer.x) + Math.abs(goal.y - pointer.y) > 0.004;
     if ((motion === "playing" && started) || glideTo !== null || busy || settling) schedule();
-    else last = 0;
+    else {
+      last = 0;
+      if (fine < 1) {
+        rest = window.setTimeout(() => {
+          still = true;
+          schedule();
+        }, REST_MS);
+      }
+    }
   };
   const point = ({ x, y }: Pointer) => {
     const part = stage.pick?.(x, y) ?? null;
@@ -184,22 +242,12 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     if (!glide) onProgress?.(stage.duration ? time / stage.duration : 0);
     schedule();
   };
-  /** On a weak graphics card, trades sharpness for a steady frame rate. */
-  const easeOff = (gap: number) => {
-    sampled++;
-    if (gap > SLOW_FRAME_MS) slow++;
-    if (sampled < 45) return;
-    if (slow > 22 && ratio > 0.75) {
-      ratio = Math.max(0.75, ratio * 0.7);
-      renderer.setPixelRatio(ratio);
-    }
-    sampled = slow = 0;
-  };
   const schedule = () => {
     if (!frame && compiled && !refused && onScreen && !document.hidden) frame = requestAnimationFrame(draw);
   };
   const pause = () => {
     cancelAnimationFrame(frame);
+    clearTimeout(rest);
     frame = last = 0;
   };
 
@@ -263,13 +311,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   canvas.addEventListener("webglcontextrestored", onRestored);
 
   // Drawing at once would stop the whole page until the graphics driver has built every program. This waits beside it.
-  const programs = [renderer.compileAsync(stage.scene, stage.camera)];
-  if (stage.picture) {
-    renderer.setRenderTarget(stage.picture);
-    programs.push(renderer.compileAsync(stage.scene, stage.camera));
-    renderer.setRenderTarget(null);
-  }
-  void Promise.allSettled(programs).then(() => {
+  void renderer.compileAsync(stage.scene, stage.camera).catch(() => {}).then(() => {
     compiled = true;
     schedule();
   });
@@ -289,6 +331,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);
     stage.dispose?.();
+    rough?.dispose();
     disposeTree(stage.scene);
     renderer.dispose();
     renderer.forceContextLoss();
