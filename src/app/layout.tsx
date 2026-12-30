@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
 import { GateEdge } from "@/components/page-gate";
 import { PointerLight } from "@/components/pointer-light";
+import { earlyScript } from "@/lib/client/early";
 import { BAR, themeScript } from "@/lib/theme/theme";
 import "./globals.css";
 
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning className={`${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${earlyScript}` }} />
       </head>
       <body>
         {children}

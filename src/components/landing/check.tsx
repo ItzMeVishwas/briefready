@@ -20,7 +20,7 @@ export function Check() {
       </section>
       <section aria-label="What stays private, and what your client can check" className="border-t py-24 lg:py-32">
         <div className="page-grid gap-y-20">
-          <Side title="Contact details never leave your browser" text="Emails, phone numbers and the names you list are swapped for tokens before the message goes to the AI. The key that swaps them back stays with you." className="lg:col-span-5">
+          <Side title="The AI gets a token, not a phone number" text="Emails, common phone formats and the names you list are swapped for tokens before the message goes to the AI. You see what was found before you send, and the key that swaps it back stays in your browser." className="lg:col-span-5">
             <OffsetMap />
           </Side>
           <Side title="Your client can check the brief too" text="Send it as a link. The brief travels inside the link, so nothing is stored, and their browser looks up every quote again. Change a line to see what they would see." className="lg:col-span-7 lg:pl-8">

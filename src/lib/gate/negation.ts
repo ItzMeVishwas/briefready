@@ -33,6 +33,8 @@ const CUES = new RegExp(
       "talked (?:us|me|him|her|them) out of", "(?<!from )scratch(?= (?:the|that|our|any)(?![\\p{L}]))", "(?:got|was|were|been) (?:vetoed|shot down|axed|binned|canned)", "ignore (?:him|her|them)", "(?<=: )pass(?=\\s*(?:[.!;,]|$))",
       "hold(?:ing)? off", "hardly", "hates?", "stop(?:ping)? (?:using|doing|running|sending)", "(?<=(?:we|i|they|have|'ve|you) )stopped (?:using|doing|running|sending)",
       "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
+      // "Nothing cartoonish" rules out a look. "Nothing fancy" is about size, and "nothing really" is about nothing.
+      "nothing(?= (?!fancy|really|only|many|any|every)(?:[\\p{L}-]{3,}(?:ish|[^l]y|sy|ly-looking|[iu]c|al|ful)|corporate|dark|loud|pink|cute|childlike|generic|salesy)(?![\\p{L}]))",
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never", "except", "zero (?:interest|need|use|plans?|desire)", "(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",

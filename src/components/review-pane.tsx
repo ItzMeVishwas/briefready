@@ -17,7 +17,8 @@ import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
 import { segmentKind } from "@/lib/workspace/segments";
-import { unusedSentences } from "@/lib/workspace/pick";
+import { unusedParts } from "@/lib/workspace/pick";
+import { foundNothing } from "@/lib/workspace/readiness";
 import { fromUser, type EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
@@ -59,6 +60,8 @@ interface Props {
   /** Points nobody has decided yet. */
   open: number;
   onWalk: () => void;
+  /** Back to the box, when the message holds no request. */
+  onChangeMessage: () => void;
   /** The open points one at a time. Takes the place of the list while it runs. */
   walkthrough: ReactNode;
   onAdd: (dimension: DimensionId, span: Span) => void;
@@ -69,7 +72,7 @@ interface Props {
 }
 
 export function ReviewPane({
-  text, items, replaced, asks, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, walkthrough, onAdd,
+  text, items, replaced, asks, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, onChangeMessage, walkthrough, onAdd,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -132,14 +135,23 @@ export function ReviewPane({
           </span>
         </p>
       )}
+      {!walkthrough && foundNothing(items) && (
+        <div role="status" data-nothing className="mt-3 mb-2 rounded-lg bg-recessed/60 px-3.5 py-3">
+          <p className="font-medium text-foreground">There is no request in this message</p>
+          <p className="mt-0.5 leading-snug text-body">
+            Nothing in it says what the client wants, so all seven parts are missing. Paste the message where they describe the work, or send them the questions.
+          </p>
+          <Button variant="outline" onClick={onChangeMessage} className="mt-2.5 h-9 px-3 max-lg:h-11">Change the Message</Button>
+        </div>
+      )}
       {walkthrough || <div onKeyDown={walkQuotes}>
         {shown.length === 0 && <p className="py-4 text-body">No items are marked {filter}.</p>}
         {DIMENSIONS.map((d) => {
           const own = shown.filter((i) => i.dimension === d.id);
           if (own.length === 0) return null;
           return (
-            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className={cn("relative border-b py-1 last:border-b-0 max-lg:scroll-mt-16", !isGap(own) && "@max-lg:pt-2")}>
-              <h3 id={`dim-${d.id}`} className={cn("pointer-events-none z-1 flex items-center font-normal text-muted-foreground @lg:absolute @lg:top-1 @lg:left-0 @lg:h-9 max-lg:@lg:h-11", isGap(own) && "absolute top-1 left-0 h-9 max-lg:h-11")}>{d.label}</h3>
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="relative border-b py-1 last:border-b-0 max-lg:scroll-mt-16 @max-lg:pt-2">
+              <h3 id={`dim-${d.id}`} className="pointer-events-none z-1 flex items-center font-normal text-muted-foreground @lg:absolute @lg:top-1 @lg:left-0 @lg:h-9 max-lg:@lg:h-11">{d.label}</h3>
               <ul>
                 {own.map((item) => (
                   <ReviewRow
@@ -170,7 +182,7 @@ export function ReviewPane({
 
 /** What the client wrote that no item quotes, so nothing is dropped without the user knowing. */
 function Unused({ text, items, replaced, details, hidden, onAdd }: { text: string; items: EffectiveItem[]; replaced: Span[]; details: Replacement[]; hidden: boolean; onAdd: Props["onAdd"] }) {
-  const unused = useMemo(() => unusedSentences(text, [...items, ...replaced.map((span) => ({ span }))]), [text, items, replaced]);
+  const unused = useMemo(() => unusedParts(text, [...items, ...replaced.map((span) => ({ span }))], details), [text, items, replaced, details]);
   if (unused.length === 0) return null;
   return (
     <section data-unused aria-labelledby="unused" className="mt-6 mb-3 rounded-lg bg-recessed/60 px-3.5 py-3">
@@ -187,9 +199,6 @@ function Unused({ text, items, replaced, details, hidden, onAdd }: { text: strin
     </section>
   );
 }
-
-/** A part the message never mentions. It has nothing to show but its status, so it takes one line. */
-const isGap = (own: EffectiveItem[]) => own.length === 1 && !own[0].label && !own[0].sourceQuote && !own[0].blockedClaim;
 
 /** The up and down arrows go from quote to quote, so each one can be traced without passing every status menu. */
 function walkQuotes(event: KeyboardEvent<HTMLElement>) {
@@ -336,9 +345,9 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
   );
 }
 
-/** The question that would settle an open item, already in the reply. Left out where there is no room to spare. */
+/** The question that would settle an open item, already in the reply. */
 const Ask = ({ children }: { children: string }) => (
-  <span data-ask className="leading-snug text-muted-foreground max-lg:hidden short:hidden"><span className="sr-only">. The reply asks: </span>{children}</span>
+  <span data-ask className="leading-snug text-muted-foreground max-lg:text-[0.8125rem] short:text-[0.8125rem]"><span className="sr-only">. The reply asks: </span>{children}</span>
 );
 
 /** Names the exact wording that raised the flag, so the user can judge it without hunting for it. */

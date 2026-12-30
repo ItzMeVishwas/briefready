@@ -137,12 +137,13 @@ Today's closest features do less. The answer link only takes answers to the ques
 | Feature | What it does |
 |---|---|
 | Answer link | Your message to the client can carry a link. It opens a page that asks one question at a time and shows the brief filling up. No account is needed. |
-| Vague answers come back | The rules that read the message also read the client's answer as they type. "Soon" is asked for a date, and "something modern" for an example, before it ever reaches you. |
+| Vague answers come back | The rules that read the message also read the client's answer as they type. "Soon" is asked for a date, and "something modern" for an example, before it ever reaches you. So are a question back, a bare date where none was asked for, and a word or two that name nothing from a project. |
 | Answers as proof | The client's answers come back in a second link. You see each one against its question before you add it. In the brief it is marked as the client's answer, never as a quote from the message, and a vague one stays `Unclear`. |
 | Live reading | While you type or paste, the built-in rules fill in the seven parts beside the box. This happens in your browser, before anything is sent. |
 | Open points | Everything the gate could not confirm, one at a time, with the client's words lit in the message and the reason it is open. Keys 1 to 3 choose, arrows move. |
 | Add to Review | Select any words in the message and file them under one of the seven parts. They go through the same gate, so a refusal or a vague word is still held back. |
-| Not used in the review | Sentences no item quotes, so nothing the client wrote is dropped without you knowing. |
+| Not used in the review | Sentences no item quotes, and figures, amounts and file formats in a sentence that is only partly quoted. "Logo, 3 concepts, 2 revisions" with only the logo quoted still shows you the other two. |
+| Questions that fit the work | Every part that is still open gets a question, so a brief can always be finished through the link. The wording follows the kind of work: a photographer's client is asked which moments must be in the pictures, not which pages the site needs. |
 | They asked you | Questions the client put to you, such as "how much and how fast?", are quoted in the reply. A question about price or time gets no number, only the reason it has to wait. The rest leave a marked space for your answer. |
 | Often left out of a brief | Four gaps that commonly cause trouble later: rounds of changes, payment, access and upkeep. Each appears only when the message does not mention it, and is added only when you select it. |
 | Seven slabs | The seven parts as slabs in 3D. A settled part is solid and an open one is an outline. The same slabs show on the first screen, under a short message and on the client's page. |
@@ -208,9 +209,9 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 1,315 tests in 63 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 1,539 tests in 67 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 39 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Three suites cover the client's answers: both links, the check on vague answers, and how answers reach the brief. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 39 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
@@ -229,6 +230,9 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - A brief link proves that the quotes are in the message inside the link. It cannot prove who wrote that message, and the page says so. Anyone with the link can read it, and it cannot be taken back. A very long brief does not fit in a link.
 - An answer link cannot prove who typed the answers, and the app says so before you add them. Anyone with the link can answer, and a changed answer looks like any other.
 - If you paste a chat between two people, the app cannot tell who wrote which line, so your own offers can come out `Confirmed`. It warns you when a paste looks like a chat. Paste only the client's messages.
+- A client's answer is checked by its form, not by its meaning. "Banana" is sent back, but a longer sentence that misses the point is accepted, so read the answers before you add them.
+- Two dates in one message that disagree are both held at `Unclear`. Other contradictions, such as two different budgets or two different page counts, are not noticed.
+- The kind of work is read from a list of common words. An unusual job gets general questions.
 - Undo starts over when the page is reloaded or another review is opened.
 - One pasted message at a time, up to 6,000 characters. No file upload.
 - Not yet tested on a physical phone, with a screen reader, or in Safari. Phone layouts were checked at phone sizes in desktop Chrome. The main path was also run in Firefox and in WebKit for Windows, the engine Safari is built on, but that is not Safari itself.

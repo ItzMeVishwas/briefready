@@ -60,7 +60,7 @@ const LEXICON: Entry[] = [
       `(?:maybe|probably|hopefully|around|roughly|approximately) (?:on |by )?(?:\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}|${MONTH} \\d{1,2}(?:st|nd|rd|th)?)`,
       "(?:early|mid|late|end of|start of|beginning of)[- ](?:the |this |next )?(?:spring|summer|autumn|winter|month|year)",
       "(?:in |within )?(?:a|the next) (?:few|couple of) (?:days|weeks|months)",
-      "before (?:the |our |my |your )?(?:[\\p{L}-]+ ){1,2}(?:opens?|starts?|begins?|launch(?:es)?|season)",
+      "before (?:the |our |my |your )?(?:[\\p{L}-]+ ){1,2}(?:opens?|starts?|begins?|launch(?:es)?|season)(?! on (?:the )?\\d)",
       "(?:timeline|deadline|date|schedule|timing)(?: is|'s)? (?:very |quite |pretty |fairly )?flexible", "flexible (?:timeline|deadline|dates?|schedule)",
       "before (?:the )?(?:spring|summer|autumn|winter|monsoon)(?! \\d)",
       "(?:if|when|whenever) possible", "sometime", "at some point", "eventually", "whenever",

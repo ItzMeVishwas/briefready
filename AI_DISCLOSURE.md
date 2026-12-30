@@ -40,6 +40,8 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Premium pass, 30 December 2026:** Vishwas Cheedalla asked for a strict review from a judge's point of view, fixes for whatever could cost marks, and a larger, more premium design. Claude Code reviewed the live site, read what hackathon judges say they look for, and chose and built the changes: the scene with seven bars of glass, the bar at the top of the page, the section on what the check gets wrong, the question beside every open part, the new layout of the shared brief, and faster loading on phones.
 
+- **Fixes after a second strict review, 30 December 2026:** Vishwas Cheedalla asked for another harsh review and for everything it found to be fixed. Claude Code found the faults by using the app with messages of its own, wrote the tests first, and built the check on off-topic answers, a question for every open part, questions worded for the kind of work, the list of unused details, the note for a message with no request in it, and buttons that work before the page has finished loading.
+
 ## Example content
 
 The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.

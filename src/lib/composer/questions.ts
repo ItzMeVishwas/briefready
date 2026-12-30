@@ -3,6 +3,7 @@ import { namesPages } from "../fallback/rulesOnly";
 import { FINISH_LINE } from "../filing";
 import { labelFromQuote, LEFT_OUT, MENTIONED, UNDECIDED } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
+import { contentQuestion, EXACTLY, HAS_PAGES, headOf, JOB, PAGE_ALONE, REPAIR, questionOfUse, workOf } from "./work";
 
 export const PRIORITIES = ["P1", "P2", "P3"] as const;
 export type Priority = (typeof PRIORITIES)[number];
@@ -45,8 +46,9 @@ const AMOUNT = new RegExp(
   ].join("|"),
   "i",
 );
-const SIGNS_OFF = /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e|es|ed|al)|final say)\b/i;
-const STARTS_WITH_NO = /^(?:please |pls )?(?:(?:we|i|you) (?:really )?)?(?:hate|dislike|don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
+const SIGNS_OFF =
+  /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e|es|ed|al)|final (?:say|call|word|decision|ok(?:ay)?)|last (?:say|word)|green[- ]?light(?:s|ed)?|gives? (?:us |you |me )?(?:the |a |an )?(?:final )?(?:ok(?:ay)?|go[- ]?ahead|nod|thumbs up))\b/i;
+const STARTS_WITH_NO = /^(?:please |pls )?(?:(?:we|i|you) (?:really )?)?(?:hate|dislike|don['\u2019]?t|do not|no|not|nothing|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
 
 /** "We have a Figma but it's outdated, please don't use it" */
 const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|add|want|need|copy) (?:it|them|that|this|those)\.?$|(?:isn['\u2019]?t|aren['\u2019]?t|not) (?:needed|required|necessary|wanted)\.?$/i;
@@ -59,19 +61,6 @@ const SUPPLIED_BY = /\b(?:provided|supplied|written|sent) by\b/i;
 
 /** The client already says no in these words, so "in" would contradict them. */
 export const saysNo = (quote: string) => STARTS_WITH_NO.test(quote) || ENDS_WITH_NO.test(quote);
-
-/** Something people open and use. Nobody clicks on a logo, a brochure or a video. */
-const USED = /\b(?:web|site|website|webpage|pages?|apps?|application|stores?|shop|portal|platform|dashboard|tool|system|software|game|bot|extension|plugin|blog|marketplace|directory|crm|portfolio|menu|landing|online)\b/i;
-const PAGE_ALONE = /^(?:the )?(?:home|pricing|about(?: us)?|blog|services?|contact(?: us)?|faqs?|team|gallery|careers|portfolio|testimonials|case studies)(?: page)?$/i;
-/** "Connect our store to Zoho Books" is a job on something that exists, whatever it mentions. */
-const JOB = /^(?:please )?(?:connect|integrate|sync|link|edit|cut|trim|automate|migrate|move|install|translate|proofread)\b/i;
-const HAS_PAGES = /\b(?:web ?sites?|sites?|landing pages?|web ?pages?|stores?|shop|portal|portfolio|marketplace)\b/i;
-const ARTWORK = /\b(?:logo|brochure|flyer|poster|banner|cards?|letterhead|packag\w*|labels?)s?\b/i;
-const PRINTED = /\b(?:logo|brand|brochure|flyer|poster|banner|cards?|guide|deck|slides|book|packag\w*|labels?|video|animation|post|design)s?\b/i;
-/** Software people work in. It holds their own data, so there are no texts and photos to collect first. */
-const WORKED_IN = /\b(?:bots?|crm|dashboard|tool|system|software|extension|plugin|script|api|integration|automat\w+)\b/i;
-/** The thing is there already and needs repair, so its pages and purpose are known. */
-const REPAIR = /\b(?:fix(?:ed|es|ing)?|repair|slow|slowly|broken|bugs?|errors?|crash(?:es|ed|ing)?|stopped|not working|down|hacked)\b/i;
 
 const LAUNCHES = /\b(?:launch|live|ready|deadline|finish|done|complete|publish|release|deliver|due)/i;
 
@@ -154,10 +143,11 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
   const isIn = (kind: RegExp, i: ReviewItem) => kind.test(`${i.label ?? ""} ${i.sourceQuote ?? ""}`);
-  const repair = deliverables.some((i) => isIn(REPAIR, i) || JOB.test(i.sourceQuote ?? "")) &&
-    deliverables.every((i) => isIn(REPAIR, i) || JOB.test(i.sourceQuote ?? "") || !isIn(USED, i));
-  const used = deliverables.some((i) => isIn(USED, i)) && !repair;
-  const withPages = deliverables.filter((i) => isIn(HAS_PAGES, i) && !isIn(REPAIR, i) && !JOB.test(i.sourceQuote ?? ""));
+  // What the client has not decided on still says what kind of work this is.
+  const named = deliverables.length > 0 ? deliverables : items.filter((i) => i.dimension === "deliverables" && i.status === "Unclear" && !i.exclusionFlag);
+  const work = workOf(named.map((i) => i.sourceQuote ?? i.label ?? ""));
+  const online = work === "web" || work === "software";
+  const withPages = deliverables.filter((i) => HAS_PAGES.test(headOf(`${i.sourceQuote ?? i.label ?? ""}`)) && !isIn(REPAIR, i) && !JOB.test(i.sourceQuote ?? ""));
   const pagesKnown = deliverables.filter((i) => PAGE_ALONE.test(i.sourceQuote ?? "")).length > 1 || deliverables.some((i) => /\bpages?\b/i.test(i.label ?? "") || (namesPages(i.sourceQuote ?? "") && /[,&/]/.test(i.sourceQuote ?? "")));
   if (withPages.length > 0 && !pagesKnown) ask("deliverables-pages", "P1", `Which pages should ${quotes(withPages) || "it"} include?`, withPages);
 
@@ -167,19 +157,15 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
   const scopeWords = vagueWords("scope");
   if (scopeWords) ask("scope-vague", "P1", `You described this as ${scopeWords}. What should we leave out to keep it that way?`, withWords("scope"), scopeWords);
 
-  // A repair or an automation has no text and photos to collect, and only things people use have features.
-  const beside = (d: DimensionId) =>
-    deliverables.length > 0 && !used && (d === "features" || (d === "content" && (repair || !deliverables.some((i) => isIn(PRINTED, i) && !JOB.test(i.sourceQuote ?? "")))));
   const approver = items.find((i) => i.status === "Confirmed" && i.sourceQuote && !i.exclusionFlag && SIGNS_OFF.test(i.sourceQuote));
   const supplier = items.some((i) => i.status === "Confirmed" && SUPPLIED_BY.test(i.sourceQuote ?? ""));
-  for (const d of ["features", "content", "responsibilities"] as const) {
-    if (has(d) || beside(d) || (d === "content" && deliverables.length > 0 && deliverables.every((i) => isIn(WORKED_IN, i)))) continue;
-    const text =
-      d === "responsibilities" && supplier && approver ? "Who on your side will answer our questions while we work?"
-      : d === "content" && !used && deliverables.some((i) => isIn(ARTWORK, i)) ? "What exact wording should go on it, and do you have any artwork we should work from?"
-      : WHEN_MISSING[d];
-    ask(`${d}-missing`, "P1", text);
+  // Every part that is still empty gets a question, worded for the kind of work. A part nobody asks about could never be settled.
+  if (!has("features")) {
+    if (online) ask("features-missing", "P1", WHEN_MISSING.features);
+    else ask("use-missing", "P1", questionOfUse(work));
   }
+  if (!has("content")) ask("content-missing", "P1", work === "web" ? WHEN_MISSING.content : contentQuestion(work));
+  if (!has("responsibilities")) ask("responsibilities-missing", "P1", supplier && approver ? "Who on your side will answer our questions while we work?" : WHEN_MISSING.responsibilities);
 
   const budgetWords = vagueWords("budget");
   // An amount nobody has agreed to yet: "maybe 20,000", or the price somebody else gave.
@@ -187,7 +173,7 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
   if (budgetWords) ask("budget-vague", "P1", `You ${budgetWords.startsWith('"budget') ? "wrote" : "asked for"} ${budgetWords}${guessed.length > 0 ? ` and mentioned ${quotes(guessed)}` : ""}. What budget range does that mean?`, [...withWords("budget"), ...guessed]);
   else if (guessed.length > 0) ask("budget-guess", "P1", `You mentioned ${quotes(guessed)}. Is that the budget we should plan within?`, guessed);
   else if (!answered("constraints", AMOUNT)) {
-    const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : WHEN_MISSING.constraints;
+    const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : online ? WHEN_MISSING.constraints : "What budget range should we plan within, and is there anything we must use or avoid?";
     ask("constraints-missing", "P1", text);
   }
 
@@ -200,24 +186,28 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
     ask("wanted", "P1", things.includes('" and "') ? `Do you want each of these in this project: ${things}?` : `Do you want ${things} in this project?`, doubted, things);
   }
 
+  // "Our team is busy until March" and "getting married 14 Feb" are dates, but nobody has said when the work is due.
+  const elsewhere = (i: ReviewItem & { byUser?: boolean }) => !i.byUser && NOT_DUE.test(i.sourceQuote ?? "") && !LAUNCHES.test(i.sourceQuote ?? "");
+
   // Anything the reviewer left Unclear that no other question already covers.
   for (const item of unclear) {
-    if (item.exclusionFlag || item.dimension === "timeline" || guessed.includes(item)) continue;
+    if (item.exclusionFlag || (item.dimension === "timeline" && !elsewhere(item)) || guessed.includes(item)) continue;
     if (doubted.some((d) => d.span![0] <= item.span![0] && d.span![1] >= item.span![1])) continue;
-    if (isVague(item, "style", "scope", "comparison", "budget", "urgency", "soft-date")) continue;
-    const what = TOO_MUCH.test(item.sourceQuote!) ? "Which parts of it do you still need?" : "What exactly do you need there?";
+    if (isVague(item, "style", "scope", "comparison", "budget")) continue;
+    // "My sister will send the pics by next week": a soft date that is not about the launch.
+    const what = isVague(item, "soft-date") ? "Which exact date is that?"
+      : isVague(item, "urgency") ? "How fast exactly does it have to be?"
+      : TOO_MUCH.test(item.sourceQuote!) ? "Which parts of it do you still need?" : EXACTLY[item.dimension];
     ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. ${what}`, [item], quotes([item]));
   }
 
-  // "Our team is busy until March" and "getting married 14 Feb" are dates, but nobody has said when the work is due.
-  const elsewhere = (i: ReviewItem & { byUser?: boolean }) => !i.byUser && NOT_DUE.test(i.sourceQuote ?? "") && !LAUNCHES.test(i.sourceQuote ?? "");
   const openDates = unclear.filter((i) => i.dimension === "timeline" && !i.exclusionFlag && !elsewhere(i));
   if (openDates.length > 0) {
     // "By the end of September, ideally sooner": the firm half belongs in the question too.
     const firm = items.filter((i) => i.dimension === "timeline" && i.status === "Confirmed" && LAUNCHES.test(i.sourceQuote ?? "") && !i.byUser);
-    ask("timeline-unclear", "P2", `You wrote ${quotes([...firm, ...openDates])}. What exact launch date should we plan for, and is it fixed?`, openDates);
+    ask("timeline-unclear", "P2", `You wrote ${quotes([...firm, ...openDates])}. What exact ${online ? "launch date" : "date"} should we plan for, and is it fixed?`, openDates);
   } else if (!items.some((i) => i.dimension === "timeline" && i.status !== "Missing" && !i.exclusionFlag && !elsewhere(i))) {
-    ask("timeline-missing", "P2", WHEN_MISSING.timeline);
+    ask("timeline-missing", "P2", online ? WHEN_MISSING.timeline : "What date do you need this by, and is that date fixed?");
   }
 
   const alike = vagueWords("style", (t) => NAMES_A_DESIGN.test(t));

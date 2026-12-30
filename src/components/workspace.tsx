@@ -12,6 +12,7 @@ import { refOf } from "@/lib/answers/ask";
 import { isReplyLink, openReply } from "@/lib/answers/link";
 import { findReview } from "@/lib/answers/receive";
 import { writeClipboard } from "@/lib/client/clipboard";
+import { takeEarlyPress } from "@/lib/client/early";
 import { useCalm, useWide } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
 import { switchTheme, useTheme } from "@/lib/client/theme";
@@ -256,6 +257,19 @@ export function Workspace() {
   };
 
   const rerun = () => void review(undefined, undefined, true);
+
+  /** A button pressed while the code was still loading. The text typed until then is in the box by now. */
+  const catchUp = useEffectEvent(() => {
+    const pressed = takeEarlyPress();
+    if (!pressed || currentState().reviewed || inFlight.current) return;
+    const sample = SAMPLES.find((s) => s.id === pressed);
+    if (sample) reviewSample(sample);
+    else if (currentState().draft.trim()) void review(currentState().draft);
+  });
+  useEffect(() => {
+    const timer = setTimeout(catchUp);
+    return () => clearTimeout(timer);
+  }, []);
 
   const edit = () => {
     resetSelection();
@@ -607,6 +621,7 @@ export function Workspace() {
             onRetry={rerun}
             onNext={() => showStep("brief")}
             open={unsettled}
+            onChangeMessage={edit}
             onWalk={startWalk}
             onAdd={addWords}
             walkthrough={walk !== null && (

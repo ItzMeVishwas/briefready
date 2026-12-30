@@ -246,7 +246,7 @@ function Field({ question, draft, onSet }: { question: AskQuestion; draft: Draft
       value={draft[id] ?? ""}
       maxLength={LONGEST_ANSWER}
       onChange={(e) => onSet({ [id]: e.target.value })}
-      placeholder={exampleFor(firstAsked(id))}
+      placeholder={exampleFor(firstAsked(id), text)}
       className="min-h-28 rounded-xl px-4 py-3 text-lg leading-relaxed md:text-lg"
     />
   );

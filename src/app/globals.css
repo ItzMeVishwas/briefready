@@ -545,6 +545,29 @@
   }
 }
 
+/* A button pressed before the page's code arrived. The line says that it was heard. */
+html[data-early-press] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left;
+  animation: early-press 6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+html[data-early-press] [data-early] {
+  cursor: progress;
+}
+@keyframes early-press {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
 /* On a pressed link whose page is still arriving. The delay keeps it out of the way when the page is quick. */
 .link-wait {
   position: absolute;

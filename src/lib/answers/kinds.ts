@@ -1,4 +1,5 @@
 import type { AskedAbout } from "../composer/questions";
+import { exampleForQuestion } from "../composer/work";
 import type { DimensionId } from "../dimensions";
 
 export type AnswerForm = "text" | "date" | "choice";
@@ -27,6 +28,8 @@ const KINDS: Record<string, Kind> = {
   "deliverables-missing": { form: "text", part: "deliverables", work: true },
   "deliverables-pages": { form: "text", part: "deliverables", explains: true, work: true, lead: () => "Pages" },
   "features-missing": { form: "text", part: "features", work: true },
+  /** The same part for work nobody clicks on: where it is used, or what it has to show. Nothing there is a thing to build. */
+  "use-missing": { form: "text", part: "features" },
   "content-missing": { form: "text", part: "content" },
   "responsibilities-missing": { form: "text", part: "responsibilities" },
   "constraints-missing": { form: "text", part: "constraints", needs: "amount", lead: () => "Budget" },
@@ -64,6 +67,8 @@ export function kindOf(id: string, question = ""): Kind {
 
 /** Whether a question is one of the app's own, so that a bare "yes" says nothing. A question the user wrote may be asking for just that. */
 export const isOwn = (id: string) => id in KINDS || id.startsWith("unclear-");
+/** The same, with the questions people picked from the app's list. */
+export const isKnown = (id: string, question: string) => isOwn(id) || ADDED.some((a) => a.asks.test(question));
 
 /** The answer as one line of the brief. The words are the client's. Only the lead before them and the first capital are ours. */
 export function answerLine(id: string, question: string, text: string, asked?: Pick<AskedAbout, "words">): string {
@@ -95,5 +100,8 @@ const EXAMPLES: Record<string, string> = {
   "style-unmeasured": "on the first page for \u201csalon in Pune\u201d",
   "done-missing": "when a test booking arrives in my inbox",
 };
-/** What a useful answer looks like, shown in the empty box. */
-export const exampleFor = (id: string) => (EXAMPLES[id] ? `For example: ${EXAMPLES[id]}` : "A few words are enough");
+/** What a useful answer looks like, shown in the empty box. The wording of a question says more than its id. */
+export function exampleFor(id: string, question = "") {
+  const example = exampleForQuestion(question) ?? EXAMPLES[id];
+  return example ? `For example: ${example}` : "A few words are enough";
+}

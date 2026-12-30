@@ -3,7 +3,8 @@ import { dateKey } from "../gate/dates";
 import { findInstructionSpans } from "../gate/injection";
 import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
 import type { VagueCategory } from "../schema";
-import { isOwn, kindOf } from "./kinds";
+import { asksBack, onlyADay, saysTooLittle } from "./fits";
+import { isKnown, isOwn, kindOf } from "./kinds";
 
 export interface Verdict {
   /** Never Missing: something was answered. */
@@ -24,6 +25,8 @@ const UNDECIDED =
   /\b(?:maybe|perhaps|possibly|not (?:really |so )?sure|unsure|undecided|don['\u2019]?t know|do not know|no idea|tbd|to be decided|(?:haven['\u2019]?t|have not|not yet) decided|let me (?:check|think|ask)|will (?:let you know|check|think about it)|depends)\b/i;
 const LEFT_TO_YOU = /\b(?:up to you|you decide|your (?:call|choice)|whatever you (?:think|like|suggest)|as you (?:like|think))\b/i;
 const NO_DATE = /\b(?:no (?:fixed |hard |real |set )?(?:deadline|date|rush|hurry)|not (?:in a (?:hurry|rush)|urgent))\b/i;
+/** "You wrote \u201cby next week\u201d. Which exact date is that?" can only be answered with a date. */
+const ASKS_FOR_A_DAY = /\b(?:which|what) (?:exact )?(?:date|day)\b/i;
 const AMOUNT = /\d|\b(?:lakhs?|crores?|thousand|hundred|million)\b/i;
 /** A website, something in quotation marks, a colour code or a name with its capital letter. */
 const REFERENCE = /[\p{L}\p{N}-]+\.(?:[a-z]{2,})(?![\p{L}])|https?:|#[0-9a-f]{3,6}\b|["\u201c][^"\u201d]+["\u201d]|(?<!^)(?<![.!?]\s)\b\p{Lu}[\p{L}\p{N}]+/u;
@@ -43,15 +46,17 @@ const NUDGE: Record<VagueCategory, string> = {
  */
 export function judgeAnswer(id: string, answer: string, question = ""): Verdict {
   const text = answer.trim();
-  const { needs, form } = kindOf(id, question);
+  const { needs, form, part } = kindOf(id, question);
   if (form === "choice") return CLEAR;
   if (!/[\p{L}\p{N}]/u.test(text)) return open("There are no words in this answer.", "Can you say it in a few words?");
   if (findInstructionSpans(text).length > 0) return open("This reads like an instruction to an AI, not like an answer.", "Can you answer the question in your own words?");
   if (isOwn(id) && BARE.test(text)) return open(`\u201c${text}\u201d does not answer the question.`, "Can you say a little more?", text);
+  if (isKnown(id, question) && asksBack(text)) return open("The client asks something here, instead of answering.", "This is a question. Can you write your answer here, and ask that in a message?");
   if (LEFT_TO_YOU.test(text)) return open("The client leaves this to you. Suggest something and let them approve it.", "That is fine. You will get a suggestion to approve.");
   const doubt = text.match(UNDECIDED);
   if (doubt) return open("The client has not decided on this.", "Still thinking? Choose \u201cNot sure yet\u201d, and it stays open.", doubt[0]);
   if (needs === "day" && NO_DATE.test(text)) return CLEAR;
+  if (needs !== "day" && isKnown(id, question) && !ASKS_FOR_A_DAY.test(question) && onlyADay(text)) return open("There is only a date in this answer.", "This is a date, and the question is about something else. Can you read it again?");
 
   // Naming another product is what a question about taste asks for, and "like Uber" is what the other question is about.
   const names = needs === "reference" || id === "comparison" || id.startsWith("style-");
@@ -64,6 +69,7 @@ export function judgeAnswer(id: string, answer: string, question = ""): Verdict 
   if (needs === "day" && (dateKey(text)?.kind ?? "weekday") === "weekday") return open("There is no calendar date in this answer.", "Which day of which month?");
   if (needs === "amount" && !AMOUNT.test(text)) return open("There is no amount in this answer.", "Can you give a number, even a rough upper limit?");
   if (needs === "reference" && !REFERENCE.test(text) && text.split(/\s+/).length < 4) return open("There is no example in this answer.", "Which website, photo or colour gets it right?");
+  if (!needs && isKnown(id, question) && saysTooLittle(text, part === "responsibilities")) return open("This says too little to plan on.", "Can you say it in a full sentence?");
   return CLEAR;
 }
 

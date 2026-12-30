@@ -92,7 +92,7 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
         {proof && proof.state !== "same" && <ProofLine proof={proof} />}
       </Notices>
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <Button onClick={submit} disabled={over} className="h-11 px-5 text-base font-semibold max-sm:flex-1">
+        <Button data-early="review" onClick={submit} disabled={over} className="h-11 px-5 text-base font-semibold max-sm:flex-1">
           <ScanSearch aria-hidden />
           Review Brief
         </Button>

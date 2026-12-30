@@ -22,6 +22,10 @@ export function readiness(state: WorkspaceState): Readiness {
   };
 }
 
+/** "hi" has no request in it. Seven missing parts would only bury that, so the review says it. */
+export const foundNothing = (items: Array<{ sourceQuote: string | null; label: string | null }>) =>
+  items.length > 0 && items.every((i) => !i.sourceQuote && !i.label);
+
 /** Where a brief line comes from: character positions counted from 1, like the readout. */
 export interface Citation {
   itemId: string;

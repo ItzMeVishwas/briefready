@@ -19,6 +19,7 @@ export function SamplePills({ draft, onSample, className }: Props) {
           key={s.id}
           type="button"
           title={s.description}
+          data-early={s.id}
           aria-pressed={draft === s.text}
           onClick={() => onSample(s)}
           className="h-9 rounded-full border border-input px-4 whitespace-nowrap text-foreground transition-[background-color,border-color,scale] duration-200 ease-spring hover:border-primary hover:bg-selected active:scale-[0.98] aria-pressed:border-primary aria-pressed:bg-selected max-lg:h-11"

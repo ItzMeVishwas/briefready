@@ -290,7 +290,7 @@ describe("wishes nobody can measure", () => {
   it("takes \u201ctimeline is flexible\u201d as a date, not as scope", () => {
     const { asked } = read("brand");
     expect(asked).not.toMatch(/What should we leave out/);
-    expect(asked).toMatch(/"Timeline is flexible"\. What exact launch date/);
+    expect(asked).toMatch(/"Timeline is flexible"\. What exact date/);
   });
 });
 

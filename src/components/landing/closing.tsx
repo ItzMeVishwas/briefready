@@ -13,6 +13,7 @@ const LIMITS = [
   "Confirmed means your client wrote those words. It can’t tell you whether they still want it.",
   "It finds refusals through lists of common wording. One phrased in a new way can slip through.",
   "The privacy guard finds emails and common phone formats. It can miss a name, and it doesn’t look for addresses.",
+  "A client’s answer is checked for its form: a date, an amount, more than a word. A longer answer that misses the point still passes.",
   "Nobody outside the project has tried it yet. Every message on this page is made up.",
 ];
 
