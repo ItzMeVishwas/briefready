@@ -730,7 +730,7 @@ export function Workspace() {
       <Suspense fallback={null}>
         <SampleLink onRun={reviewSample} />
       </Suspense>
-      <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[34rem]">
+      <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[34rem] lg:overflow-clip">
         <TopBar
           piiOn={state.piiOn}
           names={state.names}

@@ -1,7 +1,7 @@
 /** Figures quoted on the landing page. `story.test.ts` checks the ones that can be checked. */
 export const FIGURES = {
   /** From `npm run test`. Update it when tests are added. */
-  tests: 1688,
+  tests: 1900,
   adversarialCases: 20,
   /** One run of the live app on 30 December 2026, on refusals its rules had never seen. The README has the details. */
   refusals: { total: 15, confirmed: 3, held: 7, skipped: 5 },
