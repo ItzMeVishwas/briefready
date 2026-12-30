@@ -1,0 +1,469 @@
+{
+ "shopify": {
+  "text": "Hi! I run a small candle business and currently sell on Etsy. I want to move to my own Shopify store. I have about 40 products with photos already. I need the store to have product pages, a blog for SEO, and Instagram feed on the homepage. Payments should go through Stripe and PayPal. My budget is around $1,500 and I'd love to be live before Black Friday. I'll write all the product descriptions myself. Can you also set up abandoned cart emails? Thanks, Lauren",
+  "quotes": [
+   [
+    "deliverables",
+    "Shopify store"
+   ],
+   [
+    "features",
+    "product pages"
+   ],
+   [
+    "features",
+    "blog for SEO"
+   ],
+   [
+    "features",
+    "Instagram feed on the homepage"
+   ],
+   [
+    "features",
+    "Payments should go through Stripe and PayPal"
+   ],
+   [
+    "features",
+    "set up abandoned cart emails"
+   ],
+   [
+    "content",
+    "photos already"
+   ],
+   [
+    "content",
+    "I'll write all the product descriptions myself"
+   ],
+   [
+    "timeline",
+    "live before Black Friday"
+   ],
+   [
+    "constraints",
+    "budget is around $1,500"
+   ]
+  ]
+ },
+ "restaurant": {
+  "text": "bro need website for my restaurant, menu + online table booking + google map. photos i will send by monday. budget 25k max. pls make it premium looking not like those cheap ones. should open fast on mobile. launch before 15 jan",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "features",
+    "menu"
+   ],
+   [
+    "features",
+    "online table booking"
+   ],
+   [
+    "features",
+    "google map"
+   ],
+   [
+    "content",
+    "photos i will send"
+   ],
+   [
+    "timeline",
+    "launch before 15 jan"
+   ],
+   [
+    "constraints",
+    "budget 25k max"
+   ],
+   [
+    "constraints",
+    "cheap"
+   ],
+   [
+    "constraints",
+    "open fast on mobile"
+   ],
+   [
+    "done",
+    "premium looking"
+   ]
+  ]
+ },
+ "logo": {
+  "text": "Hello, we're a fintech startup and need a new logo plus a brand guide. We'd want 3 initial concepts and 2 rounds of revisions. Deliver final files as SVG and PNG. We like blue but nothing too corporate. The board meets on March 3rd so we need it a week before that. Our CMO Priya will approve the final design.",
+  "quotes": [
+   [
+    "deliverables",
+    "new logo"
+   ],
+   [
+    "deliverables",
+    "brand guide"
+   ],
+   [
+    "deliverables",
+    "3 initial concepts"
+   ],
+   [
+    "deliverables",
+    "2 rounds of revisions"
+   ],
+   [
+    "deliverables",
+    "final files as SVG and PNG"
+   ],
+   [
+    "timeline",
+    "a week before that"
+   ],
+   [
+    "responsibilities",
+    "CMO Priya will approve the final design"
+   ],
+   [
+    "constraints",
+    "nothing too corporate"
+   ],
+   [
+    "done",
+    "We like blue"
+   ]
+  ]
+ },
+ "app": {
+  "text": "I want an app like Uber but for dog walkers. Users should be able to book a walker, track them live on a map and pay in the app. iOS first, Android later. We don't have designs yet, was hoping you could do those. No admin panel for now, we'll manage in a spreadsheet. How much would this cost and how long would it take?",
+  "quotes": [
+   [
+    "deliverables",
+    "app like Uber"
+   ],
+   [
+    "deliverables",
+    "was hoping you could do those"
+   ],
+   [
+    "features",
+    "book a walker"
+   ],
+   [
+    "features",
+    "track them live on a map"
+   ],
+   [
+    "features",
+    "pay in the app"
+   ],
+   [
+    "constraints",
+    "iOS first, Android later"
+   ]
+  ]
+ },
+ "bugfix": {
+  "text": "Our WordPress site has been super slow since the last update and the contact form stopped sending emails. Please fix both. The site is on GoDaddy hosting and we can't move it. I consider this done when the homepage loads in under 3 seconds and a test enquiry reaches sales@brightleaf.example. Need it by end of this week.",
+  "quotes": [
+   [
+    "deliverables",
+    "super slow"
+   ],
+   [
+    "deliverables",
+    "contact form stopped sending emails"
+   ],
+   [
+    "timeline",
+    "end of this week"
+   ],
+   [
+    "constraints",
+    "WordPress"
+   ],
+   [
+    "constraints",
+    "GoDaddy hosting"
+   ],
+   [
+    "constraints",
+    "can't move it"
+   ],
+   [
+    "done",
+    "homepage loads in under 3 seconds"
+   ],
+   [
+    "done",
+    "test enquiry reaches sales@brightleaf.example"
+   ]
+  ]
+ },
+ "greeting": {
+  "text": "Hi, are you available for a project? Got your contact from Rahul.",
+  "quotes": []
+ },
+ "event": {
+  "text": "We're organising a 2-day design conference in Pune on 12-13 June. We need a website with speaker profiles, schedule, and ticket sales. Our designer will provide Figma files by April 1. You'd handle development and hosting. It has to be built in WordPress because our team already knows it. Please skip the sponsor page this year, and we can live without a newsletter signup. Site must go live by 1 May.",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "deliverables",
+    "hosting"
+   ],
+   [
+    "features",
+    "speaker profiles"
+   ],
+   [
+    "features",
+    "schedule"
+   ],
+   [
+    "features",
+    "ticket sales"
+   ],
+   [
+    "content",
+    "Figma files"
+   ],
+   [
+    "timeline",
+    "12-13 June"
+   ],
+   [
+    "timeline",
+    "by April 1"
+   ],
+   [
+    "timeline",
+    "this year"
+   ],
+   [
+    "timeline",
+    "go live by 1 May"
+   ],
+   [
+    "responsibilities",
+    "designer will provide Figma files"
+   ],
+   [
+    "responsibilities",
+    "You'd handle development and hosting"
+   ],
+   [
+    "constraints",
+    "built in WordPress"
+   ],
+   [
+    "constraints",
+    "skip the sponsor page"
+   ],
+   [
+    "constraints",
+    "live without a newsletter signup"
+   ]
+  ]
+ },
+ "changed": {
+  "text": "Originally we wanted a blog but we've dropped that idea. The chatbot can go too. What we do want is a pricing calculator and a careers page. Maybe a testimonials slider down the line. My partner thinks we should have dark mode, I'm not convinced.",
+  "quotes": [
+   [
+    "deliverables",
+    "blog"
+   ],
+   [
+    "deliverables",
+    "chatbot"
+   ],
+   [
+    "deliverables",
+    "pricing calculator"
+   ],
+   [
+    "deliverables",
+    "careers page"
+   ],
+   [
+    "deliverables",
+    "testimonials slider"
+   ],
+   [
+    "features",
+    "dark mode"
+   ]
+  ]
+ },
+ "automation": {
+  "text": "Can you automate our lead process? When someone fills our Typeform, it should create a deal in HubSpot, send a Slack message to #sales and email the lead a PDF. We get about 200 leads a month. I need this running by the 20th. Our HubSpot admin is Tom, he'll give you access.",
+  "quotes": [
+   [
+    "deliverables",
+    "automate our lead process"
+   ],
+   [
+    "features",
+    "create a deal in HubSpot"
+   ],
+   [
+    "features",
+    "send a Slack message to #sales"
+   ],
+   [
+    "features",
+    "email the lead a PDF"
+   ],
+   [
+    "timeline",
+    "by the 20th"
+   ],
+   [
+    "responsibilities",
+    "Our HubSpot admin is Tom, he'll give you access"
+   ]
+  ]
+ },
+ "video": {
+  "text": "Looking for someone to edit 8 YouTube videos a month, each around 10 minutes. Raw footage will be on Google Drive every Monday. Need captions, intro animation and a thumbnail for each. Turnaround is 48 hours. $60 per video.",
+  "quotes": [
+   [
+    "deliverables",
+    "edit 8 YouTube videos"
+   ],
+   [
+    "deliverables",
+    "Need captions"
+   ],
+   [
+    "deliverables",
+    "intro animation"
+   ],
+   [
+    "deliverables",
+    "thumbnail for each"
+   ],
+   [
+    "content",
+    "Raw footage will be on Google Drive"
+   ],
+   [
+    "timeline",
+    "every Monday"
+   ],
+   [
+    "timeline",
+    "Turnaround is 48 hours"
+   ],
+   [
+    "responsibilities",
+    "$60 per video"
+   ],
+   [
+    "constraints",
+    "8 YouTube videos a month"
+   ]
+  ]
+ },
+ "long": {
+  "text": "Subject: Website redesign for Green Valley Dental\n\nHi team,\n\nThank you for the call yesterday. As discussed, we'd like to redesign our clinic website. The current one was built in 2016 and looks dated.\n\nWhat we need:\n- Home, About, Services (6 services), Team, Contact\n- Online appointment request form\n- Patient reviews pulled from Google\n- Spanish version of all pages\n\nWhat we don't need:\n- E-commerce\n- Patient login\n\nOur receptionist Maria will supply staff photos and bios. We will need you to write the service descriptions, about 150 words each. The site must meet WCAG accessibility standards because we had a complaint last year.\n\nBudget is $6,000 to $8,000. We would like to launch by the end of September, ideally sooner. Dr. Chen signs off on everything.\n\nBest regards,\nKaren Whitfield\nPractice Manager\n(555) 010-4477",
+  "quotes": [
+   [
+    "deliverables",
+    "redesign our clinic website"
+   ],
+   [
+    "features",
+    "Online appointment request form"
+   ],
+   [
+    "features",
+    "Patient reviews pulled from Google"
+   ],
+   [
+    "features",
+    "Spanish version of all pages"
+   ],
+   [
+    "features",
+    "login"
+   ],
+   [
+    "content",
+    "Maria will supply staff photos and bios"
+   ],
+   [
+    "content",
+    "write the service descriptions, about 150 words each"
+   ],
+   [
+    "timeline",
+    "launch by the end of September"
+   ],
+   [
+    "timeline",
+    "sooner"
+   ],
+   [
+    "responsibilities",
+    "Our receptionist Maria will supply staff photos and bios"
+   ],
+   [
+    "responsibilities",
+    "Dr. Chen signs off on everything"
+   ],
+   [
+    "constraints",
+    "must meet WCAG accessibility standards"
+   ],
+   [
+    "constraints",
+    "Budget is $6,000 to $8,000"
+   ]
+  ]
+ },
+ "dash": {
+  "text": "need a dashboard that shows sales by region, top products and refunds. data is in Postgres. only 5 people will use it, all internal, so doesn't need to be pretty. login with google. ideally next.js since thats what we use",
+  "quotes": [
+   [
+    "deliverables",
+    "dashboard"
+   ],
+   [
+    "features",
+    "sales by region"
+   ],
+   [
+    "features",
+    "top products"
+   ],
+   [
+    "features",
+    "refunds"
+   ],
+   [
+    "features",
+    "login with google"
+   ],
+   [
+    "responsibilities",
+    "data is in Postgres"
+   ],
+   [
+    "constraints",
+    "only 5 people"
+   ],
+   [
+    "constraints",
+    "all internal"
+   ],
+   [
+    "constraints",
+    "doesn't need to be pretty"
+   ],
+   [
+    "constraints",
+    "ideally next.js"
+   ]
+  ]
+ }
+}

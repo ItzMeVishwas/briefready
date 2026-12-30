@@ -4,21 +4,26 @@ import { sentenceEnd, sentenceStart } from "./sentences";
 
 export const NEGATION_WINDOW = 35;
 
+/** "It doesn't need to be pretty" lowers a standard. "It doesn't need to be included" leaves something out. */
+const NEED_TO_BE = " (?:need|have) to be(?! (?:there|includ|in |on |part|live|added|built|made|done))";
+/** "We can't move it" describes where the client is stuck, not something they refuse. */
+const STUCK = " (?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))";
+
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
     [
-      "(?:don'?t|do not)(?! forget| rush)",
-      "doesn'?t", "does not", "won'?t", "will not",
+      `(?:don'?t|do not)(?! forget| rush| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
+      `(?:doesn'?t|does not)(?!${NEED_TO_BE})`, "won'?t", "will not",
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
-      "not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)))",
+      "not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}]))",
       "(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than)",
-      "(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| (?:\\w+ )?more than)",
+      `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       "remov(?:e|es|ed|ing)", "get(?:ting)? rid of", "tak(?:e|en|ing) (?:out|off|down)", "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
-      "hold(?:ing)? off", "hardly", "hates?", "stop(?:ped|ping)? (?:using|doing|running|sending)",
+      "hold(?:ing)? off", "hardly", "hates?", "stop(?:ping)? (?:using|doing|running|sending)", "(?<=(?:we|i|they|have|'ve|you) )stopped (?:using|doing|running|sending)",
       "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
@@ -29,7 +34,8 @@ const CUES = new RegExp(
   "u",
 );
 
-const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+\S/;
+const BULLET_MARK = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
+const BULLET = new RegExp(`${BULLET_MARK.source}\\S`);
 
 /** What may follow a cue before its list starts: "don't include a blog, ...", "we don't want a blog, ...". */
 const OPENING_VERB = /^\s*(?:(?:sure|if|whether|that|we|i|need|offer|sell|want|require|include|add|make|build|have|use|put|do|be|to|really|even|any)\b\s*)+/;
@@ -55,6 +61,9 @@ const OWN_OBJECT = new RegExp(
 /** "No blog, but please add a contact form": the client has turned to what they do want, and names it at once. */
 const BUT_WANTED = new RegExp(`\\bbut\\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\\s+)*(?:add|include|need|want|like)\\b${LISTED}$`, "u");
 
+const WHOLE_CLAUSE = /^(?:i|we|you|he|she|they)(?:'ll| will) (?!not\b|never\b)/;
+const COMPARES = /^not like (?:those|these|the|other|some|your)\b/i;
+
 export interface NegationTrigger {
   /** The wording that set off the guard, as offsets into the message. */
   cue: Span;
@@ -67,6 +76,8 @@ export interface NegationGuard {
   isNegated(span: Span): boolean;
   /** The nearest wording that rules this text out, or null when nothing does. */
   trigger(span: Span): NegationTrigger | null;
+  /** Every line the client listed under a heading such as "What we don't need:", without its bullet. */
+  leftOut: Span[];
 }
 
 export function createNegationGuard(text: string, reach = NEGATION_WINDOW): NegationGuard {
@@ -83,7 +94,13 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
 
   /** Whether a nearby cue is plainly about something other than this quote. Any doubt keeps the flag. */
   const isAboutSomethingElse = ([cueStart, cueEnd]: Span, [start, end]: Span) => {
-    if (cueEnd <= start) return BUT_WANTED.test(normalizeText(text.slice(cueEnd, start)).norm);
+    // "Premium looking, not like those cheap ones": it describes the look, and rules out nothing that comes before it.
+    if (cueStart >= start && COMPARES.test(text.slice(cueStart))) return true;
+    if (cueEnd <= start) {
+      const between = normalizeText(text.slice(cueEnd, start)).norm;
+      // "No admin panel for now, we'll manage in a spreadsheet": the quote is a new sentence in all but the full stop.
+      return BUT_WANTED.test(between) || (/[,;]\s*$/.test(between) && WHOLE_CLAUSE.test(normalizeText(text.slice(start, end)).norm));
+    }
     if (cueStart < end) return false;
     const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;
     const between = normalizeText(text.slice(end, cueStart)).norm;
@@ -104,7 +121,30 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     return found.length === 0 ? null : found.reduce((best, next) => (next.distance < best.distance ? next : best));
   };
 
-  return { trigger, isNegated: (span) => trigger(span) !== null };
+  const leftOut = excludedLists.map(({ item: [start, end] }): Span => {
+    const line = text.slice(start, end);
+    return [start + line.match(BULLET_MARK)![0].length, start + line.trimEnd().length];
+  });
+  return { trigger, isNegated: (span) => trigger(span) !== null, leftOut };
+}
+
+/** Words after "no" that name nothing one could build: "no rush", "no idea", "without any trouble". */
+const NOTHING_TO_BUILD =
+  "(?:worry|worries|problems?|ideas?|rush|hurry|thanks?|issues?|doubts?|pressure|stress|limits?|preferences?|deadlines?|budget|clue|experience|trouble|delays?|time|money|need|way|one|matter|longer|more|less|fewer|later|earlier|than|further|surprises?|hidden|extra|fuss|frills|strings|anything|something|nothing|everything|much|many|too|very|really|it|that|this|them|those|these|you|me|us|him|her|people|to|be|being|is|are|not|if|any|such|big|fancy|exceptions?|questions?|changes?|break|compromise|cost|charge|fees?|access|(?!(?:booking|landing|pricing|shipping|billing|messaging|streaming|tracking|marketing|hosting|listing|rating|training)s?(?![\\p{L}]))[\\p{L}]+ing)(?![\\p{L}])";
+const REFUSES = new RegExp(
+  "(?:^|[.!?;,:(]\\s*|\\n\\s*|(?<![\\p{L}])(?:and|but|so|with|also|we|i|please|pls)\\s+)" +
+    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want)|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
+    `((?:(?!${NOTHING_TO_BUILD})[\\p{L}][\\p{L}-]*(?: (?!(?:for|yet|at|right|please|pls|this|either|needed|required|necessary|thanks|now|because|since|as)(?![\\p{L}]))(?=[\\p{L}]))?){1,3})` +
+    "(?=\\s+(?:for now|yet|at the moment|right now|please|pls|this time|either|needed|required|necessary|thanks)(?![\\p{L}])|\\s*(?:[.,;!?\\n)]|$))",
+  "giu",
+);
+
+/** What the client names right after "no", "skip" or "we don't need": "No admin panel for now". */
+export function findRefused(text: string): Span[] {
+  return Array.from(text.matchAll(REFUSES), (m): Span => {
+    const start = m.index + m[0].length - m[1].length;
+    return [start, start + m[1].trimEnd().length];
+  });
 }
 
 /** Bullets under a heading such as "Don't include:" inherit its negation. */

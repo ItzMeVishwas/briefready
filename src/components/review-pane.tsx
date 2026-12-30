@@ -12,6 +12,7 @@ import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
+import { LEFT_OUT } from "@/lib/gate/verifier";
 import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
@@ -294,7 +295,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             </span>
           )}
           {item.exclusionFlag && item.span ? (
-            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} />
+            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason === LEFT_OUT} />
           ) : (
             item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
           )}
@@ -318,16 +319,19 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
 }
 
 /** Names the exact wording that raised the flag, so the user can judge it without hunting for it. */
-function ExclusionReason({ text, span, details, hidden, decided }: {
+function ExclusionReason({ text, span, details, hidden, decided, listed }: {
   text: string;
   span: Span;
   details: Replacement[];
   hidden: boolean;
   /** The user has already said whether it is in or out, so there is nothing left to check. */
   decided: boolean;
+  /** The words stand on the client's own list of things to leave out. */
+  listed: boolean;
 }) {
   const found = exclusionTrigger(text, span);
   const quote = <>“<PiiText text={text} span={span} details={details} hidden={hidden} />”</>;
+  if (listed && !decided) return <span data-trigger className="basis-full leading-snug text-body">{LEFT_OUT}</span>;
   return (
     <span data-trigger className="basis-full leading-snug text-body">
       {!found ? (

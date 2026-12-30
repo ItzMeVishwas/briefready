@@ -21,6 +21,8 @@ const LEXICON: Entry[] = [
       "modern", "contemporary", "clean", "fresh", "sleek", "nice", "cool", "elegant", "stylish", "classy",
       "beautiful", "attractive", "eye-catching", "premium", "professional(?:-looking)?", "minimal(?:ist)?",
       "unique", "engaging", "good-looking", "high[- ]quality",
+      "not like (?:those|these|the|other|some|your)(?: [\\p{L}-]+){1,3}",
+      "(?:nothing|not) too (?!much|many|long|big|large|compl|expensive|pricey|costly|urgent|soon|late|sure|far|hard|worried|fussed)[\\p{L}-]+",
     ],
   },
   {
@@ -34,6 +36,7 @@ const LEXICON: Entry[] = [
     patterns: [
       "simple", "basic", "standard", "flexible", `small(?! (?:[\\p{L}-]+ )?${ORGANISATION})`, "a few", "a couple of", "some kind of",
       "etc", "and so on", "and more", "something like",
+      "(?:nothing|not) too (?:much|long|big|large|complicated|complex)", "not too many(?: [\\p{L}-]+)?",
     ],
   },
   {
@@ -41,7 +44,7 @@ const LEXICON: Entry[] = [
     risk: "Urgent, but no date. Risk: the client expects it sooner than you planned, and quality checks get cut.",
     patterns: [
       "as soon as possible", "asap+", "quick(?:ly)?", "fast+(?![- ]food)", "urgent(?:ly)?", "immediately",
-      "right away", "in a hurry", "rush(?:ed)?", "soon(?:er|est)?",
+      "right away", "in a hurry", "rush(?:ed)?", "(?:(?:ideally|preferably|or|even) )?soon(?:er|est)?",
     ],
   },
   {
@@ -67,7 +70,7 @@ const LEXICON: Entry[] = [
     risk: "No figure behind it. Risk: the quote lands far from what the client had in mind.",
     patterns: [
       "cheap(?:ly)?", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
-      "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]",
+      "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]", "(?:nothing|not) too (?:expensive|pricey|costly)",
       "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited)",
     ],
   },
@@ -81,14 +84,50 @@ const COMPILED = LEXICON.map((entry) => ({
 /** "No rush" and "not urgent" say the opposite of urgent, so they are no reason to ask for a sooner date. */
 const NOT_URGENT = /(?:\b(?:no|not|never|without)|n['\u2019]?t)\s+(?:(?:an?|any|in|need|to|really|super|very|that|so|too)\s+)*$/i;
 
+/** "Should open fast" is about the site, not about the deadline. */
+const SPEED_WORD = /^(?:fast+|quick(?:ly)?)$/i;
+const SPEED_BEFORE = /(?:\b(?:loads?|loading|opens?|opening|runs?|running|responds?)|\b(?:site|website|pages?|app|it) (?:should|must|has to|needs to|to) (?:be|feel))\s+(?:(?:very|really|super|so)\s+)?$/i;
+const SPEED_AFTER = /^[\s-](?:loading|load times?|website|site|pages?|checkout|search|on (?:mobile|phones?|slow))\b/i;
+const SPEED: Pick<Entry, "category" | "risk"> = {
+  category: "style",
+  risk: "No number behind it. Risk: the client can reject finished work as \u201cnot fast enough\u201d.",
+};
+
+/** "Skip the sponsor page this year": the time belongs to what is left out, so it is no date for the project. */
+const LEFT_OUT_THEN =
+  /\b(?:skip|drop|no|without|exclude|leave out|forget|(?:don['\u2019]?t|do not) (?:need|want|include|add|build))\s+(?:(?!(?:launch|live|deliver|finish|rush|later|less|more|fewer|longer|than|problem|it|before|by|until|till|to|but|and)\b)[\p{L}'\u2019-]+\s+){1,5}$/iu;
+export const isLeftOutMoment = (text: string, start: number) => LEFT_OUT_THEN.test(text.slice(0, start));
+
+const KNOWN = "uber|ola|airbnb|amazon|flipkart|netflix|instagram|facebook|tinder|zomato|swiggy|whatsapp|tiktok|youtube|linkedin|twitter|spotify|etsy|shopify|notion|slack|trello|apple|google|canva|duolingo|doordash|ebay|reddit|pinterest|myntra|paytm|craigslist|upwork|fiverr|booking\\.com";
+const PRODUCT = `(?:\\p{Lu}[\\p{L}\\p{N}&'\u2019.-]*[\\p{L}\\p{N}](?:[ ]\\p{Lu}[\\p{L}\\p{N}]+){0,2}|(?:${KNOWN})(?![\\p{L}\\p{N}]))`;
+/** "An app like Uber", "an Airbnb clone". Names need their capital here, so this reads the original text. */
+const COMPARISONS = [
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:[Jj]ust|[Ee]xactly|[Ss]omething) )?(?:[Ll]ike|[Ss]imilar to|[Aa] clone of|[Cc]lone of) (?:an? )?${PRODUCT}`, "gu"),
+  new RegExp(`(?<![\\p{L}\\p{N}]|[Ll]ike )${PRODUCT}(?: clone|-like| for (?=dog|pet|home|farm|student|doctor|local)[\\p{L}]+)(?![\\p{L}\\p{N}])`, "gu"),
+];
+/** "We'd like Priya to check it" and "tools like Slack" compare nothing. */
+const NOT_A_COMPARISON = /(?:['\u2019]d|\b(?:would|we|i|you|they|people|users?|customers?|clients?|partner|also|both|really|tools|platforms|software|services|channels|cities|days|holidays|not))\s+$/i;
+const COMPARISON: Pick<Entry, "category" | "risk"> = {
+  category: "comparison",
+  risk: "Another product is not a list of features. Risk: the client expects all of it for the price of a first version.",
+};
+
 /** Finds vague wording with exact offsets. When matches overlap, the longest phrase wins. */
 export function scanAmbiguity(text: string): VagueTerm[] {
   const normalized = normalizeText(text);
-  const found = COMPILED.flatMap(({ regex, category, risk }) =>
+  const comparisons = COMPARISONS.flatMap((pattern) =>
+    Array.from(text.matchAll(pattern), (m) => ({ start: m.index, end: m.index + m[0].length, ...COMPARISON })),
+  ).filter(({ start }) => !NOT_A_COMPARISON.test(text.slice(0, start)));
+  const words = COMPILED.flatMap(({ regex, category, risk }) =>
     matchSpans(normalized, regex)
       .filter(([start]) => category !== "urgency" || !NOT_URGENT.test(text.slice(0, start)))
-      .map(([start, end]) => ({ start, end, category, risk })),
-  ).sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+      .filter(([start]) => category !== "soft-date" || !isLeftOutMoment(text, start))
+      .map(([start, end]) => {
+        const isSpeed = SPEED_WORD.test(text.slice(start, end)) && (SPEED_BEFORE.test(text.slice(0, start)) || SPEED_AFTER.test(text.slice(end)));
+        return { start, end, category, risk, ...(isSpeed && SPEED) };
+      }),
+  );
+  const found = [...words, ...comparisons].sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
 
   const kept: typeof found = [];
   for (const candidate of found) {
@@ -114,6 +153,7 @@ export const vagueCause = (term: VagueTerm) => term.risk.split(" Risk:")[0];
 const IMPACT: Record<VagueCategory, string> = {
   style: "Endless Revisions",
   scope: "Unbounded Effort",
+  comparison: "Unbounded Effort",
   urgency: "Rushed Delivery",
   "soft-date": "No Launch Date",
   budget: "Blocks Quote",

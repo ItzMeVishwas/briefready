@@ -26,7 +26,7 @@ import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
-import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
+import { askedLines, briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
 import { currentHistory, currentState, dispatch, setHistory, step as stepBack, useTimeline, useWorkspace } from "@/lib/workspace/store";
 import { openPoints } from "@/lib/workspace/walkthrough";
 import { Bench } from "./bench";
@@ -431,7 +431,7 @@ export function Workspace() {
             keywords: "clipboard follow-up client",
             icon: ClipboardCopy,
             run: () => {
-              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone);
+              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone, askedLines(state));
               if (text) void copy("Questions", text);
               else setNotice("Tick at least one question first");
             },

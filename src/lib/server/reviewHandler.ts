@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_INPUT_CHARS } from "../dimensions";
-import { RULES_ONLY_ENGINE, rulesOnly } from "../fallback/rulesOnly";
+import { withoutModel } from "../fallback/asks";
+import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import type { ExtractionResult, Extractor } from "../llm/groq";
 import { buildReview } from "../review";
 import type { ReviewResponse } from "../schema";
@@ -61,7 +62,7 @@ export function createReviewHandler(extract: Extractor, now: () => number = Date
     const key = cache.key(text);
     const hit = request.headers.get("x-bypass-cache") === "1" ? undefined : cache.get(key);
     const result = hit ?? {
-      ...(await extract(text).catch(() => ({ engine: RULES_ONLY_ENGINE, proposals: rulesOnly(text) }))),
+      ...(await extract(text).catch(() => ({ engine: RULES_ONLY_ENGINE, proposals: withoutModel(text) }))),
       at: now(),
     };
     if (!hit && result.engine !== RULES_ONLY_ENGINE) cache.set(key, result);

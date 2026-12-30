@@ -1,18 +1,13 @@
 import { DIMENSION_IDS, type DimensionId } from "./dimensions";
-import { isLimit, rulesOnly } from "./fallback/rulesOnly";
+import { namesPages, rulesOnly } from "./fallback/rulesOnly";
+import { fileUnder, fileVague } from "./filing";
+import { inContext } from "./gate/context";
 import { findClashingLaunchDates } from "./gate/dates";
+import { createNegationGuard, findRefused } from "./gate/negation";
 import { normalizeText } from "./gate/normalize";
-import { DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, summarize, verifyProposals } from "./gate/verifier";
-import { scanAmbiguity, vagueCause } from "./scanner/ambiguity";
-import type { Proposal, ReviewItem, ReviewResponse, Span, VagueCategory, VagueTerm } from "./schema";
-
-const CATEGORY_DIMENSION: Record<VagueCategory, DimensionId> = {
-  style: "done",
-  scope: "constraints",
-  budget: "constraints",
-  urgency: "timeline",
-  "soft-date": "timeline",
-};
+import { DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, verifyProposals } from "./gate/verifier";
+import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
+import type { Proposal, ReviewItem, ReviewResponse, Span, VagueTerm } from "./schema";
 
 export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
   verifiedQuotes: number;
@@ -21,8 +16,10 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 };
 
 /** Runs proposals through the gate, then guarantees all 7 dimensions and every vague term are covered. */
-export function buildReview(text: string, proposals: Proposal[]): ReviewCore {
+export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
+  const { leftOut } = createNegationGuard(text);
+  const proposals = claims.flatMap((claim) => standAlone(text, claim, leftOut) ?? []);
   const answers = verifyProposals(text, proposals, vagueTerms).items;
   // The built-in rules read the same message through the same gate. They only fill in what the model blurred or skipped.
   const known = verifyProposals(text, rulesOnly(text), vagueTerms).items;
@@ -30,7 +27,7 @@ export function buildReview(text: string, proposals: Proposal[]): ReviewCore {
 
   const proposed = answers
     .flatMap((item, i) => (proposals[i].status === "Confirmed" && factsWithin(text, item, facts, vagueTerms)) || [item])
-    .map(refile);
+    .map((item) => ({ ...item, dimension: fileUnder(text, item) }));
   const limits = known.filter(
     ({ dimension, span }) =>
       dimension === "constraints" && span &&
@@ -40,12 +37,25 @@ export function buildReview(text: string, proposals: Proposal[]): ReviewCore {
     ({ dimension, span, exclusionFlag }) =>
       exclusionFlag && THINGS.includes(dimension) && !proposed.some((i) => i.exclusionFlag && overlaps(i.span, span)),
   );
-  const flagged = [...proposed, ...exclusions].filter((i) => i.exclusionFlag);
-  const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...exclusions]);
+  // Pages the message lists and promises it makes are read from the message too, in case the model passed over them.
+  const has = (dimension: DimensionId) => proposed.some((i) => i.dimension === dimension && i.span);
+  const passedOver = facts.filter(
+    ({ dimension, span, sourceQuote }) =>
+      (dimension === "deliverables" && namesPages(sourceQuote!) && sourceQuote!.includes(",") && !proposed.some((i) => overlaps(i.span, span))) ||
+      (dimension === "responsibilities" && !has("responsibilities")),
+  );
+  const ruledOut = [...proposed, ...exclusions].filter((i) => i.exclusionFlag);
+  const refused = [...leftOut, ...findRefused(text)]
+    .filter((span, i, all) => !ruledOut.some((o) => overlaps(o.span, span)) && !all.slice(0, i).some((o) => overlaps(o, span)))
+    .flatMap((span) => verifyProposals(text, [asClaim("features", text.slice(...span))], vagueTerms).items)
+    .filter((i) => i.exclusionFlag);
+  const flagged = [...ruledOut, ...refused];
+  const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...exclusions, ...refused])
+    .map((i) => (i.exclusionFlag && leftOut.some(([s, e]) => i.span![0] === s && i.span![1] === e) ? { ...i, reason: LEFT_OUT } : i));
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
   const uncovered = [
-    ...vagueTerms.map((t) => unclearItem(text, CATEGORY_DIMENSION[t.category], [t.start, t.end], vagueCause(t))),
+    ...vagueTerms.map((t) => unclearItem(text, fileVague(text, t, facts), [t.start, t.end], vagueCause(t))),
     ...findClashingLaunchDates(text).map((span) => unclearItem(text, "timeline", span, DATE_CLASH)),
   ].filter(({ span }) => !gated.some((i) => overlaps(i.span, span)));
 
@@ -89,9 +99,19 @@ function repeatsExclusion({ blockedClaim, reason }: ReviewItem, exclusions: Revi
   return exclusions.some((i) => findQuoteSpans(i.sourceQuote ?? "", thing).length > 0);
 }
 
-/** Models sometimes file a limit as the finish line, which would hide the question about who signs off. */
-function refile(item: ReviewItem): ReviewItem {
-  return item.dimension === "done" && item.sourceQuote && isLimit(item.sourceQuote) ? { ...item, dimension: "constraints" } : item;
+const asClaim = (dimension: DimensionId, sourceQuote: string): Proposal => ({ dimension, claim: sourceQuote, status: "Confirmed", sourceQuote });
+
+/**
+ * The claim with a quote that can be read without the message beside it, or null when it is no point of its own:
+ * in "skip the sponsor page this year", the year is not a date for the project.
+ */
+function standAlone(text: string, claim: Proposal, leftOut: Span[]): Proposal | null {
+  const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
+  if (!span) return claim;
+  if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
+  const line = leftOut.find(([s, e]) => span[0] >= s && span[1] <= e && e - s <= 80);
+  const wider = line ?? inContext(text, span);
+  return wider === span ? claim : { ...claim, sourceQuote: text.slice(...wider) };
 }
 
 function unclearItem(text: string, dimension: DimensionId, span: Span, reason: string) {

@@ -21,12 +21,19 @@ export function dateKey(phrase: string): { kind: string; value: string } | null 
   return null;
 }
 
+/** Nothing but a date and the small words around it, such as "by April 1" or "12-13 June". */
+export function isBareDate(phrase: string): boolean {
+  return dateKey(phrase) !== null && !/[a-z]{2}/i.test(
+    [MONTH_FIRST, DAY_FIRST, NUMERIC, WEEKDAY].reduce((rest, p) => rest.replace(p, " "), phrase).replace(/\b(?:on|by|before|until|till|from|in|the|of|and|to|next|this|\d{4})\b/gi, " "),
+  );
+}
+
 function monthDay(month: string, day: string) {
   return { kind: "month-day", value: `${MONTHS.indexOf(month.toLowerCase())}-${Number(day)}` };
 }
 
 const MILESTONE =
-  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|call|event)\b/i;
+  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|meets?|call|event|conference|festival|wedding|exhibition|expo|fair|workshop|webinar|anniversary|party|files?|assets?|figma|send|suppl(?:y|ies)|provides?)\b/i;
 
 /** True when the words around a date describe an interim step, not the launch. */
 export function isMilestone(text: string, [start, end]: Span): boolean {

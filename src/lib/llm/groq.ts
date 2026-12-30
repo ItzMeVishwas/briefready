@@ -1,7 +1,8 @@
 import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions";
 import { z } from "zod";
-import { RULES_ONLY_ENGINE, rulesOnly } from "../fallback/rulesOnly";
+import { withoutModel } from "../fallback/asks";
+import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import { extractionSchema, type Proposal } from "../schema";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
 
@@ -83,7 +84,7 @@ export function createExtractor(call: CompletionCall | null, now: () => number =
         if (status === 401 || status === 403) break;
       }
     }
-    return { engine: RULES_ONLY_ENGINE, proposals: rulesOnly(text) };
+    return { engine: RULES_ONLY_ENGINE, proposals: withoutModel(text) };
   };
 }
 

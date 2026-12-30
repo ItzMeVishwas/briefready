@@ -38,7 +38,8 @@ export function hasSubstance(needle: string): boolean {
 /** Display label: the quote itself, tidied. The model's own wording is never used. */
 export function labelFromQuote(quote: string): string {
   const tidy = quote.replace(/\s+/g, " ").replace(/^[\s,;:.\-]+|[\s,;:.]+$/g, "");
-  return tidy.charAt(0).toUpperCase() + tidy.slice(1);
+  // "iOS" and "iPhone" are spelled that way.
+  return /^\p{Ll}\p{Lu}/u.test(tidy) ? tidy : tidy.charAt(0).toUpperCase() + tidy.slice(1);
 }
 
 export interface GateResult {
@@ -137,6 +138,7 @@ function missing(
   return { ...base, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, blockedClaim, reason };
 }
 
+export const LEFT_OUT = "The client lists this as something to leave out.";
 export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";
 export const UNDECIDED = "The message has not decided on this.";
 export const MENTIONED = "Mentioned, but the message does not ask for it.";

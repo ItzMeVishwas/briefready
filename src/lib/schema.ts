@@ -38,7 +38,7 @@ export const reviewItemSchema = z.object({
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
-export const VAGUE_CATEGORIES = ["style", "scope", "urgency", "soft-date", "budget"] as const;
+export const VAGUE_CATEGORIES = ["style", "scope", "comparison", "urgency", "soft-date", "budget"] as const;
 export type VagueCategory = (typeof VAGUE_CATEGORIES)[number];
 
 export const vagueTermSchema = z.object({

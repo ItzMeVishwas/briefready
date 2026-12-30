@@ -8,7 +8,7 @@ export type Doubt = "undecided" | "mentioned";
 
 const OPENS =
   "maybe|perhaps|possibly|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
-  "undecided (?:on|about|if|whether)|(?:haven'?t|have not|hasn'?t|has not|yet to) decided? (?:on|about|if|whether)|" +
+  "ideally|preferably|undecided (?:on|about|if|whether)|(?:haven'?t|have not|hasn'?t|has not|yet to) decided? (?:on|about|if|whether)|" +
   "(?:do|would|will) (?:we|i) (?:really |even |actually )?(?:need|want)|should (?:we|i) (?:have|add|include|get|do|build|make)|" +
   "(?:decid|choos)(?:e|ing) between|torn between|either(?! way)|too (?:early|soon) (?:for|to)|park(?= (?:the|that|this|our|any) )|quoted (?:us|me)|" +
   "let (?:me|us) (?:check|ask|think|confirm|see)|check with|need to (?:check|ask|decide|think|confirm)|get back to (?:you|u) (?:on|about)|" +
@@ -31,7 +31,7 @@ const ONE_OF_TWO_SECOND = /(?<![\p{L}])(?:an?|the) [\p{L}\p{N}-]+(?: [\p{L}\p{N}
 
 /** A question that asks for work, as in "can you build a site with a map?", is a request like any other. */
 const ASKS_FOR_WORK =
-  /(?<![\p{L}])(?:(?:can|could|would|will) (?:you|u|we|i|it|this|that|the [\p{L}]+) (?:guys |please |pls |kindly |also |just )*(?:make|build|add|create|design|develop|do|include|put|set up|get|have|help|redo|redesign|fix|be|go|launch|finish|quote|deliver)|you (?:could|can) (?:please )?(?:make|build|add|create|design|do|help)|looking for|(?:would|'d) (?:like|love))(?![\p{L}])|^\s*(?:please |pls |hi,? |hey,? |hello,? |also )*(?:add|build|make|create|include|design|develop|launch) /u;
+  /(?<![\p{L}])(?:(?:can|could|would|will) (?:you|u|we|i|it|this|that|the [\p{L}]+) (?:guys |please |pls |kindly |also |just )*(?:make|build|add|create|design|develop|do|include|put|set up|get|have|help|redo|redesign|fix|be|go|launch|finish|quote|deliver|automate|connect|integrate|edit|write|translate|migrate|move|update|improve|change|remove|record|draw|handle|manage|run)|you (?:could|can) (?:please )?(?:make|build|add|create|design|do|help)|looking for|(?:would|'d) (?:like|love))(?![\p{L}])|^\s*(?:please |pls |hi,? |hey,? |hello,? |also )*(?:add|build|make|create|include|design|develop|launch) /u;
 const STATES_A_NEED = /(?<!(?<![\p{L}])(?:do|does|would|will|should|if|whether|what|which|why) (?:we|i|you|they|it) (?:[\p{L}]+ )?)(?<![\p{L}])(?:needs?|want)(?![\p{L}])/u;
 /** "A newsletter? Honestly no." and "We need an app. I disagree." take back the sentence before them. */
 const TAKEN_BACK =
@@ -43,6 +43,10 @@ const SOMEONE_ELSE =
 const REQUEST = `${NEW_THOUGHT}|add|need|want|make|build|include`;
 const MENTIONED = after(SOMEONE_ELSE, REQUEST);
 const ALREADY_THERE = after("already (?:have|has|got|use|using|own)", REQUEST);
+/** "Ideally next.js": a wish, wherever the quote starts. */
+const WISH = /^\s*(?:ideally|preferably)(?![\p{L}])/u;
+/** "We don't have a blog yet" says what is there today. It does not ask for one. */
+const NOT_THERE_YET = /(?:don'?t|do not|haven'?t|have not) (?:have|got)(?: [\p{L}-]+){0,2} $/u;
 const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
 
 /**
@@ -54,14 +58,14 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
   const to = sentenceEnd(text, end);
   const before = normalizeText(text.slice(from, start)).norm;
   const rest = normalizeText(text.slice(end, to)).norm;
-  if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest)) return "undecided";
+  if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normalizeText(text.slice(start, end)).norm)) return "undecided";
   if (ONE_OF_TWO_FIRST.test(rest) || ONE_OF_TWO_SECOND.test(before)) return "undecided";
   if (text[to] === "?") {
     const question = normalizeText(text.slice(from, to)).norm;
     if (!ASKS_FOR_WORK.test(question) && !STATES_A_NEED.test(question)) return "undecided";
   }
   if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
-  if (MENTIONED.test(before) || LEFT_ALONE.test(rest)) return "mentioned";
+  if (MENTIONED.test(before) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
   return toBuild && ALREADY_THERE.test(before) ? "mentioned" : null;
 }

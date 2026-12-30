@@ -15,8 +15,14 @@ const BUDGET = `between ${MONEY} and ${MONEY}|(?:(?:(?:can'?t|cannot) (?:spend|p
 /** Up to two describing words, so "student testimonials" is kept whole. */
 const NOUN = "(?:(?!(?:a|an|and|the|with|for|or|my|our|your|need|needs|want|include|add|some|any|of|to|in|on|is|are|like|then|also|we|have|has|make|build|simple|basic|modern|clean|nice|quick|fresh|sleek|minimal|no|not|without|skip|don't|i|you|they|will|can|should|must|send|provide|supply|share|give|write|upload|post)\\b)[\\p{L}]+[ -]){0,2}";
 
+const PAGE = "(?:home ?page|home|about(?: us| me)?|services?|team|contact(?: us)?|blog|gallery|portfolio|pricing|prices|faqs?|menu|shop|testimonials|reviews|careers|events|news|courses?|products?|work|projects?|privacy(?: policy)?|terms)(?: ?\\([^)\\n]{1,30}\\))?";
+/** "Home, About, Services (6 services), Team, Contact" is one answer: which pages there are. */
+const PAGE_LIST = `${PAGE}(?: ?(?:,|/|&|\\+|,? and) ?${PAGE}){2,}(?: pages)?`;
+const HANDS_OVER = "(?:photos?|pics|pictures|images|videos?|logo|content|text|copy|files?|menu|material) ";
+
 const RULES: Record<DimensionId, string[]> = {
   deliverables: [
+    PAGE_LIST,
     `\\d+[ -]pages?(?: website| site)?`,
     `(?:landing|home|about|contact|course|product|service|menu|pricing|appointment|faq)[ -]?pages?`,
     "websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "portfolio(?: site| website)?", "online (?:store|shop|menu)",
@@ -33,9 +39,12 @@ const RULES: Record<DimensionId, string[]> = {
   timeline: [
     `\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}(?: \\d{4})?`, `${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?`,
     "\\d{4}-\\d{2}-\\d{2}", "\\d{1,2}/\\d{1,2}/\\d{2,4}", "(?:by|on|before) (?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day",
+    "(?:by|before|on) the \\d{1,2}(?:st|nd|rd|th)",
+    "(?:by|before) (?:black friday|cyber monday|christmas|diwali|eid|easter|thanksgiving|halloween|holi|new year(?:'s eve)?|valentine'?s day)",
   ],
   responsibilities: [
-    "(?:(?:i|we|you)'ll|(?:i|we|you|my (?:sister|brother|partner|team|wife|husband|assistant|designer)|our (?:team|designer|manager)) (?:will|can|should|must)) (?:send|provide|supply|write|handle|share|approve|host|maintain|manage|update)[^.!?,;]{0,60}",
+    "(?:(?:dr|mr|mrs|ms|prof)\\.? )?[\\p{L}]+(?: [\\p{L}]+)? (?:signs? off|(?:will|must|has to) (?:sign off|approve)|approves)[^.!?,;]{0,40}",
+    `(?:${HANDS_OVER})?(?:(?:i|we|you)'ll|(?:i|we|you|my (?:sister|brother|partner|team|wife|husband|assistant|designer)|our (?:team|designer|manager)) (?:will|can|should|must)) (?:send|provide|supply|write|handle|share|approve|host|maintain|manage|update)[^.!?,;]{0,60}`,
   ],
   constraints: [
     BUDGET, "mobile[- ]friendly", "mobile[- ]responsive", "responsive", "wordpress", "shopify", "wix", "webflow",
@@ -49,6 +58,10 @@ const RULES: Record<DimensionId, string[]> = {
 /** What the client promises to hand over, such as "I will send the logo". */
 export const SUPPLIES = /^(?!you\b).*\b(?:send|provide|supply|share)\b/i;
 const MATERIAL = /^(?:logo|brochure)$/i;
+
+const PAGES = new RegExp(`^${PAGE}$|${PAGE_LIST}`, "iu");
+/** Whether a quote names pages, on its own or as a list. */
+export const namesPages = (quote: string) => PAGES.test(quote.trim());
 
 const LIMIT = new RegExp(`^(?:${RULES.constraints.join("|")})$`, "iu");
 

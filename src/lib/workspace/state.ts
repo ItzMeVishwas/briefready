@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { askedBack, clientQuestions, type ClientQuestion } from "../composer/asked";
 import { briefText, checklistItems, itemText, type BriefDocument } from "../composer/brief";
 import { composeQuestions, PRIORITIES, TONES, type Priority, type Question, type QuestionFormat, type QuestionTone } from "../composer/questions";
 import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
@@ -332,6 +333,17 @@ export function questionRows(state: WorkspaceState): QuestionRow[] {
     .filter((q) => !removed.includes(q.id))
     .map((q) => ({ ...q, included: !skipped.includes(q.id) }))
     .sort((a, b) => a.priority.localeCompare(b.priority));
+}
+
+/** What the client asked the user, and whether the reply takes it up. */
+export function askedRows(state: WorkspaceState): Array<ClientQuestion & { included: boolean }> {
+  if (!state.reviewed) return [];
+  return clientQuestions(state.reviewed.text).map((q) => ({ ...q, included: !state.questions.skipped.includes(q.id) }));
+}
+
+/** The lines of the reply that answer the client's own questions. */
+export function askedLines(state: WorkspaceState): string[] {
+  return state.reviewed ? askedBack(state.reviewed.text, askedRows(state).filter((q) => q.included)) : [];
 }
 
 /** The question that would settle an open item, whether or not it is in the message now. Null when there is none. */
