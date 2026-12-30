@@ -17,7 +17,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 5. Select words in the message that the review missed and choose **Add to Review**. The gate checks them like any other quote.
 6. Under **Brief**, open **Export** and select **Copy Brief Link**. Open the link in another window: that browser looks up every quote again.
 7. Under **Reply**, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
-8. Still under **Reply**, select **Try It as Your Client**. Answer the first question with "something modern" and see what it says. Then send your answers to the workspace and watch the brief fill.
+8. Still under **Reply**, select **Try It as Your Client**. Answer the first question with "something modern" and see what it says. Then send your answers to the workspace and watch the brief fill. To answer on your own phone, select **QR Code** and point its camera at the screen.
 
 The sun or moon in the top bar switches between the dark and the light theme.
 
@@ -27,9 +27,9 @@ Press **Ctrl+K** (**⌘K** on a Mac) for the command menu. The whole path from p
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page. In the 3D hero, the salon message passes through the gate and becomes a brief. You can scrub it back and forth, and throw your own claim at it. Below it, a client's answers light up seven bars of glass as you scroll, one for each part of the brief, and the bars close into one block when every part is clear. Further down are a tour of real screenshots that wipes between the two themes, demos that run the real checks on every keystroke, and what the check still gets wrong, with numbers. |
+| `/` | Landing page. The brief stands there as seven bars of glass, one for each part. The words of the salon message fly into the bars they prove. You can scrub that back and forth, and throw your own claim at it. As you scroll on, the guesses of a general AI smash on the glass, and then a client's answers fill the bars that are still open, until all seven close into one block. Further down are real screenshots, a slab of glass where you can watch the check look for a claim line by line, and what the check still gets wrong, with numbers. |
 | `/workspace` | The product. The client's message stays on the left, and the review, the brief and the reply each get the full panel beside it. The session is kept in this browser only. |
-| `/answer#…` | The page your client opens. One question at a time, with the brief taking shape beside it. The questions are packed into the link after the `#`, so nothing is stored. |
+| `/answer#…` | The page your client opens. One question at a time, with the brief taking shape beside it in the same glass. The questions are packed into the link after the `#`, so nothing is stored. |
 | `/brief#…` | A finished brief, read-only. The whole brief is packed into the link after the `#`, a part of an address that browsers never send to a server. |
 | `/workspace?sample=case-1` to `case-4` | Opens the workspace and reviews that sample at once. |
 | `/api/review` | Stateless review endpoint. |
@@ -39,7 +39,7 @@ Every quote, position and question on the landing page is worked out by the same
 
 There are two themes, dark and light, with one switch. The choice is remembered, and it is in place before the first paint. The 3D scenes repaint with it.
 
-The two 3D scenes use plain Three.js in `src/lib/three/`, with shaders written for them. In the hero, rays are traced through a block of glass and bend a little differently for each colour. In the second scene they are traced through all seven bars, so the bars are seen through each other and in the floor. Only one scene is in the graphics card at a time: the hero gives its place up once it is out of sight and the other one is near. Scenes pause when hidden and free their graphics memory when you leave the page. A still picture and a plain list take over when WebGL is missing, when the processor has to draw in place of a graphics card, or when reduced motion is on. Phones get the first scene and the list.
+The 3D uses plain Three.js in `src/lib/three/`, with shaders written for it. Rays are traced through all seven bars of glass, so the bars are seen through each other and in the floor, and the words inside them bend like the glass does. The same glass stands in the workspace and on the client's page, where a bar fills when its part is settled. Made-up claims are panes that crack from the point where they hit, with their letters still on the pieces. Only one scene is in the graphics card at a time. Scenes pause when hidden and free their graphics memory when you leave the page. A still picture or a flat drawing takes over when WebGL is missing, when the processor has to draw in place of a graphics card, or when reduced motion is on. Phones get the opening scene, and drawings after that.
 
 ## How it works
 
@@ -120,6 +120,7 @@ These parts changed or were added along the way:
 | The client answers through a link | The review ended with "copy these questions", so the brief was never finished inside the product. |
 | The built-in rules read along while you type | The first screen was a large empty box until you pressed a button. |
 | Samples are answered from a shared copy | Each review uses Groq quota. Many visitors opening the same sample could have used it up. |
+| A QR code for the answer link, and a reminder to copy | A link in an email is quick to miss. In a meeting, the client can scan the screen and answer on their own phone. |
 | The tools under "See the proof" | They let a reader check the claims on this page instead of trusting them. |
 
 ## Named for Round 3, not built yet
@@ -137,6 +138,8 @@ Today's closest features do less. The answer link only takes answers to the ques
 | Feature | What it does |
 |---|---|
 | Answer link | Your message to the client can carry a link. It opens a page that asks one question at a time and shows the brief filling up. No account is needed. |
+| QR code | Shows the answer link as a code for a phone's camera, for a client who sits next to you. It is drawn in the browser, so the link goes to no other service. It appears when the link is short enough to scan, up to 1,400 characters. |
+| Reminder | A short, friendly message to copy for a client who has not answered, with the number of open questions and the link. Without the link, it repeats the three that matter most. The app never sends it. |
 | Vague answers come back | The rules that read the message also read the client's answer as they type. "Soon" is asked for a date, and "something modern" for an example, before it ever reaches you. So are a question back, a bare date where none was asked for, and a word or two that name nothing from a project. |
 | Answers as proof | The client's answers come back in a second link. You see each one against its question before you add it. In the brief it is marked as the client's answer, never as a quote from the message, and a vague one stays `Unclear`. |
 | Live reading | While you type or paste, the built-in rules fill in the seven parts beside the box. This happens in your browser, before anything is sent. |
@@ -146,7 +149,7 @@ Today's closest features do less. The answer link only takes answers to the ques
 | Questions that fit the work | Every part that is still open gets a question, so a brief can always be finished through the link. The wording follows the kind of work: a photographer's client is asked which moments must be in the pictures, not which pages the site needs. |
 | They asked you | Questions the client put to you, such as "how much and how fast?", are quoted in the reply. A question about price or time gets no number, only the reason it has to wait. The rest leave a marked space for your answer. |
 | Often left out of a brief | Four gaps that commonly cause trouble later: rounds of changes, payment, access and upkeep. Each appears only when the message does not mention it, and is added only when you select it. |
-| Seven slabs | The seven parts as slabs in 3D. A settled part is solid and an open one is an outline. The same slabs show on the first screen, under a short message and on the client's page. |
+| Seven bars of glass | The seven parts of the brief in 3D, on the first screen, beside a message that leaves room for them, and on the client's page. A settled part is solid glass with the words in it, and an open one is an outline. During a review a light reads along the bars. Select one to go to that part. |
 | Undo and redo | The last 100 edits to a review. Settings and the text in the box are left alone. |
 | Brief link | A read-only page to send. It is checked again in the reader's browser: each line says whether its words are in the message, or that the sender wrote it. Personal details stay as tokens while PII Guard is on. |
 | Name suggestions | PII Guard points out names in greetings, introductions and sign-offs. Nothing is hidden until you select one. |
@@ -209,7 +212,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 1,539 tests in 67 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 1,572 tests in 72 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 39 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
@@ -228,6 +231,7 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - PII Guard finds emails and common Indian, US, UK and international phone formats. It suggests names it sees in greetings, introductions and sign-offs, but it misses others and it does not find addresses: add names under **Hide names**.
 - The built-in rules read the message by its wording and find fewer details than the AI models. The app says when they made the review.
 - A brief link proves that the quotes are in the message inside the link. It cannot prove who wrote that message, and the page says so. Anyone with the link can read it, and it cannot be taken back. A very long brief does not fit in a link.
+- A QR code opens the address the app is running at. On your own computer that is `localhost`, which a phone cannot reach, and the app says so.
 - An answer link cannot prove who typed the answers, and the app says so before you add them. Anyone with the link can answer, and a changed answer looks like any other.
 - If you paste a chat between two people, the app cannot tell who wrote which line, so your own offers can come out `Confirmed`. It warns you when a paste looks like a chat. Paste only the client's messages.
 - A client's answer is checked by its form, not by its meaning. "Banana" is sent back, but a longer sentence that misses the point is accepted, so read the answers before you add them.
@@ -247,7 +251,7 @@ Not written for this project:
 
 - **Scaffold:** `create-next-app` (Next.js 16, React 19, TypeScript, Tailwind CSS 4, ESLint config)
 - **UI primitives:** `src/components/ui/` was generated by the shadcn/ui CLI on top of Radix UI, then recoloured. `src/lib/utils.ts` comes from the same tool.
-- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scenes), `gsap` (landing page scroll animation), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
+- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scenes), `gsap` (landing page scroll animation), `uqr` (QR codes), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
 - **Fonts:** Schibsted Grotesk, Newsreader and Martian Mono, through `next/font/google`
 - **Design review method:** [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Used as a checklist. No code from it is in this repository.
 

@@ -42,6 +42,8 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Fixes after a second strict review, 30 December 2026:** Vishwas Cheedalla asked for another harsh review and for everything it found to be fixed. Claude Code found the faults by using the app with messages of its own, wrote the tests first, and built the check on off-topic answers, a question for every open part, questions worded for the kind of work, the list of unused details, the note for a message with no request in it, and buttons that work before the page has finished loading.
 
+- **Visual upgrade, 30 December 2026:** Vishwas Cheedalla asked for the interface, the 3D and the scroll animations to be taken much further, and for more features. Claude Code chose the design and built it: one glass scene from the headline to the client's answers, the guesses that break on it, the deck of screenshots, the plate that shows the check at work, the same glass in the workspace and on the client's page, the QR code and the reminder. It checked the result with automated browser tests and by looking at screenshots.
+
 ## Example content
 
 The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
