@@ -46,6 +46,15 @@ const HANDS_OVER = "(?:photos?|pics|pictures|images|videos?|logo|content|text|co
 
 const COUNT = "(?:\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty)";
 
+const LANGUAGE = "(?:english|hindi|urdu|marathi|tamil|telugu|kannada|malayalam|bengali|gujarati|punjabi|french|german|spanish|portuguese|italian|dutch|polish|russian|ukrainian|turkish|arabic|hebrew|chinese|mandarin|cantonese|japanese|korean|vietnamese|swedish|danish|norwegian|welsh)";
+/** What the client hands over, and the words that say it is there. */
+const SUPPLIED = "(?:(?:the |our |my |all |all the )?(?:footage|content|scripts?|copy|texts?|photos?|pics|pictures|files?|docs?|documents?|recordings?|artwork|measurements|drawings?|data))";
+const IS_READY = "(?:(?:(?:is|are) )?(?:already )?attached|(?:is|are) (?:all |already |\\d+% )?(?:ready|done|there)(?: in (?:a |the |our |my )?google (?:docs?|drive|sheets?))?|(?:is|are) (?:all |already )?(?:on|in) (?:a |the |our |my )?(?:shared )?(?:(?:google )?drive|dropbox|wetransfer|google docs?)(?: (?:link|folder))?)";
+/** "Our IT guy sets up the server". What the app or a bot of theirs does is no job for a person. */
+const THEIR_PEOPLE = "our (?!(?:apps?|bots?|sites?|websites?|systems?|shops?|stores?|customers?|clients?|users?|visitors?|members?|guests?|students?|patients?|audience|company|business|products?|services?|competitors?|old|last|current)(?![\\p{L}]))(?:[\\p{L}]+ ){0,2}?[\\p{L}]+ (?:(?:will|can) (?:schedule|send|supply|provide|write|handle|print|shoot|film|set up|do|check|arrange|collect|host)|sets? up|handles|schedules?|supplies|provides|looks after)";
+/** Counted things that set the size of the work. */
+const COUNTED = "(?:words|slides|spreads|screens|lines|dishes|revisions?|rounds? of (?:changes|revisions|edits)|options|flavou?rs|(?:min(?:ute)?s?|sec(?:ond)?s?)(?=\\s*(?:[.,;!?)\\n]|$)| (?:each|max|long|at most|tops)(?![\\p{L}])))";
+
 const RULES: Record<DimensionId, string[]> = {
   deliverables: [
     PAGE_LIST,
@@ -90,6 +99,25 @@ const RULES: Record<DimensionId, string[]> = {
   ],
 };
 
+/**
+ * Read as well when no model has answered. A model finds these by itself, so they would only repeat it.
+ */
+const WITHOUT_MODEL: Partial<Record<DimensionId, string[]>> = {
+  deliverables: ["(?:business|visiting|menu) cards?", "letterheads?", "flyers?", "leaflets?", "posters?", "stickers?", "mood ?boards?"],
+  features: [`${LANGUAGE} to ${LANGUAGE}(?:(?:, | and | & |, and )${LANGUAGE})*`, `in (?:both )?${LANGUAGE}(?:(?:, | and | & | \\+ |, and )${LANGUAGE})+`],
+  content: [`${SUPPLIED} ${IS_READY}`],
+  responsibilities: [
+    `${THEIR_PEOPLE}[^.!?,;\\n]{0,40}`, `(?:text|copy|content|matter|material|photos|pictures|images|files|logo|script|artwork) (?:will be|is|are) (?:provided|supplied|sent|shared|written) by [^!?,;\\n]{2,40}?(?=(?<!(?:dr|mr|mrs|ms|prof))\\.|[!?,;\\n]|$)`,
+    "(?:i|we)(?:'ll| will| can) (?:film|shoot|record|photograph|line up|post) (?:them|it|the|everything|all|you|our|my) ?[^.!?,;\\n]{0,40}?(?= and (?:you|u) |[.!?,;\\n]|$)",
+    "(?:i|we)(?:'ll|'d)? (?!(?:can|could|want|need|should|would|don't|can't)(?![\\p{L}]))(?:[\\p{L}]+ ){1,5}(?:ourselves|myself)",
+  ],
+  constraints: [
+    `(?<!budget (?:(?:of|is) )?)(?:(?:about|around|roughly|approx\\.?|up to) )?(?:\\d{1,3}(?:,\\d{3})+|\\d+)[ -]${COUNTED}(?: each)?`,
+    "(?<!(?:rs|inr) )a[3-6](?:,? (?:double[- ]sided|single[- ]sided|both sides|portrait|landscape))?", "(?:srt|svg|png|pdf|jpe?g|psd|eps|mp4|mp3|wav|vector|source) files?", "print[- ]ready (?:pdfs?|files?|artwork)",
+  ],
+  done: ["(?:approved|good to go) (?:when|once|if)[^.!?]{3,80}"],
+};
+
 /** What the client promises to hand over, such as "I will send the logo". */
 export const SUPPLIES = /^(?!you\b).*\b(?:send|provide|supply|share)\b/i;
 const MATERIAL = /^(?:logo|brochure)$/i;
@@ -103,10 +131,10 @@ const LIMIT = new RegExp(`^(?:${RULES.constraints.join("|")})$`, "iu");
 /** Whether a quote is nothing but a budget, platform or technical limit, such as "mobile-friendly". */
 export const isLimit = (quote: string) => LIMIT.test(quote.trim());
 
-export function rulesOnly(text: string): Proposal[] {
+export function rulesOnly(text: string, alone = false): Proposal[] {
   const normalized = normalizeText(text);
   const proposals = (Object.keys(RULES) as DimensionId[]).flatMap((dimension) => {
-    const spans = RULES[dimension]
+    const spans = [...RULES[dimension], ...((alone && WITHOUT_MODEL[dimension]) || [])]
       .flatMap((p) => matchSpans(normalized, new RegExp(`(?<![\\p{L}\\p{N}])(?:${p})(?![\\p{L}\\p{N}])`, "u")))
       .sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
     const kept: typeof spans = [];

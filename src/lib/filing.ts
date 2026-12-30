@@ -24,6 +24,8 @@ export const bringsIt = (text: string, quote: string, [start, end]: Span): boole
   MATERIAL.test(quote) && (IS_THERE.test(text.slice(end)) || HAVE_IT.test(text.slice(nearStart(text, start), start)));
 /** "Videos will be ready next month", "Copy is ready": what the client brings, and at best the day it comes. */
 const MATERIAL_COMES = /^(?:the |our |my |all |all the )?(?:[\p{L}]+ )?(?:logo|brochure|photos?|pictures|pics|images|videos?|footage|texts?|copy|content|menu|files?|assets?)\b.{0,30}\b(?:is|are|will be|arrives?|comes?|will (?:come|arrive|follow))\b/iu;
+/** "Text will be provided by Dr. Rao" says who. "Sent by Friday" says when. */
+const SAYS_BY_WHOM = /\b(?:provided|supplied|sent|shared|written|handled) by (?!\d|(?:the )?(?:end|start|beginning|middle|\d)|next|this|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)/i;
 /** "My tea brand 'Chai Theory'" is a name to use. It is nobody's job. */
 const NAMED_BUSINESS = /^(?:my|our) (?:[\p{L}-]+ ){1,4}['"\u2018\u201c][^'"\u2019\u201d]+['"\u2019\u201d]$/iu;
 /** "My sister will send photos and text by this weekend" says who does what, and only then when. */
@@ -53,7 +55,7 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
   if (dimension === "constraints" && /^(?:timeline|deadline|date|schedule|timing)\b.*\bflexible$/i.test(quote)) return "timeline";
   if (dimension === "constraints" && SOURCE_FILES.test(quote)) return "deliverables";
   if (dimension === "timeline" && (APPROVES_WITHIN.test(quote) || SOMEONE_SENDS.test(quote))) return "responsibilities";
-  if ((dimension === "timeline" || dimension === "responsibilities") && MATERIAL_COMES.test(quote)) return "content";
+  if ((dimension === "timeline" || dimension === "responsibilities") && MATERIAL_COMES.test(quote) && !SAYS_BY_WHOM.test(quote)) return "content";
   if (dimension === "responsibilities" && NAMED_BUSINESS.test(quote)) return "content";
   if (PRICE.test(quote) || ROUNDS.test(quote)) return "constraints";
   if (dimension === "content" && PROMISE.test(quote)) return "responsibilities";

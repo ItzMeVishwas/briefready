@@ -85,3 +85,52 @@ describe("a chat copied from WhatsApp in the browser", () => {
     expect(quotes).toContain("14 Feb");
   });
 });
+
+describe("who does what", () => {
+  it.each([
+    ["Eight case studies, based on a call which our editors will schedule.", "our editors will schedule"],
+    ["A dashboard please. Our office manager sets up the server.", "Our office manager sets up the server"],
+    ["A leaflet. Text will be provided by Dr. Rao.", "Text will be provided by Dr. Rao"],
+    ["Three reels a week, I'll film them on my phone and you edit.", "I'll film them on my phone"],
+    ["Show notes for a weekly show. I record and upload myself.", "I record and upload myself"],
+    ["Garden plans please. We'd do the planting ourselves.", "We'd do the planting ourselves"],
+  ])("%s", (text, who) => expect(found(text, "responsibilities").join(" | ")).toContain(who));
+  it.each(["We can take orders online today.", "I can pay $500.", "We'll see.", "People should be able to book it themselves."])("takes no promise from %s", (text) =>
+    expect(found(text, "responsibilities")).toEqual([]));
+});
+
+describe("what is there already", () => {
+  it.each([
+    ["Cut it to ten minutes. Footage is on a Drive link.", "Footage is on a Drive link"],
+    ["Rewrite our menu. Doc attached.", "Doc attached"],
+    ["Investor deck. Content is 90% there in a Google Doc.", "Content is 90% there in a Google Doc"],
+    ["A brochure. Photos are ready.", "Photos are ready"],
+  ])("%s", (text, what) => expect(found(text, "content").join(" | ")).toContain(what));
+  it("does not take what is missing for ready", () => expect(found("A brochure. Photos are not ready.", "content")).toEqual([]));
+});
+
+describe("sizes, counts and formats", () => {
+  it.each([
+    ["Flyer for our fair, A5, double sided.", "A5, double sided"],
+    ["Subtitles for our videos. SRT files.", "SRT files"],
+    ["A sales page, roughly 1,500 words.", "roughly 1,500 words"],
+    ["Investor deck, 12 slides, by 4 May.", "12 slides"],
+    ["Voiceover, 90 sec, female voice. 2 revisions.", "2 revisions"],
+    ["Brochure. Delivery as print-ready PDF.", "print-ready PDF"],
+  ])("%s", (text, size) => expect(found(text, "constraints").join(" | ")).toContain(size));
+  it.each([["Translate our menu, French to English and Spanish.", "French to English and Spanish"], ["Invitation with text in Urdu and English.", "in Urdu and English"]])("%s", (text, languages) =>
+    expect(found(text, "features").join(" | ")).toContain(languages));
+  it("does not count what the client already does", () => expect(found("We have been here 12 years and served 4,000 people.", "constraints")).toEqual([]));
+});
+
+describe("how it is finished", () => {
+  it.each([
+    ["Investor deck. Approved when both founders say yes.", "Approved when both founders say yes"],
+    ["Sales page. It's good to go once I've read it aloud.", "good to go once I've read it aloud"],
+  ])("%s", (text, done) => expect(found(text, "done").join(" | ")).toContain(done));
+});
+
+describe("things on paper", () => {
+  it.each([["How much for a logo and business cards?", ["logo", "business cards"]], ["I need a logo. Also stickers for the van.", ["logo", "stickers"]], ["Letterhead and visiting cards please.", ["Letterhead", "visiting cards"]]] as Array<[string, string[]]>)("%s", (text, things) =>
+    expect(found(text, "deliverables")).toEqual(expect.arrayContaining(things)));
+});

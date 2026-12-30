@@ -85,7 +85,7 @@ function pieces(text: string, [start, end]: Span): Span[] {
 
 export function withoutModel(text: string): Proposal[] {
   const source = normalizeText(text);
-  const known = rulesOnly(text).map((proposal) => ({ proposal, spans: findQuoteSpans(text, proposal.sourceQuote!, source) }));
+  const known = rulesOnly(text, true).map((proposal) => ({ proposal, spans: findQuoteSpans(text, proposal.sourceQuote!, source) }));
   const added: Array<{ dimension: DimensionId; span: Span }> = [];
   const swallowed = new Set<Proposal>();
   const add = (dimension: DimensionId, span: Span) => {
