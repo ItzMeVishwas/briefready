@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
+import { LinkWait } from "./link-wait";
 import { TO_WORKSPACE } from "./page-gate";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -29,7 +30,7 @@ export function UnreadableLink({ icon: Icon, title, children }: { icon: LucideIc
       <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance">{title}</h1>
       <p className="mt-3 text-lg leading-relaxed text-body">{children}</p>
       <Button asChild className="mt-6 h-11 px-4">
-        <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message of Your Own<ArrowRight aria-hidden /></Link>
+        <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message of Your Own<ArrowRight aria-hidden /><LinkWait /></Link>
       </Button>
     </div>
   );

@@ -10,6 +10,7 @@ import type { Span } from "@/lib/schema";
 import { checkShared, openShared, type CheckedLine, type Proof, type SharedBrief } from "@/lib/share/shared-brief";
 import { cn } from "@/lib/utils";
 import { LinkPage, UnreadableLink } from "./link-page";
+import { LinkWait } from "./link-wait";
 import { TO_WORKSPACE } from "./page-gate";
 import { ToBeConfirmedBadge } from "./status-badge";
 
@@ -20,7 +21,7 @@ export function SharedBriefView() {
       wide
       action={
         <Button asChild variant="outline" className="h-9 px-3 max-lg:h-11">
-          <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message<span className="max-sm:hidden"> of Your Own</span></Link>
+          <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message<span className="max-sm:hidden"> of Your Own</span><LinkWait /></Link>
         </Button>
       }
     >

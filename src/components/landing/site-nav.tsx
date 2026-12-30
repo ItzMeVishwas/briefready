@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { LinkWait } from "@/components/link-wait";
 import { TO_WORKSPACE } from "@/components/page-gate";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { LINKS } from "@/lib/landing/figures";
@@ -17,8 +18,9 @@ export function SiteNav() {
           <a href="#check" className={LINK}>How it checks</a>
           <a href="#limits" className={LINK}>Limits</a>
           <a href={LINKS.code} className={LINK}>Code</a>
-          <Link href="/workspace" transitionTypes={TO_WORKSPACE} className="inline-flex h-9 items-center rounded-lg border border-input px-3.5 font-semibold text-foreground transition-colors hover:border-primary hover:bg-selected max-lg:h-11">
+          <Link href="/workspace" transitionTypes={TO_WORKSPACE} className="relative inline-flex h-9 items-center rounded-lg border border-input px-3.5 font-semibold text-foreground transition-colors hover:border-primary hover:bg-selected max-lg:h-11">
             Workspace
+            <LinkWait />
           </Link>
           <ThemeSwitch className="-mr-2 -ml-3" />
         </nav>

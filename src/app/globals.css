@@ -545,6 +545,26 @@
   }
 }
 
+/* On a pressed link whose page is still arriving. The delay keeps it out of the way when the page is quick. */
+.link-wait {
+  position: absolute;
+  inset: auto 0.75rem 0.25rem;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(currentColor 0 0) no-repeat 0 0 / 35% 100%;
+  animation: link-wait-in 200ms 300ms ease-out backwards, link-wait 900ms 300ms ease-in-out infinite alternate;
+}
+@keyframes link-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes link-wait {
+  to {
+    background-position: 100% 0;
+  }
+}
+
 /* The tether carries its meaning in its movement: proof flows, doubt marches, exclusions pulse. */
 .tether-confirmed {
   animation: tether-flow 1.5s linear infinite;
@@ -928,5 +948,9 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   .scanline {
     animation: none !important;
     transform: translate3d(0, -45%, 0);
+  }
+  .link-wait {
+    animation: none !important;
+    background-size: 100% 100%;
   }
 }
