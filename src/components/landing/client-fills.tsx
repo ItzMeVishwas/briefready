@@ -25,6 +25,10 @@ const SPRING = { type: "spring", stiffness: 260, damping: 30 } as const;
 const STAY = 2.6;
 const OFFER = 0.9;
 
+/** A long line takes two rows of smaller letters, so it is not cut short beside its pane. */
+const TWO_ROWS = { always: "text-sm leading-[1.125rem]", phone: "max-sm:text-sm max-sm:leading-[1.125rem]" };
+const smaller = (line: string | null) => (line && line.length > 40 ? TWO_ROWS.always : line && line.length > 24 ? TWO_ROWS.phone : "");
+
 /**
  * The brief filling with a client's answers. On a wide screen it is seven bars of real-time glass that stay in place
  * while the page's scroll moves them on. Everywhere else, and where no graphics card draws the page, it is a list with
@@ -133,7 +137,7 @@ export function ClientFills({ beats }: { beats: Beat[] }) {
               parts={beat.parts.map(({ id, label, state, line }) => ({
                 id, label, state,
                 line: (
-                  <span className="relative block h-7 w-full overflow-hidden text-lg leading-7">
+                  <span className="relative block min-h-7 w-full overflow-hidden text-lg leading-7">
                     <AnimatePresence initial={false} mode="popLayout">
                       <motion.span
                         key={line}
@@ -142,7 +146,7 @@ export function ClientFills({ beats }: { beats: Beat[] }) {
                         exit={{ opacity: 0, transition: { duration: 0.12 } }}
                         transition={{ ...SPRING, delay: 0.16 }}
                         title={line ?? undefined}
-                        className={cn("block w-full truncate", line ? "font-client text-foreground" : "text-base text-body")}
+                        className={cn("line-clamp-2 w-full", line ? "font-client text-foreground" : "text-base text-body", smaller(line))}
                       >
                         {line ?? TO_BE_CONFIRMED}
                       </motion.span>

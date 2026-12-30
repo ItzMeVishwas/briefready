@@ -5,9 +5,9 @@ import { GateStage } from "./gate-stage";
 export function Hero() {
   const rows = storyRows(STORY_SAMPLE.text);
   return (
-    <header className="relative flex min-h-[calc(100svh-3.75rem)] flex-col overflow-clip">
+    <section aria-labelledby="hero-title" className="relative flex min-h-[calc(100svh-3.75rem)] flex-col overflow-clip">
       <div className="page-grid pt-[clamp(0.5rem,3.2svh,2.5rem)] short:flex short:items-end short:justify-between short:gap-x-8">
-        <h1 className="display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)] short:shrink-0 short:text-[min(4.9vw,4rem)]">
+        <h1 id="hero-title" className="display col-span-12 text-[clamp(2.5rem,6vw,5.25rem)] short:shrink-0 short:text-[min(4.9vw,4rem)]">
           <span className="line-mask"><span>If your client didn’t write&nbsp;it, </span></span>
           <span className="line-mask"><span className="[animation-delay:90ms]">it isn’t in the&nbsp;brief.</span></span>
         </h1>
@@ -20,6 +20,6 @@ export function Hero() {
       </div>
 
       <GateStage message={STORY_SAMPLE.text} rows={rows} invented={HERO_INVENTED} />
-    </header>
+    </section>
   );
 }

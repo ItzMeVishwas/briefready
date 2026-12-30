@@ -1,7 +1,7 @@
 import { Hero } from "@/components/landing/hero";
 import { ClientFills } from "@/components/landing/client-fills";
 import { Check } from "@/components/landing/check";
-import { Limits, Start } from "@/components/landing/closing";
+import { Footer, Limits, Start } from "@/components/landing/closing";
 import { ScrollStory } from "@/components/landing/scroll-story";
 import { SplitDiff } from "@/components/landing/split-diff";
 import { SiteNav } from "@/components/landing/site-nav";
@@ -14,8 +14,8 @@ export default function LandingPage() {
     <PageGate>
       <ScrollStory>
         <SiteNav />
-        <Hero />
         <main id="content">
+          <Hero />
           <SplitDiff />
           <ClientFills beats={answerStory()} />
           <Tour />
@@ -23,6 +23,7 @@ export default function LandingPage() {
           <Limits />
           <Start />
         </main>
+        <Footer />
       </ScrollStory>
     </PageGate>
   );

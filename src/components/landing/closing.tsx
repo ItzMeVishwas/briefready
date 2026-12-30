@@ -68,32 +68,35 @@ export function Limits() {
   );
 }
 
-const FOOT = "rounded-sm py-1 underline-offset-4 hover:text-foreground hover:underline";
-
 export function Start() {
   return (
-    <>
-      <section aria-labelledby="start-title" className="border-t py-24 lg:py-36">
-        <div className="page-grid items-end gap-y-10">
-          <h2 data-rise id="start-title" className="display col-span-12 text-[clamp(2.25rem,5.6vw,5rem)] lg:col-span-8">
-            Bring the message you’re not sure how to quote.
-          </h2>
-          <Actions className="col-span-12 lg:col-span-4 lg:flex-col" />
-        </div>
-      </section>
-      <footer className="border-t py-10">
-        <div className="page-grid gap-y-6 text-body">
-          <p className="col-span-12 lg:col-span-6">
-            BriefReady, built by Vishwas Cheedalla (Team Vishwas) for CodeOfDuty, with Claude Code.
-          </p>
-          <nav aria-label="About the project" className="col-span-12 flex flex-wrap gap-x-6 gap-y-1 lg:col-span-6 lg:justify-end">
-            <a href={LINKS.code} className={FOOT}>Code</a>
-            <a href={LINKS.tests} className={FOOT}>Tests</a>
-            <a href={LINKS.limits} className={FOOT}>Known limits</a>
-            <a href={LINKS.disclosure} className={FOOT}>How AI was used</a>
-          </nav>
-        </div>
-      </footer>
-    </>
+    <section aria-labelledby="start-title" className="border-t py-24 lg:py-36">
+      <div className="page-grid items-end gap-y-10">
+        <h2 data-rise id="start-title" className="display col-span-12 text-[clamp(2.25rem,5.6vw,5rem)] lg:col-span-8">
+          Bring the message you’re not sure how to quote.
+        </h2>
+        <Actions className="col-span-12 lg:col-span-4 lg:flex-col" />
+      </div>
+    </section>
+  );
+}
+
+const FOOT = "rounded-sm py-1 underline-offset-4 hover:text-foreground hover:underline";
+
+export function Footer() {
+  return (
+    <footer className="border-t py-10">
+      <div className="page-grid gap-y-6 text-body">
+        <p className="col-span-12 lg:col-span-6">
+          BriefReady, built by Vishwas Cheedalla (Team Vishwas) for CodeOfDuty, with Claude Code.
+        </p>
+        <nav aria-label="About the project" className="col-span-12 flex flex-wrap gap-x-6 gap-y-1 lg:col-span-6 lg:justify-end">
+          <a href={LINKS.code} className={FOOT}>Code</a>
+          <a href={LINKS.tests} className={FOOT}>Tests</a>
+          <a href={LINKS.limits} className={FOOT}>Known limits</a>
+          <a href={LINKS.disclosure} className={FOOT}>How AI was used</a>
+        </nav>
+      </div>
+    </footer>
   );
 }

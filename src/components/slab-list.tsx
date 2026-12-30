@@ -46,7 +46,7 @@ export function SlabList({ parts, current = null, closed = false, className }: {
           const { word, className: tone, icon: Icon } = CLARITY_LOOK[state ?? "missing"];
           const row = (
             <>
-              <span className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+              <span className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground max-sm:gap-1.5 max-sm:text-xs">
                 <span className="truncate">{label}</span>
                 {state && <span className={cn("flex shrink-0 items-center gap-1 text-xs font-medium", tone)}><Icon aria-hidden className="size-3.5" />{word}</span>}
               </span>

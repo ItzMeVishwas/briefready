@@ -6,8 +6,10 @@ export const drawnBySoftware = (renderer: string) =>
 export function canDraw(): boolean {
   const context = document.createElement("canvas").getContext("webgl2", { powerPreference: "low-power" });
   if (!context) return false;
-  const named = context.getExtension("WEBGL_debug_renderer_info");
-  const renderer = String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER) ?? "");
+  let renderer = String(context.getParameter(context.RENDERER) ?? "");
+  // Chrome and Safari only give the real name through an extension, and Firefox warns when it is used.
+  const named = renderer === "WebKit WebGL" && context.getExtension("WEBGL_debug_renderer_info");
+  if (named) renderer = String(context.getParameter(named.UNMASKED_RENDERER_WEBGL) ?? "");
   context.getExtension("WEBGL_lose_context")?.loseContext();
   return !drawnBySoftware(renderer);
 }
