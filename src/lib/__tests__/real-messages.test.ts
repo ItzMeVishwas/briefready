@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { clientQuestions } from "@/lib/composer/asked";
 import { composeQuestions } from "@/lib/composer/questions";
 import { rulesOnly } from "@/lib/fallback/rulesOnly";
 import { buildReview } from "@/lib/review";
@@ -7,7 +8,7 @@ import type { Proposal } from "@/lib/schema";
 import messages from "./fixtures/real-messages.json";
 
 /**
- * Twenty-four everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
+ * Thirty-two everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
  * Every quote is passed in as Confirmed, the most a careless model could claim.
  */
 type Name = keyof typeof messages;
@@ -223,6 +224,56 @@ describe("questions a client would not roll their eyes at", () => {
   it("does not ask who supplies and approves when both are named", () => {
     expect(read("long2").asked).not.toMatch(/supply material|approve the work/);
     expect(read("long2").asked).toMatch(/Who on your side will answer our questions/);
+  });
+});
+
+describe("work that sounds like a refusal", () => {
+  it("reads \u201cremove ums and background noise\u201d as the job", () => {
+    const { lines, excluded } = read("podcast");
+    expect(excluded).toEqual(["No need for show notes"]);
+    expect(lines("features")).toEqual(["Remove ums", "background noise", "add intro music"]);
+  });
+  it("parts a look from the refusal behind the comma", () => {
+    const { find, asked } = read("terse");
+    expect(find("classy")[0]).toMatchObject({ sourceQuote: "classy", status: "Unclear", exclusionFlag: false });
+    expect(find("scales")[0]).toMatchObject({ exclusionFlag: true });
+    expect(asked).not.toMatch(/in or out/);
+  });
+  it("does not rule out all photos because of the old ones", () => {
+    const { lines, asked } = read("charity");
+    expect(lines("content")).toEqual(["logo", "photos"]);
+    expect(asked).not.toMatch(/in or out/);
+  });
+  it("writes back \u201cisn't needed\u201d", () => expect(read("api").asked).not.toMatch(/in or out/));
+});
+
+describe("doubt", () => {
+  it("does not hear a choice in \u201cat either branch\u201d", () => expect(read("physio").find("SMS reminder")[0].status).toBe("Confirmed"));
+  it("hears it in \u201cmaybe only orders first\u201d", () => expect(read("tiffin").find("maybe only")[0].status).toBe("Unclear"));
+  it("is asked about once", () => expect(read("ca").asked).not.toMatch(/"upload documents securely"/));
+  it("takes \u201cbudget flexible\u201d as money, not as scope", () => {
+    expect(read("ca").asked).not.toMatch(/What should we leave out/);
+    expect(read("ca").asked.match(/budget range/g)).toHaveLength(1);
+  });
+});
+
+describe("jobs that are not a website", () => {
+  it("does not ask for the pages, photos or logo of a connection between two systems", () => {
+    expect(read("api").asked).not.toMatch(/Which pages|photos and logo/);
+  });
+  it("asks what a logo should say, not for logo files", () => {
+    expect(read("terse").asked).toMatch(/What exact wording should go on it/);
+    expect(read("terse").asked).not.toMatch(/logo files/);
+  });
+  it("counts a donate button and a form as features of the site", () => {
+    const { lines, asked } = read("charity");
+    expect(lines("deliverables")).toEqual(["5 pages"]);
+    expect(lines("features")).toEqual(["donate button", "volunteer sign up form"]);
+    expect(asked).not.toMatch(/be able to do/);
+  });
+  it("answers \u201cpls share portfolio and price\u201d instead of reviewing it", () => {
+    expect(read("ca").find("share portfolio")).toEqual([]);
+    expect(clientQuestions(messages.ca.text).map((q) => messages.ca.text.slice(...q.span))).toEqual(["pls share portfolio and price"]);
   });
 });
 

@@ -10,7 +10,7 @@ const OPENS =
   "maybe|perhaps|possibly|shayad|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
   "ideally|preferably|undecided (?:on|about|if|whether)|(?:haven'?t|have not|hasn'?t|has not|yet to) decided? (?:on|about|if|whether)|" +
   "(?:do|would|will) (?:we|i) (?:really |even |actually )?(?:need|want)|should (?:we|i) (?:have|add|include|get|do|build|make)|" +
-  "(?:decid|choos)(?:e|ing) between|torn between|either(?! way)|too (?:early|soon) (?:for|to)|park(?= (?:the|that|this|our|any) )|quoted (?:us|me)|" +
+  "(?:decid|choos)(?:e|ing) between|torn between|either(?! (?:way|branch|side|end|location|shop|store|office|site|clinic|day|party|time|place|case)(?![\\p{L}]))|too (?:early|soon) (?:for|to)|park(?= (?:the|that|this|our|any) )|quoted (?:us|me)|" +
   "let (?:me|us) (?:check|ask|think|confirm|see)|check with|need to (?:check|ask|decide|think|confirm)|get back to (?:you|u) (?:on|about)|" +
   "phase (?:two|three|2|3)(?: we(?:'ll| will)?)?";
 /** Words that start a new thought, so the doubt no longer covers what follows. */
@@ -43,8 +43,10 @@ const SOMEONE_ELSE =
 const REQUEST = `${NEW_THOUGHT}|add|need|want|make|build|include`;
 const MENTIONED = after(SOMEONE_ELSE, REQUEST);
 const ALREADY_THERE = after("already (?:have|has|got|use|using|own)", REQUEST);
-/** "Ideally next.js" and "maybe 20,000" are a wish and a guess, even when the quote starts with the word that says so. */
-const WISH = /^\s*(?:(?:ideally|preferably)(?![\p{L}])|(?:maybe|perhaps|possibly|shayad) (?:about |around )?[^\p{L}\s]?\d)/u;
+/** "Ideally next.js" is a wish, even when the quote starts with the word that says so. */
+const WISH = /^\s*(?:ideally|preferably)(?![\p{L}])/u;
+/** "Maybe 20,000" is a guess. The gate asks this only of a claim the AI calls Confirmed, since otherwise the AI has said so already. */
+export const isGuess = (quote: string) => /^\s*(?:maybe|perhaps|possibly|shayad)(?![\p{L}])/iu.test(quote);
 /** "Salesforce but it's too expensive": named, and turned down in the same breath. */
 const TURNED_DOWN = /(?<![\p{L}])(?:is|was|it'?s|that'?s|are|were) (?:way |far |just |a bit |much )?(?:too (?:expensive|pricey|costly|much|complicated|big|slow)|overpriced)(?![\p{L}])/u;
 /** "We don't have a blog yet" says what is there today. It does not ask for one. */

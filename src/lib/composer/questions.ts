@@ -49,7 +49,7 @@ const SIGNS_OFF = /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e
 const STARTS_WITH_NO = /^(?:please |pls )?(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
 
 /** "We have a Figma but it's outdated, please don't use it" */
-const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|add|want|need|copy) (?:it|them|that|this|those)\.?$/i;
+const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|add|want|need|copy) (?:it|them|that|this|those)\.?$|(?:isn['\u2019]?t|aren['\u2019]?t|not) (?:needed|required|necessary|wanted)\.?$/i;
 /** "Salesforce but it's too expensive" */
 const TOO_MUCH = /\b(?:too (?:expensive|pricey|costly|much|complicated|big|slow)|overpriced)\b/i;
 const EASY = /^easy/i;
@@ -59,7 +59,10 @@ const SUPPLIED_BY = /\b(?:provided|supplied|written|sent) by\b/i;
 /** Something people open and use. Nobody clicks on a logo, a brochure or a video. */
 const USED = /\b(?:web|site|website|webpage|pages?|apps?|application|stores?|shop|portal|platform|dashboard|tool|system|software|game|bot|extension|plugin|blog|marketplace|directory|crm|portfolio|menu|landing|online)\b/i;
 const PAGE_ALONE = /^(?:the )?(?:home|pricing|about(?: us)?|blog|services?|contact(?: us)?|faqs?|team|gallery|careers|portfolio|testimonials|case studies)(?: page)?$/i;
+/** "Connect our store to Zoho Books" is a job on something that exists, whatever it mentions. */
+const JOB = /^(?:please )?(?:connect|integrate|sync|link|edit|cut|trim|automate|migrate|move|install|translate|proofread)\b/i;
 const HAS_PAGES = /\b(?:web ?sites?|sites?|landing pages?|web ?pages?|stores?|shop|portal|portfolio|marketplace)\b/i;
+const ARTWORK = /\b(?:logo|brochure|flyer|poster|banner|cards?|letterhead|packag\w*|labels?)s?\b/i;
 const PRINTED = /\b(?:logo|brand|brochure|flyer|poster|banner|cards?|guide|deck|slides|book|packag\w*|labels?|video|animation|post|design)s?\b/i;
 /** Software people work in. It holds their own data, so there are no texts and photos to collect first. */
 const WORKED_IN = /\b(?:bots?|crm|dashboard|tool|system|software|extension|plugin|script|api|integration|automat\w+)\b/i;
@@ -119,9 +122,9 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
   const isIn = (kind: RegExp, i: ReviewItem) => kind.test(`${i.label ?? ""} ${i.sourceQuote ?? ""}`);
-  const repair = deliverables.length > 0 && deliverables.every((i) => isIn(REPAIR, i));
+  const repair = deliverables.length > 0 && deliverables.every((i) => isIn(REPAIR, i) || JOB.test(i.sourceQuote ?? ""));
   const used = deliverables.some((i) => isIn(USED, i)) && !repair;
-  const withPages = deliverables.filter((i) => isIn(HAS_PAGES, i) && !isIn(REPAIR, i));
+  const withPages = deliverables.filter((i) => isIn(HAS_PAGES, i) && !isIn(REPAIR, i) && !JOB.test(i.sourceQuote ?? ""));
   const pagesKnown = deliverables.filter((i) => PAGE_ALONE.test(i.sourceQuote ?? "")).length > 1 || deliverables.some((i) => /\bpages?\b/i.test(i.label ?? "") || (namesPages(i.sourceQuote ?? "") && /[,&/]/.test(i.sourceQuote ?? "")));
   if (withPages.length > 0 && !pagesKnown) ask("deliverables-pages", "P1", `Which pages should ${quotes(withPages) || "it"} include?`);
 
@@ -133,18 +136,22 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 
   // A repair or an automation has no text and photos to collect, and only things people use have features.
   const beside = (d: DimensionId) =>
-    deliverables.length > 0 && !used && (d === "features" || (d === "content" && !deliverables.some((i) => isIn(PRINTED, i))));
+    deliverables.length > 0 && !used && (d === "features" || (d === "content" && !deliverables.some((i) => isIn(PRINTED, i) && !JOB.test(i.sourceQuote ?? ""))));
   const approver = items.find((i) => i.status === "Confirmed" && i.sourceQuote && !i.exclusionFlag && SIGNS_OFF.test(i.sourceQuote));
   const supplier = items.some((i) => i.status === "Confirmed" && SUPPLIED_BY.test(i.sourceQuote ?? ""));
   for (const d of ["features", "content", "responsibilities"] as const) {
     if (has(d) || beside(d) || (d === "content" && deliverables.length > 0 && deliverables.every((i) => isIn(WORKED_IN, i)))) continue;
-    ask(`${d}-missing`, "P1", d === "responsibilities" && supplier && approver ? "Who on your side will answer our questions while we work?" : WHEN_MISSING[d]);
+    const text =
+      d === "responsibilities" && supplier && approver ? "Who on your side will answer our questions while we work?"
+      : d === "content" && !used && deliverables.some((i) => isIn(ARTWORK, i)) ? "What exact wording should go on it, and do you have any artwork we should work from?"
+      : WHEN_MISSING[d];
+    ask(`${d}-missing`, "P1", text);
   }
 
   const budgetWords = vagueWords("budget");
   // An amount nobody has agreed to yet: "maybe 20,000", or the price somebody else gave.
   const guessed = unclear.filter((i) => i.dimension === "constraints" && !i.exclusionFlag && AMOUNT.test(i.sourceQuote!) && !isVague(i, "budget"));
-  if (budgetWords) ask("budget-vague", "P1", `You asked for ${budgetWords}${guessed.length > 0 ? ` and mentioned ${quotes(guessed)}` : ""}. What budget range does that mean?`);
+  if (budgetWords) ask("budget-vague", "P1", `You ${budgetWords.startsWith('"budget') ? "wrote" : "asked for"} ${budgetWords}${guessed.length > 0 ? ` and mentioned ${quotes(guessed)}` : ""}. What budget range does that mean?`);
   else if (guessed.length > 0) ask("budget-guess", "P1", `You mentioned ${quotes(guessed)}. Is that the budget we should plan within?`);
   else if (!answered("constraints", AMOUNT)) {
     const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : WHEN_MISSING.constraints;
@@ -152,9 +159,9 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   }
 
   // Written, but not asked for: "maybe a gallery", "our last agency built a shop".
-  const doubted = unclear.filter(
-    (i) => (i.dimension === "deliverables" || i.dimension === "features") && (i.reason === UNDECIDED || i.reason === MENTIONED),
-  );
+  const doubted = unclear
+    .filter((i) => (i.dimension === "deliverables" || i.dimension === "features") && (i.reason === UNDECIDED || i.reason === MENTIONED))
+    .filter((i, _, all) => !all.some((o) => o !== i && o.span![0] <= i.span![0] && o.span![1] >= i.span![1] && o.sourceQuote !== i.sourceQuote));
   if (doubted.length > 0) {
     const things = quotes(doubted);
     ask("wanted", "P1", things.includes('" and "') ? `Do you want each of these in this project: ${things}?` : `Do you want ${things} in this project?`);

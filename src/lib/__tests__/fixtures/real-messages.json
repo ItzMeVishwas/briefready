@@ -916,5 +916,297 @@
     "principal has approved it and two staff members have been trained"
    ]
   ]
+ },
+ "physio": {
+  "text": "Hello, I run a physiotherapy clinic in Pune with two branches. We'd like a website where patients can book a slot at either branch and get an SMS reminder. We already have a domain. Colours should match our board outside, blue and white. Please don't put prices on the site. We open the second branch on 10 February and want it live by then. Dr. Kulkarni will check the text before it goes out.",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "features",
+    "book a slot"
+   ],
+   [
+    "features",
+    "SMS reminder"
+   ],
+   [
+    "content",
+    "blue and white"
+   ],
+   [
+    "timeline",
+    "We open the second branch on 10 February and want it live by then"
+   ],
+   [
+    "responsibilities",
+    "We already have a domain"
+   ],
+   [
+    "responsibilities",
+    "Dr. Kulkarni will check the text"
+   ],
+   [
+    "constraints",
+    "match our board"
+   ],
+   [
+    "constraints",
+    "don't put prices"
+   ]
+  ]
+ },
+ "podcast": {
+  "text": "Need someone to edit my podcast, 4 episodes a month, about 45 min each. Remove ums and background noise, add intro music, and cut 3 short clips per episode for Instagram. I can pay $40 an episode. Turnaround 48 hours after I upload. No need for show notes.",
+  "quotes": [
+   [
+    "deliverables",
+    "edit my podcast"
+   ],
+   [
+    "deliverables",
+    "cut 3 short clips per episode for Instagram"
+   ],
+   [
+    "features",
+    "Remove ums"
+   ],
+   [
+    "features",
+    "background noise"
+   ],
+   [
+    "features",
+    "add intro music"
+   ],
+   [
+    "timeline",
+    "Turnaround 48 hours"
+   ],
+   [
+    "constraints",
+    "$40 an episode"
+   ],
+   [
+    "constraints",
+    "No need for show notes"
+   ]
+  ]
+ },
+ "ca": {
+  "text": "we are a CA firm. our site looks like its from 2005. want something modern n professional. same content is fine, just redesign. also a page to upload documents securely?? budget flexible for the right person. pls share portfolio and price",
+  "quotes": [
+   [
+    "deliverables",
+    "redesign"
+   ],
+   [
+    "deliverables",
+    "page to upload documents securely"
+   ],
+   [
+    "features",
+    "upload documents securely"
+   ],
+   [
+    "content",
+    "same content is fine"
+   ],
+   [
+    "responsibilities",
+    "share portfolio and price"
+   ],
+   [
+    "constraints",
+    "budget flexible"
+   ],
+   [
+    "done",
+    "modern n professional"
+   ]
+  ]
+ },
+ "excel": {
+  "text": "I have an Excel sheet with 4 years of sales data and I want a dashboard that shows monthly sales by region and salesperson. Should update when I replace the file. Power BI or Google Looker, whichever is cheaper. My boss wants to see it at the Monday review.",
+  "quotes": [
+   [
+    "deliverables",
+    "dashboard"
+   ],
+   [
+    "features",
+    "monthly sales by region"
+   ],
+   [
+    "features",
+    "salesperson"
+   ],
+   [
+    "features",
+    "update when I replace the file"
+   ],
+   [
+    "content",
+    "Excel sheet"
+   ],
+   [
+    "timeline",
+    "Monday review"
+   ],
+   [
+    "constraints",
+    "whichever is cheaper"
+   ],
+   [
+    "constraints",
+    "My boss wants to see it at the Monday review"
+   ]
+  ]
+ },
+ "tiffin": {
+  "text": "Hi! We do home tiffin in Hyderabad. Orders come on WhatsApp and I lose track. Want a simple app where customers choose veg/non veg, pick days and pay by UPI. Delivery boy should see the list each morning. Telugu + English. Can start small, maybe only orders first and payment later. What will it cost and how long?",
+  "quotes": [
+   [
+    "deliverables",
+    "app"
+   ],
+   [
+    "features",
+    "choose veg/non veg"
+   ],
+   [
+    "features",
+    "pick days"
+   ],
+   [
+    "features",
+    "pay by UPI"
+   ],
+   [
+    "features",
+    "Delivery boy should see the list"
+   ],
+   [
+    "features",
+    "maybe only orders first"
+   ],
+   [
+    "content",
+    "Telugu + English"
+   ],
+   [
+    "constraints",
+    "simple"
+   ],
+   [
+    "constraints",
+    "small"
+   ]
+  ]
+ },
+ "charity": {
+  "text": "Hi, following up on our call. We agreed on 5 pages, a donate button and a volunteer sign up form. Maria will send the logo and photos on Friday. The budget is 1,200 euros including hosting for the first year. Please do not use the photos from our old site, we don't have the rights. We want to go live before Giving Tuesday.",
+  "quotes": [
+   [
+    "deliverables",
+    "5 pages"
+   ],
+   [
+    "deliverables",
+    "donate button"
+   ],
+   [
+    "deliverables",
+    "volunteer sign up form"
+   ],
+   [
+    "content",
+    "logo"
+   ],
+   [
+    "content",
+    "photos"
+   ],
+   [
+    "timeline",
+    "go live before Giving Tuesday"
+   ],
+   [
+    "responsibilities",
+    "Maria will send the logo and photos on Friday"
+   ],
+   [
+    "constraints",
+    "budget is 1,200 euros including hosting for the first year"
+   ],
+   [
+    "constraints",
+    "do not use the photos from our old site"
+   ]
+  ]
+ },
+ "api": {
+  "text": "Looking for a dev to connect our Shopify store to Zoho Books. New orders should create invoices, refunds should create credit notes. Stock sync isn't needed. We tried Zapier but it kept missing orders. Must handle about 300 orders a day. Test on our staging store first. Would like it running by mid January.",
+  "quotes": [
+   [
+    "deliverables",
+    "connect our Shopify store to Zoho Books"
+   ],
+   [
+    "features",
+    "New orders should create invoices"
+   ],
+   [
+    "features",
+    "refunds should create credit notes"
+   ],
+   [
+    "timeline",
+    "Would like it running by mid January"
+   ],
+   [
+    "responsibilities",
+    "Test on our staging store first"
+   ],
+   [
+    "constraints",
+    "Stock sync isn't needed"
+   ],
+   [
+    "constraints",
+    "We tried Zapier but it kept missing orders"
+   ],
+   [
+    "constraints",
+    "Must handle about 300 orders a day"
+   ]
+  ]
+ },
+ "terse": {
+  "text": "logo + visiting card + letterhead for new law firm. classy, no scales of justice pls. 3 options. budget 8k. need by 20th",
+  "quotes": [
+   [
+    "deliverables",
+    "logo + visiting card + letterhead"
+   ],
+   [
+    "timeline",
+    "need by 20th"
+   ],
+   [
+    "constraints",
+    "classy, no scales of justice pls."
+   ],
+   [
+    "constraints",
+    "3 options"
+   ],
+   [
+    "constraints",
+    "budget 8k"
+   ]
+  ]
  }
 }

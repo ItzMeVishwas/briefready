@@ -3,9 +3,9 @@ import type { Proposal, ReviewItem, Span, Status, VagueTerm } from "../schema";
 import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
 import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
-import { createNegationGuard } from "./negation";
+import { createNegationGuard, onlyTheOldOnes } from "./negation";
 import { normalizeText } from "./normalize";
-import { findDoubt } from "./undecided";
+import { findDoubt, isGuess } from "./undecided";
 
 const WORD = /[\p{Script=Latin}\p{N}]/u;
 const FILLER = new Set(
@@ -91,8 +91,9 @@ function createJudge(text: string, vagueTerms: VagueTerm[]) {
       return missing(base, claim, INSTRUCTION);
     }
 
-    const negated = usable.find((m) => guard.isNegated(m));
-    const span = negated ?? usable[0];
+    const ruledOut = usable.filter((m) => guard.isNegated(m));
+    const negated = ruledOut.find((m) => ruledOut.length === usable.length || !onlyTheOldOnes(text, m));
+    const span = negated ?? usable.find((m) => !ruledOut.includes(m))!;
     const sourceQuote = text.slice(span[0], span[1]);
     const verified = { ...base, label: labelFromQuote(sourceQuote), sourceQuote, span, blockedClaim: null };
 
@@ -119,7 +120,7 @@ function createJudge(text: string, vagueTerms: VagueTerm[]) {
       };
     }
     // Rule D: an open question is not a decision, and a mention is not a request.
-    const doubt = findDoubt(text, span, base.dimension);
+    const doubt = status === "Confirmed" && isGuess(sourceQuote) ? "undecided" : findDoubt(text, span, base.dimension);
     if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: doubt === "mentioned" ? MENTIONED : UNDECIDED };
     return {
       ...verified,

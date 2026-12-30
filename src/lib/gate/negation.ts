@@ -9,6 +9,10 @@ const NEED_TO_BE = " (?:need|have) to be(?! (?:there|includ|in |on |part|live|ad
 /** "We can't move it" describes where the client is stuck, not something they refuse. */
 const STUCK = " (?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))";
 
+/** "Remove ums and background noise" is the job itself. Nobody asks for noise, so nothing is being ruled out. */
+const CLEANS_UP =
+  " (?:(?:the|any|all|all the|my|our|those|these|some) )?(?:ums?|uhs?|filler|(?:background|wind|mic) noises?|noises?|hiss|silences?|pauses|breaths?|stutters?|watermarks?|backgrounds?|dust|scratches|stains|blemish(?:es)?|wrinkles|red[- ]eye|glare|typos?|errors?|bugs?|duplicates?|spam|malware|virus(?:es)?)(?![\\p{L}])";
+
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
@@ -19,7 +23,7 @@ const CUES = new RegExp(
       "not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}]))",
       "(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than)",
       `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| afford (?:much|more|a lot|to)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
-      "remov(?:e|es|ed|ing)", "get(?:ting)? rid of", "tak(?:e|en|ing) (?:out|off|down)", "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
+      `(?:remov(?:e|es|ed|ing)|get(?:ting)? rid of|tak(?:e|en|ing) (?:out|off|down))(?!${CLEANS_UP})`, "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
@@ -163,6 +167,10 @@ const NOT_REQUIRED = new RegExp(
   `(?:^|[.!?;,:\\n]\\s*)((?:(?!${NOTHING_TO_BUILD}|(?:it|is|are|but|and|or|which|we|i|a|an|the)(?![\\p{L}]))[\\p{L}][\\p{L}-]* ){1,3})(?:is |are )?not (?:required|needed|necessary|wanted)(?![\\p{L}])`,
   "giu",
 );
+
+/** "Do not use the photos from our old site" is about those photos, so new ones can still be asked for. */
+export const onlyTheOldOnes = (text: string, [, end]: Span): boolean =>
+  /^ (?:from|on|of|in) (?:(?:our|the|my|that|your) )?(?:old|current|existing|previous|last)\b/i.test(text.slice(end));
 
 /** What the client names right before "not required". */
 export const findNotRequired = (text: string): Span[] =>

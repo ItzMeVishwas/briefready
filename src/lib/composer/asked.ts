@@ -26,6 +26,9 @@ const TO_YOU = new RegExp(
 );
 /** People leave the question mark out of short ones: "how much u charge". */
 const PLAINLY_ASKS = /^(?:how (?:much|long|soon)|what (?:is|are|do) (?:your|u|you))\b/i;
+/** "Pls share portfolio and price" */
+const SEND_YOURS =
+  /^(?:(?:please|pls|plz|kindly) )?(?:share|send|give)(?: me| us| over| across)? (?:(?:your|ur|an?|some|the) )?(?:rough |best )?(?:portfolio|pric(?:e|es|ing)|quot(?:e|ation)|rates?|estimate|costs?|samples?|proposal)\b/i;
 const GREETING = /^(?:hi|hello|hey|good (?:morning|afternoon|evening)|dear)\b[^,.!?]{0,30},\s*/i;
 const LONGEST = 200;
 
@@ -43,7 +46,7 @@ export function clientQuestions(text: string): ClientQuestion[] {
     const skip = lead + (words.match(GREETING)?.[0].length ?? 0);
     const question = raw.slice(skip).trimEnd();
     const span: Span = [from + skip, from + skip + question.length];
-    const asks = marked ? TO_YOU.test(question) : PLAINLY_ASKS.test(question) && question.length <= 60;
+    const asks = marked ? TO_YOU.test(question) : (PLAINLY_ASKS.test(question) || SEND_YOURS.test(question)) && question.length <= 60;
     if (asks && question.length <= LONGEST && !instructions.some(([s, e]) => s < span[1] && e > span[0])) {
       found.push({ id: `client-asked-${found.length + 1}`, span, needsScope: NEEDS_SCOPE.test(question) });
     }

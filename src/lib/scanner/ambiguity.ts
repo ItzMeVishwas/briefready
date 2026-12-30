@@ -74,7 +74,7 @@ const LEXICON: Entry[] = [
     patterns: [
       "cheap(?:ly|er)?", "sast[aei]", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
       "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]", "(?:nothing|not) too (?:expensive|pricey|costly)",
-      "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited)",
+      "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited|flexible|open|negotiable)", "flexible budget",
     ],
   },
 ];

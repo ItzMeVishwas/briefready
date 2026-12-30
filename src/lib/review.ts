@@ -21,7 +21,7 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
   const toUs = clientQuestions(text).map((q) => q.span);
-  const proposals = claims.flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []);
+  const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []);
   const answers = verifyProposals(text, proposals, vagueTerms).items;
   // The built-in rules read the same message through the same gate. They only fill in what the model blurred or skipped.
   const known = verifyProposals(text, rulesOnly(text), vagueTerms).items;
@@ -29,7 +29,8 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
 
   const proposed = answers
     .flatMap((item, i) => (proposals[i].status === "Confirmed" && factsWithin(text, item, facts, vagueTerms)) || [item])
-    .map((item) => ({ ...item, dimension: fileUnder(text, item) }));
+    .map((item) => ({ ...item, dimension: fileUnder(text, item) }))
+    .map((item, _, all) => (all.some((o) => isWhole(o)) && isPart(item) ? { ...item, dimension: "features" as const } : item));
   const limits = known.filter(
     ({ dimension, span }) =>
       dimension === "constraints" && span &&
@@ -105,6 +106,17 @@ function repeatsExclusion({ blockedClaim, reason }: ReviewItem, exclusions: Revi
   return exclusions.some((i) => findQuoteSpans(i.sourceQuote ?? "", thing).length > 0);
 }
 
+/** "Classy, no scales of justice" is a look and a refusal. Quoted together, the refusal would swallow the look. */
+function partRefusal(claim: Proposal): Proposal[] {
+  const [, wanted, refused] = claim.sourceQuote?.match(/^([^,;]+)[,;]\s+((?:no|not|without)\s[^,;]+)$/i) ?? [];
+  return refused ? [wanted, refused].map((sourceQuote) => ({ ...claim, claim: sourceQuote, sourceQuote })) : [claim];
+}
+
+/** A donate button is delivered as part of the site, so it is listed as something the site does. */
+const PART = /\b(?:buttons?|forms?|log-?in|sign[- ]?up|search|chat|maps?|calendar|reminders?|notifications?|alerts?)$/i;
+const isPart = ({ dimension, sourceQuote }: ReviewItem) => dimension === "deliverables" && PART.test(sourceQuote ?? "");
+const isWhole = (item: ReviewItem) => item.dimension === "deliverables" && item.status === "Confirmed" && !isPart(item) && /\b(?:sites?|websites?|pages?|apps?|stores?|shop|portal)\b/i.test(item.sourceQuote ?? "");
+
 const asClaim = (dimension: DimensionId, sourceQuote: string): Proposal => ({ dimension, claim: sourceQuote, status: "Confirmed", sourceQuote });
 
 /**
@@ -116,7 +128,7 @@ function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]
   const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
   if (!span) return claim;
   if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
-  if ((claim.dimension === "timeline" || claim.dimension === "constraints") && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
+  if (["timeline", "constraints", "responsibilities"].includes(claim.dimension) && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
   const line = leftOut.find(([s, e]) => span[0] >= s && span[1] <= e && e - s <= 80);
   const wider = line ?? inContext(text, span);
   return wider === span ? claim : { ...claim, sourceQuote: text.slice(...wider) };
