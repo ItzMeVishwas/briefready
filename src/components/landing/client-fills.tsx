@@ -45,9 +45,9 @@ export function ClientFills({ track, beats, at, onMove, offered, pinned, live }:
   const offer = whole && offered && pinned;
 
   return (
-    <section aria-labelledby="fills-title" data-film={live ? "ready" : undefined} className="relative max-lg:border-t pinned:pointer-events-none pinned:h-[490svh]">
+    <section aria-labelledby="fills-title" data-film={live ? "ready" : undefined} className="relative max-lg:border-t pinned:pointer-events-none pinned:h-[410svh]">
       {/* The answers take this much of the scroll. For the last screen of it the block stands still, and the next sheet slides over it. */}
-      <div ref={track as RefObject<HTMLDivElement | null>} aria-hidden className="absolute inset-x-0 top-0 h-full pinned:h-[390svh]" />
+      <div ref={track as RefObject<HTMLDivElement | null>} aria-hidden className="absolute inset-x-0 top-0 h-full pinned:h-[310svh]" />
       <div className="relative flex items-center py-24 pinned:sticky pinned:top-0 pinned:h-svh pinned:overflow-clip pinned:pt-15 pinned:pb-0">
         <div className="page-grid relative items-center gap-y-8">
           <div className="col-span-12 lg:col-span-4 lg:max-xl:col-span-5 pinned:pointer-events-auto">

@@ -48,7 +48,7 @@ export function Deck({ shots, title, className }: { shots: readonly Shot[]; titl
   };
 
   return (
-    <div ref={track} className={cn("h-[340svh]", className)}>
+    <div ref={track} className={cn("h-[290svh]", className)}>
       <div className="sticky top-0 flex h-svh items-center overflow-clip pt-15">
         <div className="page-grid items-center">
           <div className="relative z-10 col-span-4">

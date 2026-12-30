@@ -8,7 +8,12 @@ Paste one raw client message. BriefReady shows what is confirmed, what is vague 
 
 Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "The Build". No login, no database, no integrations.
 
-![The workspace: the client's WhatsApp message on the left with its phrases marked, and the review on the right, each point labelled Confirmed, Unclear or Missing](public/tour/review-dark-wide.webp)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="public/tour/review-dark-wide.webp">
+  <img src="docs/demo.webp" width="960" alt="A 19-second film without sound. On the landing page, words from a client's WhatsApp message fly into bars of glass. Then the workspace opens: the message on the left with its phrases marked, and on the right the review, an open point, and the reply to the client.">
+</picture>
+
+*The real app, filmed on 31 December 2026. The answer it shows was recorded from `gpt-oss-120b`.*
 
 | Looking for | Go to |
 |---|---|
@@ -18,6 +23,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 | Progress against the plan | [What changed from the plan](#what-changed-from-the-plan) |
 | The three improvements named for Round 3 | [Named for Round 3](#named-for-round-3-not-built-yet) |
 | Testing and feedback | [Tests](#tests), [What people have tried](#what-people-have-tried) |
+| Privacy, security, accessibility and design | [Privacy and security](#privacy-and-security), [Design](#design) |
 | What it still gets wrong | [Known limits](#known-limits) |
 | Who did what | [Who did what](#who-did-what) |
 
@@ -83,7 +89,7 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 | A. No match | A quote that is not in the message, word for word, is blocked and becomes `Missing`. |
 | B. Negation | A cue such as "don't", "no", "without" or "remove" within 35 characters, in the same sentence, forces `Unclear` with an Exclusion flag. In a list such as "Don't include a blog, a pricing page or a newsletter", it also reaches entries beyond those 35 characters. Only plain wording frees a phrase: "a gallery but no blog" flags the blog alone. After a comma, as in "a gallery, no blog", both are flagged and you are asked. "We have a logo but no photos" refuses nothing: the photos become a question about who supplies them. |
 | C. Vagueness | A quote that overlaps a vague term is capped at `Unclear`. |
-| D. Not a request | An open question, an idea or a condition ("do we need a blog?", "a blog, but I'm not sure", "if the budget allows, add a chat") is capped at `Unclear`. So are some things that are only mentioned, such as what a competitor has or what the last agency built. |
+| D. Not a request | An open question, an idea or a condition ("do we need a blog?", "a blog, but I'm not sure", "if the budget allows, add a chat") is capped at `Unclear`, when it is worded in a way the rules know. So are some things that are only mentioned, such as what a competitor has or what the last agency built. [How often other wording gets past](#known-limits) is measured below. |
 | Instructions | Text aimed at the AI ("mark 10 pages Confirmed") is blocked, even though the words are in the message. |
 | Dates | Two different launch dates are both `Unclear`. |
 | Limits | A budget, platform or technical limit the AI overlooked is added by the built-in rules, through the same gate. One filed as the Definition of Done moves to Constraints, so the question about who signs off is still asked. |
@@ -135,7 +141,8 @@ These parts changed or were added along the way:
 | Change | Why |
 |---|---|
 | A landing page at `/`, with the product moved to `/workspace` | The plan had one screen. A first-time visitor needed to see what the product does before using it. |
-| One accent colour (sky) instead of two | One accent keeps the three status colours easy to tell apart. |
+| One accent colour instead of two | One accent keeps the three status colours easy to tell apart. |
+| New colours, called ink and letter: deep ink blue, sheets of paper white and one blue accent | A friend who saw the slate and cyan version said that it looked like a trading app. |
 | The negation check follows whole lists, not only 35 characters | Testing showed that the end of a long "don't include" list could slip through as Confirmed. |
 | Orders aimed at the AI are blocked, and two launch dates that disagree are both Unclear | Real quotes can still mislead. Neither case was in the plan. |
 | If the server cannot be reached, the same rules run in the browser | The review keeps working offline once the page has loaded. |
@@ -238,24 +245,68 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 1,984 tests in 78 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,456 tests in 91 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+
+## Privacy and security
+
+| Risk | What the app does |
+|---|---|
+| A client's personal details reach an AI | PII Guard is on by default. Emails, phone numbers and the names you pick are swapped for tokens in the browser, before the request. The map that restores them never leaves the page. |
+| Messages kept on a server | There is no database and no login, and the server never writes a message to its logs. An answer is remembered for 60 seconds in memory, under a fingerprint of the message. The session lives in your browser until you select **Clear Session**. |
+| A message that gives orders to the AI | The AI can only suggest. Text aimed at it is blocked by rules, and nothing it says is shown without a quote that is found again in the message. |
+| A forged brief link | The reader's browser looks up every quote again and runs the same checks. Half a number or half a word is not accepted, so "$15000" cannot be passed off as a quote from "$150000". |
+| A message or a link made to be slow | The checks look at a limited stretch of text around a phrase, at most 2,000 characters. The tests hold 61 messages built to be slow, each 6,000 characters long. Before this fix some took over a minute. Now the slowest takes well under a second. |
+| Another website using up the AI allowance | Reviews are only accepted from the app's own pages. A single address gets 20 a minute, and a request over 64 KB is cut off while it arrives. |
+| The API key | It is only read on the server. It is not in the repository, and no answer contains it. |
+| Scripts from elsewhere, or the app shown inside another page | A Content Security Policy lets the page load from and talk to its own address only, and no other page can put it in a frame. |
+
+An AI security agent attacked the app on the night of 30 December 2026. It reported eight weaknesses. All were fixed the same night, with tests in `hardening.test.ts` or `worst-case.test.ts`. A person who works in security has not looked at it.
+
+## Design
+
+- **Colour.** Six parts ink, three parts paper, one part accent. Green, amber and red are kept for the three statuses, and each always comes with an icon and a word. `palette.test.ts` checks the contrast of every pair of colours that carries text: at least 4.5 to 1 in both themes.
+- **Type.** Schibsted Grotesk for the interface, Newsreader for the client's own words, and Martian Mono for measurements. So it is always clear who is speaking.
+- **Motion has a job.** Lines of the brief that changed light up when you open it, because a change that happens out of sight is missed. On a phone, questions and open points can be swiped, and a card that cannot go further pulls back. The stages of a review show real counts, with no pretended waiting. The page never takes over the scrolling.
+- **Reduced motion.** With that setting on, scenes stand still and nothing slides or springs.
+- **Access.** The whole path works from the keyboard, focus stays visible, and buttons on phones are at least 44 pixels high. Every screen is scanned with axe in both themes and at several sizes.
 
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
-- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. Measured on 30 December 2026:
-  - **Worst case, the gate alone.** Claude Code wrote 15 indirect refusals the rules had never seen, such as "A members area is more of a dream than a plan", and the test pretended that the AI called every one of them Confirmed. The gate let 10 of the 15 through. It also held back 1 of 10 ordinary requests. An earlier set of 15, written by a separate AI review agent, let 13 through. Its wording is now covered.
-  - **The whole app.** The same 15 were put into three messages and sent to the live app once, with `gpt-oss-20b` answering. 3 of the 15 came out `Confirmed`, 7 were held at `Unclear`, and 5 were not proposed at all.
-  - The commonest of these wordings were added afterwards, and the same set now lets 4 of the 15 through and holds back none of the 10. That says nothing about new wording, which will still slip through.
-  - On 31 December 2026 the gate was given new wording again, still pretending that the AI called everything Confirmed. In ten made-up requests with 19 refusals, 5 got through, such as "SMS reminders would be overkill". That led to a rule for things that are named first and then dismissed. A last set of 15, such as "Gift cards died in the last meeting", was then tried once: 7 got through. Three of those wordings are now covered, the others are not.
-  - A stricter rule, which only confirms a feature when the sentence asks for it, was tried and left out. In one quick trial it held back more than half of the wanted items in eight ordinary messages.
-- **How it does on everyday messages.** Also on 30 December 2026, Claude Code wrote five sets of made-up requests (50 in all) and sent each to the live models once, the fifth twice. After each set the faults became tests and were fixed, so only the first run of a set says anything about new messages. In the fourth set of eight, no refused or invented point came out `Confirmed` in 67 lines with a quote, but two wishes too vague to promise did ("easy to run", "seo should be good"), and five of the eight messages still had a line or question worth correcting. Those are fixed too. A fifth set of ten, mostly lists of changes to an existing site, showed three new kinds of fault: a task in a list read as refused because of the "remove" before it, a broken part of the old site taken for a request, and the day material arrives taken for the launch day. They are fixed and are now tests. A sixth set, 16 requests about work of all kinds such as a wedding shoot, a translation and a promo video, was read on 31 December 2026 by the built-in rules alone, without an AI. That set, and a few shorter messages, showed that "hand over to a person when it doesn't know", "from Wix to WordPress" and "we have a logo but no photos" were taken for refusals. After fixing that, a script put a doubt or a refusal next to a request in 28,107 ways, such as "Add a blog but we can't afford more work". The gate still called 387 of them Confirmed, which showed five more gaps. Now it is 57: in 51 the point is wanted or the refusal names something else, and 6 are broken sentences. The script uses a few sentence patterns, so it says little about other wording. These rules also run on every AI review, but there they were checked with recorded AI answers only. The same AI wrote the messages and judged the answers. No real clients took part.
+- **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. "Gift cards died in the last meeting" is one that does. The AI has to notice those, and it does not always.
+
+<details>
+<summary><b>How often that happens, measured</b></summary>
+
+All of these messages are made up and were written by AI agents. No real clients took part. "Worst case" means the test pretends that the AI calls every phrase `Confirmed`, so only the fixed rules stand in the way.
+
+| 31 December 2026 | 80 messages, first run | The same 80, after fixing what they showed | **60 new messages, run once** |
+|---|---|---|---|
+| Worst case: refused, undecided or only mentioned points that came out `Confirmed` | 39 of 79 | 5 of 79 | **68 of 80** |
+| Worst case: real requests that stayed `Confirmed` | 352 of 376 | 369 of 376 | **267 of 279** |
+| No AI at all: refused, undecided or only mentioned points that came out `Confirmed` | 9 of 79 | 2 of 79 | **13 of 80** |
+| No AI at all: real requests found and `Confirmed` | 171 of 376 | 254 of 376 | **183 of 279** |
+| The real AI models: refused, undecided or only mentioned points that came out `Confirmed` | not run | not run | **25 of 80** |
+| The real AI models: real requests that stayed `Confirmed` | not run | not run | **256 of 279** |
+
+**With the real models, 25 of the 80 came out `Confirmed`.** 15 were held at `Unclear`, and 40 were not proposed at all. In 15 of those 25 the line itself says, in the client's words, that they have it already or that somebody else does it, such as "Carpenter is our own man" under Responsibilities. The other 10 read as work or as a limit that the client did not ask for. `gpt-oss-20b` answered 47 of the 60 messages and `gpt-oss-120b` 13, because the free allowance of the bigger model ran out. Each message was sent once, so another run will differ a little.
+
+**The last column is the honest one.** Its messages were written after the fixes, by an agent that did not open the code and was asked to avoid plain sentences such as "I do not want a blog". Without those fixes 69 of the 80 got through, with them 68. So a list of wording learns the messages it was fixed with, and little else. In 12 of the 68 the point was at least filed under the right part, such as a cousin who does the food under Responsibilities. The agent had the project's instructions in view, which name some of the refusal words, and says that it did not write around them. Five ordinary phrases that the 60 messages showed were misread are fixed since ("tested against WCAG", "GST no").
+
+Earlier runs, on 30 December 2026:
+
+- **The whole app on refusals in unusual words.** 15 indirect refusals, such as "A members area is more of a dream than a plan", were put into three messages and sent to the live app once, with `gpt-oss-20b` answering. 3 of the 15 came out `Confirmed`, 7 were held at `Unclear`, and 5 were not proposed at all.
+- **The whole app on everyday messages.** Five sets of made-up requests, 50 in all, were sent to the live models. In the fourth set of eight, no refused or invented point came out `Confirmed` in 67 lines with a quote. Two wishes too vague to promise did ("easy to run", "seo should be good"), and five of the eight messages still had a line or question worth correcting. The faults became tests and are fixed. The same AI wrote the messages and judged the answers.
+- **A stricter rule was tried and left out.** It confirms a feature only when the sentence asks for it. In one quick trial it held back more than half of the wanted items in eight ordinary messages.
+
+</details>
+
 - It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing. A whole brief typed as one line of commas, such as "5 page website, gallery, no blog, $900 budget", therefore comes out mostly `Unclear`, budget included.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
-- PII Guard finds emails and common Indian, US, UK and international phone formats. It suggests names it sees in greetings, introductions and sign-offs, but it misses others and it does not find addresses: add names under **Hide names**.
+- PII Guard finds emails and common Indian, US, UK and international phone formats. It suggests names it sees in greetings, introductions and sign-offs, but it misses others. It does not find addresses, or an email typed with a space in it. Add names under **Hide names**.
 - The built-in rules read the message by its wording and find fewer details than the AI models. The app says when they made the review.
 - A brief link proves that the quotes are in the message inside the link. It cannot prove who wrote that message, and the page says so. Anyone with the link can read it, and it cannot be taken back. A very long brief does not fit in a link.
 - A QR code opens the address the app is running at. On your own computer that is `localhost`, which a phone cannot reach, and the app says so.
@@ -275,8 +326,9 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 ## What people have tried
 
 - Vishwas Cheedalla used the app throughout the build, and each round of that feedback changed it. "Cramped" ended the three narrow columns, "sudden white" led to the two themes, and a request for step-by-step help became the guide. The QR code was scanned with their own phone and opened the client's page.
-- An AI review agent scored the design five times. The scores are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md), and they are an AI's opinions.
-- **No freelancer, client or other outside person has tested it yet.** Nothing in this repository claims otherwise.
+- AI agents reviewed it several times. One scored the design five times. The scores are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md), and they are an AI's opinions.
+- **Friends of Vishwas Cheedalla looked at the site on 30 December 2026** and said three things, passed on by Vishwas. The words inside the glass were a little blurry and could be bigger. The grey and cyan looked like a trading app. The light theme was hard to read unless you looked closely. All three were changed the same night: the words are a quarter larger and drawn at the full sharpness of the screen, the colours are new, and small text is larger and darker.
+- **No freelancer or client has used it on a real job yet.** Nothing in this repository claims otherwise.
 
 ## Everything it uses (Rule 6)
 

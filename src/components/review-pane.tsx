@@ -12,7 +12,7 @@ import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
-import { LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
+import { LEFT_ALONE, LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
 import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
@@ -320,7 +320,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
             </span>
           )}
           {item.answer?.choice && !item.byUser ? item.reason && <span className="basis-full leading-snug text-body">{item.reason}</span> : item.exclusionFlag && item.span ? (
-            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason === LEFT_OUT || item.reason === MOVED_FROM ? item.reason : null} />
+            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason && [LEFT_OUT, LEFT_ALONE, MOVED_FROM].includes(item.reason) ? item.reason : null} />
           ) : (
             item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
           )}

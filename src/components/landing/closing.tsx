@@ -1,9 +1,10 @@
 import { FIGURES, LINKS } from "@/lib/landing/figures";
 import { cn } from "@/lib/utils";
 
-const { total, confirmed, held, skipped } = FIGURES.refusals;
+const { messages, total, misled, facts, held, skipped } = FIGURES.traps;
 const OUTCOMES = [
-  { count: confirmed, name: "came out as Confirmed", detail: "Wrong. You would have to catch these.", bar: "[--tone:var(--missing-tone)]", text: "text-missing" },
+  { count: misled, name: "got through", detail: "Wrong. They read as work, or as a limit. You would have to catch these.", bar: "[--tone:var(--missing-tone)]", text: "text-missing" },
+  { count: facts, name: "were kept as facts", detail: "The line itself says that they have it, or that somebody else does it.", bar: "[--tone:var(--confirmed-tone)]", text: "text-confirmed" },
   { count: held, name: "were held back as Unclear", detail: "Right. The brief asks about them.", bar: "[--tone:var(--unclear-tone)]", text: "text-unclear" },
   { count: skipped, name: "were never suggested", detail: "The AI passed over them.", bar: "[--tone:var(--try-none)]", text: "text-foreground" },
 ];
@@ -28,18 +29,18 @@ export function Limits() {
     <section id="limits" aria-labelledby="limits-title" className="wide-sheet scroll-mt-15 py-24 lg:py-32">
       <div className="page-grid">
         <h2 data-rise id="limits-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-8">
-          We tried to fool it. {confirmed} of {total} got through.
+          We tried to fool it. <span className="whitespace-nowrap">{misled} of {total}</span> got through.
         </h2>
         <p className="col-span-12 mt-5 max-w-[64ch] text-base leading-relaxed text-body">
-          {total} refusals it had never seen, such as “A members area is more of a dream than a plan”, went through the live app once on 30 December 2026. An AI wrote them for this test.
+          We hid {total} things a client had refused, not decided or only mentioned in {messages} new messages, and sent each message once through the real AI models on 31 December 2026. An AI wrote the messages.
         </p>
-        <dl data-tries className="col-span-12 mt-12 flex gap-1.5 max-md:flex-col max-md:gap-8 lg:mt-16 lg:gap-2">
+        <dl data-tries className="col-span-12 mt-12 flex gap-3 max-md:flex-col max-md:gap-8 lg:mt-16 lg:gap-4">
           {OUTCOMES.map(({ count, name, detail, bar, text }) => (
             <div key={name} style={{ flexGrow: count }} className="flex basis-0 flex-col-reverse justify-end max-md:basis-auto">
               <dd className="mt-1 max-w-[30ch] pr-4 leading-relaxed text-body">{detail}</dd>
               <dt className={cn("mt-12 pr-4 text-lg max-md:mt-8 leading-snug font-semibold text-balance", text)}><span className="tabular-nums">{count}</span> {name}</dt>
-              <span aria-hidden className="flex gap-1.5 perspective-[1100px] lg:gap-2">
-                {Array.from({ length: count }, (_, i) => <span key={i} data-try className={cn("try-pane h-20 flex-1 max-md:h-16 max-md:max-w-12 lg:h-40", bar)} />)}
+              <span aria-hidden className="flex gap-[3px] perspective-[1100px] max-md:flex-wrap max-md:gap-1 lg:gap-1">
+                {Array.from({ length: count }, (_, i) => <span key={i} data-try className={cn("try-pane h-24 flex-1 [--cut:7px] max-md:h-12 max-md:w-3 max-md:flex-none lg:h-40", bar)} />)}
               </span>
             </div>
           ))}

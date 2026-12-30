@@ -78,12 +78,12 @@ export function EditableText({ name, value, startWith = value, multiline, lines,
         className,
       )}
     >
-      {lines ? lines.map((line, i) => <span key={i} className="col-start-1 min-w-0 break-words max-lg:py-[0.5625rem]">{line}</span>) : (
+      {lines ? lines.map((line, i) => <span key={i} className="col-start-1 min-w-0 break-words max-lg:py-[0.5625rem]">{line}{i < lines.length - 1 && "\n"}</span>) : (
         <span className="min-w-0 break-words whitespace-pre-line">{children ?? value}</span>
       )}
       <Pencil
         aria-hidden
-        className="col-start-2 row-start-1 mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-[color,opacity] group-hover/edit:text-primary pointer-fine:opacity-0 pointer-fine:group-hover/edit:opacity-100 pointer-fine:group-focus-visible/edit:opacity-100"
+        className={cn("col-start-2 row-start-1 mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-[color,opacity] group-hover/edit:text-primary pointer-fine:opacity-0 pointer-fine:group-hover/edit:opacity-100 pointer-fine:group-focus-visible/edit:opacity-100", lines && "max-lg:mt-[0.9375rem]")}
       />
     </button>
   );

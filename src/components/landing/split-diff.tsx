@@ -31,7 +31,7 @@ export function SplitDiff({ track, text, rows, tried, film }: {
   film: boolean;
 }) {
   return (
-    <section ref={track} aria-label={TITLE} data-diff-film={film || undefined} className={cn("relative", film && "pinned:pointer-events-none pinned:h-[330svh]")}>
+    <section ref={track} aria-label={TITLE} data-diff-film={film || undefined} className={cn("relative", film && "pinned:pointer-events-none pinned:h-[290svh]")}>
       {film && <Beside rows={rows} {...tried} />}
       <Table text={text} rows={rows} className={film ? "pinned:hidden" : undefined} />
     </section>

@@ -396,6 +396,8 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         engraved[i].position.copy(middle);
         engraved[i].visible = meshes[i].visible;
         engraved[i].material.uniforms.uSlide.value = answering ? 1 : 0;
+        // Only settled words are ever written here, so they keep the colour of ink in a bar that is still open.
+        engraved[i].material.uniforms.uSure.value = 1;
         // The nearest is drawn first, so what it hides costs nothing.
         meshes[i].renderOrder = -Math.round(bar.out * 10) / 10;
         light += (bar.solid * (0.4 + bar.swept * 0.6)) / BARS;

@@ -133,10 +133,14 @@ describe("the brief a visitor may tamper with", () => {
 describe("the figures on the landing page", () => {
   const readme = readFileSync("README.md", "utf8");
 
-  it("quotes the same test of refusals as the README", () => {
-    const { total, confirmed, held, skipped } = FIGURES.refusals;
+  it("quotes the same test as the README, and hides none of it", () => {
+    const { messages, total, confirmed, misled, facts, held, skipped } = FIGURES.traps;
+    expect(misled + facts).toBe(confirmed);
     expect(confirmed + held + skipped).toBe(total);
-    expect(readme).toContain(`${confirmed} of the ${total} came out \`Confirmed\`, ${held} were held at \`Unclear\`, and ${skipped} were not proposed at all`);
+    expect(readme).toContain(`${messages} new messages`);
+    expect(readme).toContain(`**With the real models, ${confirmed} of the ${total} came out \`Confirmed\`.** ${held} were held at \`Unclear\`, and ${skipped} were not proposed at all.`);
+    expect(readme).toContain(`In ${facts} of those ${confirmed} the line itself says`);
+    expect(readme).toContain(`The other ${misled} read as work`);
   });
 
   it("links to places that exist", () => {

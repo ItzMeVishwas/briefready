@@ -161,7 +161,7 @@ function missing(
   return { ...base, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, blockedClaim, reason };
 }
 
-export const LEFT_OUT = "The client lists this as something to leave out.";
+export const LEFT_OUT = "The client says in plain words to leave this out.";
 export const REPLACED = "The message gives another date in its place.";
 export const MOVED_FROM = "The client is moving away from this.";
 export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";

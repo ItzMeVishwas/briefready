@@ -62,9 +62,9 @@ export function choreograph(root: HTMLElement): () => void {
       scaleY: 0, transformOrigin: "50% 0%", duration: 0.7, stagger: 0.14, ease: "expo.out",
       scrollTrigger: { trigger: "[data-offset-map]", start: "top 80%", once: true },
     });
-    // The fifteen tries stand up one after another, in the order they are counted.
+    // The tries stand up one after another, in the order they are counted.
     gsap.from("[data-try]", {
-      rotateX: -88, opacity: 0, transformOrigin: "50% 100%", duration: 0.7, stagger: 0.06, ease: "back.out(1.3)", clearProps: "transform,opacity",
+      rotateX: -88, opacity: 0, transformOrigin: "50% 100%", duration: 0.7, stagger: { amount: 1.1 }, ease: "back.out(1.3)", clearProps: "transform,opacity",
       // The panes lie flat until they stand up, so their list says where they are.
       scrollTrigger: { trigger: "[data-tries]", start: "top 88%", once: true },
     });
