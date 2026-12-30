@@ -15,6 +15,10 @@ const PRICE =
 const ROUNDS = /\b(?:rounds? of (?:revisions?|changes|feedback|edits)|\d+ revisions?)\b/i;
 /** "I'll write the product descriptions myself" says who does it. */
 const PROMISE = /^(?:i|we|you)(?:['\u2019]ll| will) (?:\w+ )?(?:write|send|provide|supply|share|upload|prepare|make|take|record|give)\b/i;
+/** "The logo is ready", "we already have a logo": the client brings it, so nobody has to make it. */
+const MATERIAL = /^(?:the |our |a |an )?(?:new )?(?:logo|brochure|photos?|pictures|images|texts?|copy|menu)$/i;
+const IS_THERE = /^ (?:is|are) (?:already |all )?(?:ready|done|finished|attached|below|here)\b/i;
+const HAVE_IT = /\b(?:i|we)(?: already have|['\u2019]ve| have) (?:already )?(?:got )?(?:a |an |the |our )?$/i;
 /** Where something runs or is stored, which limits the work and is nobody's job. */
 const SYSTEM =
   /\b(?:postgres(?:ql)?|mysql|mongodb|sqlite|firebase|supabase|aws|azure|google cloud|php|laravel|django|rails|node(?:\.?js)?|react|next\.?js|vue|angular|flutter|swift|kotlin|wordpress|shopify|webflow|wix|squarespace)\b/i;
@@ -34,6 +38,7 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
     const isFinish = !isLimit(quote) && (FINISH_LINE.test(quote) || FINISH_BEFORE.test(text.slice(sentenceStart(text, span[0]), span[0])));
     return isFinish ? "done" : "constraints";
   }
+  if (dimension === "deliverables" && MATERIAL.test(quote) && (IS_THERE.test(text.slice(span[1])) || HAVE_IT.test(text.slice(sentenceStart(text, span[0]), span[0])))) return "content";
   if (dimension === "constraints" && /^(?:timeline|deadline|date|schedule|timing)\b.*\bflexible$/i.test(quote)) return "timeline";
   if (PRICE.test(quote) || ROUNDS.test(quote)) return "constraints";
   if (dimension === "content" && PROMISE.test(quote)) return "responsibilities";

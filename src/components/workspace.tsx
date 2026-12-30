@@ -670,7 +670,7 @@ export function Workspace() {
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>
 
-        {!reviewed && !loading ? <ColdStart editor={editor} onAttack={() => setOverlay("gate")} /> : (
+        {!reviewed && !loading ? <ColdStart editor={editor} draft={state.draft} onAttack={() => setOverlay("gate")} /> : (
           <Tabs
             value={view}
             onValueChange={(value) => (value === "message" ? showMessage() : showStep(value as Step))}

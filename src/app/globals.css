@@ -297,6 +297,7 @@
 /* The workspace: the client's message, a divider, and the work. The message can be put away. */
 @utility bench {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
   @media (width >= 64rem) {
     grid-template-columns: var(--split, 40%) 1.25rem minmax(0, 1fr);
@@ -846,27 +847,20 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   }
 }
 
-/* The same slabs beside the brief a client is answering. At the end they come together into one block. */
-.brief-stack {
-  --row: 3.5rem;
+/* The same slabs beside a list of the seven parts. Once everything is settled they come together into one block. */
+.slab-list {
+  --row: clamp(3.1rem, 7.4svh, 4rem);
   --side: 5.25rem;
   --step: calc(var(--row) / 0.883);
   --thick: calc(var(--row) * 0.2);
 }
-.brief-stage-room {
-  flex: none;
-  margin-left: -0.5rem;
-}
-@media (width >= 40rem) {
-  .brief-stack {
-    --row: 4rem;
-    --side: 8.5rem;
-  }
-}
 @media (width >= 80rem) {
-  .brief-stack {
-    --side: 10rem;
+  .slab-list {
+    --side: clamp(6.25rem, 16svh, 8.5rem);
   }
+}
+.scope-plate[data-state="blank"] {
+  --tone: var(--input);
 }
 .scope-stage[data-closed] {
   --step: calc(var(--thick) + 2px);
