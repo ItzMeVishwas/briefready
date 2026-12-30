@@ -17,6 +17,7 @@ export function SharedBriefView() {
   const { ready, value: brief, empty } = useFromHash(openShared);
   return (
     <LinkPage
+      wide
       action={
         <Button asChild variant="outline" className="h-9 px-3 max-lg:h-11">
           <Link href="/workspace" transitionTypes={TO_WORKSPACE}>Review a Message<span className="max-sm:hidden"> of Your Own</span></Link>
@@ -52,27 +53,39 @@ function Opened({ brief }: { brief: SharedBrief }) {
     document.querySelector(`[data-mark="${key(span)}"]`)?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
 
+  const settled = checked.parts.filter((p) => p.lines.length > 0).length;
+  const open = brief.questions.length;
+
   return (
     <>
-      <h1 className="text-[clamp(2rem,1.4rem+2.4vw,3.25rem)] leading-[1.05] font-semibold tracking-tight">Project brief</h1>
-      <p data-verdict={good ? "holds" : bad > 0 ? "fails" : "none"} className={cn("mt-4 flex items-start gap-2 text-lg font-medium", good ? "text-confirmed" : bad > 0 ? "text-missing" : "text-foreground")}>
-        {good ? <Check aria-hidden className="mt-1 size-5 shrink-0" /> : bad > 0 && <X aria-hidden className="mt-1 size-5 shrink-0" />}
-        {claimed === 0
-          ? "Nothing in this brief is backed by a quote"
-          : good
-            ? `${claimed === 1 ? "The one quote is" : claimed === 2 ? "Both quotes are" : `All ${claimed} quotes are`} in the message`
-            : `${bad} of ${claimed} quotes ${bad === 1 ? "does" : "do"} not hold up`}
-      </p>
-      <p className="mt-1.5 max-w-[68ch] leading-relaxed text-body">
-        Your browser looked them up just now, in the message that came with this link. It cannot tell who wrote that message, so compare it with your own copy.
-      </p>
-
-      <div className="mt-10 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid items-end gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div>
-          <dl className="border-t">
+          <h1 className="display text-[clamp(2.5rem,1.4rem+4vw,4.5rem)]">Project brief</h1>
+          <p className="mt-4 text-lg text-body">
+            {settled} of {checked.parts.length} parts settled{open > 0 && `, ${open} ${open === 1 ? "question" : "questions"} still open`}
+          </p>
+        </div>
+        <div>
+          <p data-verdict={good ? "holds" : bad > 0 ? "fails" : "none"} className={cn("flex items-start gap-2 text-lg font-medium", good ? "text-confirmed" : bad > 0 ? "text-missing" : "text-foreground")}>
+            {good ? <Check aria-hidden className="mt-1 size-5 shrink-0" /> : bad > 0 && <X aria-hidden className="mt-1 size-5 shrink-0" />}
+            {claimed === 0
+              ? "Nothing in this brief is backed by a quote"
+              : good
+                ? `${claimed === 1 ? "The one quote is" : claimed === 2 ? "Both quotes are" : `All ${claimed} quotes are`} in the message`
+                : `${bad} of ${claimed} quotes ${bad === 1 ? "does" : "do"} not hold up`}
+          </p>
+          <p className="mt-1.5 max-w-[60ch] leading-relaxed text-body">
+            Your browser looked them up just now, in the message that came with this link. It cannot tell who wrote that message, so compare it with your own copy.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-10 grid gap-x-14 gap-y-12 lg:mt-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <article className="sheet rounded-xl px-6 py-3 sm:px-10 sm:py-6 lg:px-12 lg:py-8">
+          <dl>
             {checked.parts.map(({ id, lines }) => (
-              <div key={id} data-part={id} className="grid gap-x-6 gap-y-1 border-b py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                <dt className="pt-0.5 text-muted-foreground">{DIMENSIONS.find((d) => d.id === id)!.label}</dt>
+              <div key={id} data-part={id} className="grid gap-x-8 gap-y-1.5 border-b py-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                <dt className="pt-1 text-muted-foreground">{DIMENSIONS.find((d) => d.id === id)!.label}</dt>
                 <dd className="space-y-3">
                   {lines.length === 0 ? <ToBeConfirmedBadge /> : lines.map((line, i) => <Line key={i} line={line} lit={lit} onLit={setLit} onShow={show} />)}
                 </dd>
@@ -80,32 +93,30 @@ function Opened({ brief }: { brief: SharedBrief }) {
             ))}
           </dl>
 
-          <h2 className="mt-12 text-xl font-semibold tracking-tight">Deliverables checklist</h2>
-          <ul className="mt-3 space-y-2 text-base text-foreground">
+          <h2 className="mt-12 text-[1.375rem] font-semibold tracking-tight">Deliverables checklist</h2>
+          <ul className="mt-4 space-y-2.5 text-lg leading-snug text-foreground">
             {brief.checklist.length === 0 ? <li><ToBeConfirmedBadge /></li> : brief.checklist.map((text, i) => (
-              <li key={i} className="flex items-start gap-2.5"><span aria-hidden className="mt-1.5 size-3.5 shrink-0 rounded-[3px] border border-input" />{text}</li>
+              <li key={i} className="flex items-start gap-3"><span aria-hidden className="mt-1 size-4 shrink-0 rounded-[3px] border border-input" />{text}</li>
             ))}
           </ul>
 
-          {brief.questions.length > 0 && (
+          {open > 0 && (
             <>
-              <h2 className="mt-12 text-xl font-semibold tracking-tight">Questions still open</h2>
-              <ol className="mt-3 max-w-[64ch] list-decimal space-y-2 pl-5 text-base leading-relaxed text-foreground marker:text-muted-foreground">
-                {brief.questions.map((text, i) => <li key={i}>{text}</li>)}
+              <h2 className="mt-12 text-[1.375rem] font-semibold tracking-tight">Questions still open</h2>
+              <ol className="mt-4 mb-6 max-w-[64ch] list-decimal space-y-3 pl-6 text-base leading-relaxed text-foreground marker:text-muted-foreground marker:tabular-nums">
+                {brief.questions.map((text, i) => <li key={i} className="pl-1">{text}</li>)}
               </ol>
             </>
           )}
-        </div>
+        </article>
 
-        <section aria-labelledby="message" className="self-start lg:sticky lg:top-6">
-          <div className="sheet rounded-xl px-5 py-4 max-sm:px-4">
-            <h2 id="message" className="font-medium">The client’s message</h2>
-            <p className="mt-3 max-h-[70dvh] overflow-y-auto font-client text-lg leading-[1.75] break-words whitespace-pre-wrap text-foreground" tabIndex={0}>
-              <Message brief={brief} lines={checked.parts.flatMap((p) => p.lines)} lit={lit} onLit={setLit} />
-            </p>
-          </div>
+        <section aria-labelledby="message" className="self-start lg:sticky lg:top-10">
+          <h2 id="message" className="font-medium text-foreground">The client’s message</h2>
+          <p className={cn("mt-4 max-h-[78dvh] overflow-y-auto font-client leading-[1.6] break-words whitespace-pre-wrap text-foreground", brief.message.length < 420 ? "text-[1.625rem] max-sm:text-[1.375rem]" : "text-lg")} tabIndex={0}>
+            <Message brief={brief} lines={checked.parts.flatMap((p) => p.lines)} lit={lit} onLit={setLit} />
+          </p>
           {/\[(?:EMAIL|PHONE|NAME)_\d+\]/.test(brief.message) && (
-            <p className="mt-3 px-1 leading-relaxed text-body">Labels such as [NAME_1] stand for personal details the sender kept private.</p>
+            <p className="mt-4 leading-relaxed text-body">Labels such as [NAME_1] stand for personal details the sender kept private.</p>
           )}
         </section>
       </div>
@@ -120,7 +131,7 @@ function Line({ line: { text, at, to, proof }, lit, onLit, onShow }: { line: Che
   const active = at !== null && lit === key(at);
   return (
     <div>
-      <p className="text-base leading-relaxed text-foreground">{text}</p>
+      <p className="text-xl leading-snug font-medium tracking-tight text-foreground">{text}</p>
       {at && proof !== "not found" ? (
         <button
           type="button"
@@ -129,7 +140,7 @@ function Line({ line: { text, at, to, proof }, lit, onLit, onShow }: { line: Che
           onPointerLeave={(e) => e.pointerType === "mouse" && onLit(null)}
           onFocus={() => onLit(key(at))}
           onBlur={() => onLit(null)}
-          className={cn("-ml-1.5 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] transition-colors hover:bg-selected hover:text-on-selected max-lg:min-h-11", active ? "bg-selected text-on-selected" : className)}
+          className={cn("mt-0.5 -ml-1.5 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] transition-colors hover:bg-selected hover:text-on-selected max-lg:min-h-11", active ? "bg-selected text-on-selected" : className)}
         >
           <Icon aria-hidden className="size-3.5 shrink-0" />
           {words}

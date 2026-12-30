@@ -460,11 +460,27 @@ export function questionFor(state: WorkspaceState, itemId: string): Question | n
   const items = effectiveItems(state);
   const item = items.find((i) => i.id === itemId);
   if (!state.reviewed || !item) return null;
-  return (
-    composeQuestions(items, state.reviewed.response.vagueTerms).find((q) =>
-      item.sourceQuote ? questionItems(q.text, [item]).length > 0 : q.id === `${item.dimension}-missing`,
-    ) ?? null
-  );
+  return composeQuestions(items, state.reviewed.response.vagueTerms).find((q) => asksAbout(q, item)) ?? null;
+}
+
+const asksAbout = (question: Question, item: EffectiveItem) =>
+  item.sourceQuote ? questionItems(question.text, [item]).length > 0 : question.id === `${item.dimension}-missing`;
+
+/**
+ * What the reply asks about each open item, in the words the reply uses now. A question about several items is given
+ * to the last of them, so it is only read once.
+ */
+export function asksByItem(state: WorkspaceState): Record<string, string> {
+  if (!state.reviewed) return {};
+  const items = effectiveItems(state);
+  const composed = composeQuestions(items, state.reviewed.response.vagueTerms);
+  const inReply = new Map(questionRows(state).map((q) => [q.id, q.text]));
+  const last = new Map<string, string>();
+  for (const item of items) {
+    const question = item.status !== "Confirmed" && composed.find((q) => asksAbout(q, item));
+    if (question && inReply.has(question.id)) last.set(question.id, item.id);
+  }
+  return Object.fromEntries([...last].map(([question, item]) => [item, inReply.get(question)!]));
 }
 
 export function briefDocument(state: WorkspaceState): BriefDocument {

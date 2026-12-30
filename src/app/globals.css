@@ -118,6 +118,7 @@
   --confirmed-tone: #34d399;
   --unclear-tone: #fbbf24;
   --missing-tone: #fb7185;
+  --pane-lit: #f1f5f9;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -741,7 +742,7 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   --row: 1.5rem;
   --side: 4.75rem;
   --step: calc(var(--row) / 0.883);
-  --thick: calc(var(--row) * 0.24);
+  --thick: calc(var(--row) * 0.17);
   display: none;
   height: 100%;
   align-items: center;
@@ -827,9 +828,12 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
 .scope-plate[data-state="confirmed"], .scope-plate[data-state="user"] {
   --tone: var(--confirmed-tone);
   --solid: 1;
-  border: 1.5px solid color-mix(in oklab, var(--tone) 88%, var(--glint));
-  /* Lit from the far corner. */
-  background: linear-gradient(135deg, color-mix(in oklab, var(--tone) 72%, var(--sheet)), color-mix(in oklab, var(--tone) 34%, var(--sheet)));
+  border: 1.5px solid color-mix(in oklab, var(--tone) 74%, var(--pane-lit));
+  /* A pane of glass. The face is nearly clear and catches one lamp, and the colour gathers in the cut edges. */
+  background:
+    linear-gradient(128deg, color-mix(in oklab, var(--pane-lit) 34%, transparent), transparent 30% 46%, color-mix(in oklab, var(--pane-lit) 16%, transparent) 47% 56%, transparent 57%),
+    linear-gradient(135deg, color-mix(in oklab, var(--tone) 26%, transparent), color-mix(in oklab, var(--tone) 44%, transparent)),
+    color-mix(in oklab, var(--background) 62%, transparent);
 }
 .scope-plate[data-state="user"] {
   --tone: var(--primary);
@@ -838,7 +842,7 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
 .scope-plate::before, .scope-plate::after {
   content: "";
   position: absolute;
-  background: color-mix(in oklab, var(--tone) 48%, rgb(var(--shade)));
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 62%, rgb(var(--shade))), color-mix(in oklab, var(--tone) 82%, var(--pane-lit)) 82%, var(--tone));
   transition: transform 350ms var(--ease-spring), background-color 350ms;
 }
 .scope-plate::before {
@@ -854,7 +858,7 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   left: calc(100% + 1.5px);
   width: var(--thick);
   height: calc(100% + 3px);
-  background: color-mix(in oklab, var(--tone) 78%, rgb(var(--shade)));
+  background: linear-gradient(0deg, color-mix(in oklab, var(--tone) 82%, var(--pane-lit)), color-mix(in oklab, var(--tone) 48%, rgb(var(--shade))));
   transform-origin: left;
   transform: rotateY(90deg) scaleX(var(--solid, 0));
 }
@@ -878,7 +882,7 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   --row: clamp(3.1rem, 7.4svh, 4rem);
   --side: 5.25rem;
   --step: calc(var(--row) / 0.883);
-  --thick: calc(var(--row) * 0.2);
+  --thick: calc(var(--row) * 0.15);
 }
 @media (width >= 80rem) {
   .slab-list {

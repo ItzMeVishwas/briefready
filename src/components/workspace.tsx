@@ -30,7 +30,7 @@ import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
-import { askedLines, briefDocument, effectiveItems, hasEdits, questionRows, replacedSpans, type SavedAnswer, type WorkspaceState } from "@/lib/workspace/state";
+import { askedLines, asksByItem, briefDocument, effectiveItems, hasEdits, questionRows, replacedSpans, type SavedAnswer, type WorkspaceState } from "@/lib/workspace/state";
 import { currentHistory, currentState, dispatch, setHistory, step as stepBack, useTimeline, useWorkspace } from "@/lib/workspace/store";
 import { openPoints } from "@/lib/workspace/walkthrough";
 import { Bench } from "./bench";
@@ -89,6 +89,7 @@ export function Workspace() {
     return (reviewed?.response.vagueTerms ?? []).filter((t) => !settled.some(([from, to]) => from < t.end && to > t.start));
   }, [reviewed, replacedPlaces, items]);
   const points = useMemo(() => openPoints(state), [state]);
+  const asks = useMemo(() => asksByItem(state), [state]);
   const timeline = useTimeline();
 
   const wide = useWide() ?? true;
@@ -594,6 +595,7 @@ export function Workspace() {
             }
             details={details}
             replaced={replacedPlaces}
+            asks={asks}
             piiOn={state.piiOn}
             proof={proof?.results ?? NO_PROOF_CHANGES}
             filter={filter}

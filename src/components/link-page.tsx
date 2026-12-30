@@ -2,20 +2,22 @@ import { ArrowRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
 import { TO_WORKSPACE } from "./page-gate";
 import { ThemeSwitch } from "./theme-switch";
 
 /** The frame of a page that someone opens from a link they were sent. */
-export function LinkPage({ action, children }: { action?: ReactNode; children: ReactNode }) {
+export function LinkPage({ action, wide, children }: { action?: ReactNode; /** For a page that shows a document. */ wide?: boolean; children: ReactNode }) {
+  const width = wide ? "max-w-[84rem]" : "max-w-6xl";
   return (
     <div className="min-h-dvh overflow-x-clip">
-      <header className="mx-auto flex min-h-14 max-w-6xl items-center gap-2 px-5 py-2 max-sm:px-3">
+      <header className={cn("mx-auto flex min-h-14 items-center gap-2 px-5 py-2 max-sm:px-3", width)}>
         <div className="mr-auto"><Brand /></div>
         <ThemeSwitch />
         {action}
       </header>
-      <main className="mx-auto max-w-6xl px-5 pt-8 pb-20 max-sm:px-3 max-sm:pt-4">{children}</main>
+      <main className={cn("mx-auto px-5 pt-8 pb-20 max-sm:px-3 max-sm:pt-4", width)}>{children}</main>
     </div>
   );
 }

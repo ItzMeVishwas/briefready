@@ -54,7 +54,6 @@ export function ScopeStack({ clarity: { parts, settled, total }, current, fresh,
         <div className="min-w-0 flex-1">
           <ul>
             {parts.map((part) => {
-              const { word, className, icon: Icon } = CLARITY_LOOK[part.state];
               return (
                 <li key={part.id} className="scope-row">
                   <button
@@ -68,10 +67,7 @@ export function ScopeStack({ clarity: { parts, settled, total }, current, fresh,
                   >
                     <span aria-hidden className="h-px w-5 shrink-0 max-lg:hidden bg-border transition-colors group-data-lifted:bg-current" />
                     <span className="min-w-0 truncate">{part.label}</span>
-                    <span className={cn("ml-auto flex shrink-0 items-center gap-1 text-xs font-medium", className)}>
-                      <Icon aria-hidden className="size-3.5" />
-                      {word}
-                    </span>
+                    <span className="sr-only">, {CLARITY_LOOK[part.state].word}</span>
                   </button>
                 </li>
               );

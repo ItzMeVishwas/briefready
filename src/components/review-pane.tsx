@@ -64,10 +64,12 @@ interface Props {
   onAdd: (dimension: DimensionId, span: Span) => void;
   /** Places in the message that an answer has taken over. */
   replaced: Span[];
+  /** What the reply asks about each open item, by item. */
+  asks: Record<string, string>;
 }
 
 export function ReviewPane({
-  text, items, replaced, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, walkthrough, onAdd,
+  text, items, replaced, asks, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, walkthrough, onAdd,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -149,6 +151,7 @@ export function ReviewPane({
                     details={details}
                     piiOn={piiOn}
                     proof={proof[item.id] ?? "holds"}
+                    ask={asks[item.id] ?? null}
                     order={fresh ? items.indexOf(item) : null}
                     active={highlighted === item.id}
                     onHover={onHover}
@@ -209,7 +212,7 @@ const ACTIVE_RING: Record<Status, string> = {
   Missing: "ring-input",
 };
 
-function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, order, active, onHover, onSelect }: {
+function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, ask, order, active, onHover, onSelect }: {
   item: EffectiveItem;
   dimension: string;
   text: string;
@@ -217,6 +220,8 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
   details: Replacement[];
   piiOn: boolean;
   proof: ProofState;
+  /** The question the reply has for this item. */
+  ask: string | null;
   /** Position in the entrance sequence, or null to show at once. */
   order: number | null;
   active: boolean;
@@ -265,6 +270,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
         ) : (
           <p className={cn("min-w-0 py-1 break-words", item.label ? "text-foreground" : "text-muted-foreground")}>
             {item.label ?? (item.blockedClaim ? "No proof in the message" : <span className="sr-only">Not in the message</span>)}
+            {ask && !item.label && !item.blockedClaim && <Ask>{ask}</Ask>}
           </p>
         )}
         {vague && item.status === "Unclear" && (
@@ -272,6 +278,8 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
         )}
         <StatusMenu item={item} dimension={dimension} onChoose={choose} focusOnClose={detailInput} />
       </div>
+
+      {ask && (item.sourceQuote || item.label || item.blockedClaim) && <p className="mt-0.5 max-w-[64ch]"><Ask>{ask}</Ask></p>}
 
       {(proof !== "holds" || fromUser(item) || item.exclusionFlag || item.answer || trace) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
@@ -327,6 +335,11 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
     </motion.li>
   );
 }
+
+/** The question that would settle an open item, already in the reply. Left out where there is no room to spare. */
+const Ask = ({ children }: { children: string }) => (
+  <span data-ask className="leading-snug text-muted-foreground max-lg:hidden short:hidden"><span className="sr-only">. The reply asks: </span>{children}</span>
+);
 
 /** Names the exact wording that raised the flag, so the user can judge it without hunting for it. */
 function ExclusionReason({ text, span, details, hidden, decided, listed }: {
