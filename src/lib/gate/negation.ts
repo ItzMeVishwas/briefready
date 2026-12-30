@@ -26,6 +26,9 @@ const MOVES = "(?:(?:mov|migrat)(?:e|ed|ing)|switch(?:ed|ing)?)(?: (?:away|over|
 /** "We can't afford much" and "we can't afford to wait" speak of money and time. "We can't afford more work" turns something down. */
 const TIGHT = " afford (?:(?:much|more|a lot)(?=\\s*(?:[.,;!?\\n]|$)| (?:than|right|now|at|this|but|and|so)(?![\\p{L}]))|to (?:wait|miss|lose|be|delay|go|spend|pay)(?![\\p{L}]))";
 
+/** What "mat" stands before: "blog mat dalna", "chat mat lagana". */
+const DO_IT = "(?:karna|karo|dalna|daalna|dalo|daalo|rakhna|banana|lagana|dena)";
+
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
@@ -51,7 +54,7 @@ const CUES = new RegExp(
       "never", "except", "zero (?:interest|need|use|plans?|desire)", "(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",
       `${MOVES} from`, "minus(?! \\d)", "out of scope", "leave out", "instead of",
       // Romanised Hindi, as in "online payment nahi chahiye", "blog mat daalna" and "blog ke bina".
-      "nah?[ie]e?n?(?= )", "nahi", "nahin", "mat (?=(?:karna|karo|dalna|daalna|dalo|daalo|rakhna|banana|lagana|dena)(?![\\p{L}]))", "(?<=k[ei] )bina", "rather than", "neither", "nor",
+      "nah?[ie]e?n?(?= )", "nahi", "nahin", "nhi", `mat(?= ${DO_IT}(?![\\p{L}]))`, "(?<=k[ei] )bina", "rather than", "neither", "nor",
     ].join("|") +
     ")(?![\\p{L}\\p{N}])",
   "u",
@@ -106,7 +109,11 @@ const NO_THING = /^(?:no|without) (?!(?:thanks?|need|way|longer|more|really|plea
 const NOT_THAT_LOOK = /^not (?!(?:needed|required|necessary|wanted|now|yet|sure|really|important|ideal|allowed|possible|included|interested|today|ever|anymore)\b)[\p{L}-]+\s*(?:[.,;!?\n]|$)/iu;
 const NAMES_A_THING = new RegExp(`(?<![\\p{L}])${THING}(?![\\p{L}])`, "iu");
 /** Hindi puts "nahi" after the thing it refuses, and "chahiye" closes the thought before it. */
-const HINDI = /^(?:nah|nai|mat |bina)/;
+const HINDI = /^(?:nah|nai|nhi|mat$|bina)/;
+const CLOSES_A_WISH = /;|(?<![\p{L}])(?:cha+h?i+y?e+n?|hain?|bana(?:o|na|ni)|lagao|karo|hoga|hona|dunga|dungi|denge|lekin)(?![\p{L}])/iu;
+/** "Mujhe nahi chahiye blog" turns that order round: its own clause names nothing before the "nahi", and something after it. */
+const NAMES_NOTHING = /(?:^|[.!?,;\n])\s*(?:(?:mujhe|muje|mujhko|hume|hamein|humein|hamko|humko|abhi|filhal|bhai|bhaiya|sir|please|pls|toh?|bilkul)\s+)*$/i;
+const NAMES_IT_NEXT = new RegExp(`^\\s+(?:cha+h?i+y?e+n?|${DO_IT})\\s+(?!(?:hai|hain|ab|abhi|aur|please|pls|bhai|sir)(?![\\p{L}]))[\\p{L}\\p{N}]`, "iu");
 /**
  * "Hand over to a person when it doesn't know", "text the parents if the child is not at school": the "not" says when.
  * Only plain states count, and never the client's own people: "if our boss doesn't need it" is a doubt about the thing itself.
@@ -176,9 +183,13 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   const isNextTask = (cueEnd: number, [start, end]: Span) =>
     NEXT_TASK.test(normalizeText(text.slice(cueEnd, start + text.slice(start, end).search(/\s|$/))).norm) && !tiedByOr(cueEnd, start);
 
+  const isHindi = ([cueStart, cueEnd]: Span) => HINDI.test(normalizeText(text.slice(cueStart, cueEnd)).norm);
+  const looksAhead = ([cueStart, cueEnd]: Span) => NAMES_NOTHING.test(text.slice(0, cueStart)) && NAMES_IT_NEXT.test(text.slice(cueEnd));
+
   /** Whether the quote is a later entry in the list this cue opens, however long the list is. */
-  const listReaches = ([, cueEnd]: Span, [start, end]: Span) => {
-    if (cueEnd > start || sentenceStart(text, start) > cueEnd || isNextTask(cueEnd, [start, end])) return false;
+  const listReaches = (cue: Span, [start, end]: Span) => {
+    const cueEnd = cue[1];
+    if ((isHindi(cue) && !looksAhead(cue)) || cueEnd > start || sentenceStart(text, start) > cueEnd || isNextTask(cueEnd, [start, end])) return false;
     const tied = tiedByOr(cueEnd, start);
     const between = normalizeText(text.slice(cueEnd, start)).norm.replace(tied ? COMMANDS : /^$/, "").replace(OPENING_VERB, "");
     return JOINS.test(between) && !NEW_THOUGHT.test(between);
@@ -188,9 +199,10 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   const isAboutSomethingElse = ([cueStart, cueEnd]: Span, [start, end]: Span) => {
     // "Premium looking, not like those cheap ones": it describes the look, and rules out nothing that comes before it.
     if (cueStart >= start && COMPARES.test(text.slice(cueStart))) return true;
-    const hindi = HINDI.test(normalizeText(text.slice(cueStart, cueEnd)).norm);
+    const hindi = isHindi([cueStart, cueEnd]);
+    const ahead = hindi && looksAhead([cueStart, cueEnd]);
     if (cueEnd <= start) {
-      if (hindi) return true;
+      if (hindi) return !ahead;
       const between = normalizeText(text.slice(cueEnd, start)).norm;
       if (isNextTask(cueEnd, [start, end])) return true;
       // "No admin panel for now, we'll manage in a spreadsheet": the quote is a new sentence in all but the full stop.
@@ -199,7 +211,8 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     if (cueStart < end) return false;
     const rest = text.slice(cueStart);
     const gap = text.slice(end, cueStart);
-    if (hindi) return /[,;]|chahiye/i.test(gap);
+    // "Blog, newsletter nahi chahiye" refuses both. A count, as in "5 page, online payment nahi chahiye", is not part of such a list.
+    if (hindi) return ahead || CLOSES_A_WISH.test(gap) || (gap.includes(",") && /^\d/.test(text.slice(start)));
     if (OTHER_WAY.test(rest) || (NOT_NEEDED.test(rest) && OWN_SUBJECT.test(gap))) return true;
     if (/[,;]\s*$/.test(gap) && (NO_THING.test(rest) || NOT_THAT_LOOK.test(rest)) && !NAMES_A_THING.test(text.slice(start, end))) return true;
     const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;

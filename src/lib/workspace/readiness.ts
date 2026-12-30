@@ -1,4 +1,5 @@
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";
+import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import { scopeClarity } from "./clarity";
 import { effectiveItems, questionRows, type WorkspaceState } from "./state";
 
@@ -25,6 +26,18 @@ export function readiness(state: WorkspaceState): Readiness {
 /** "hi" has no request in it. Seven missing parts would only bury that, so the review says it. */
 export const foundNothing = (items: Array<{ sourceQuote: string | null; label: string | null }>) =>
   items.length > 0 && items.every((i) => !i.sourceQuote && !i.label);
+
+/** Only an AI that has read the message can say it holds no request. The built-in rules may simply not have understood it. */
+export const nothingFound = (engine: string) =>
+  engine === RULES_ONLY_ENGINE
+    ? {
+        title: "The built-in rules found no request",
+        body: "They read English, and only common wording. If your client did ask for something, try the AI again or select their words in the message.",
+      }
+    : {
+        title: "There is no request in this message",
+        body: "Nothing in it says what the client wants, so all seven parts are missing. Paste the message where they describe the work, or send them the questions.",
+      };
 
 /** Where a brief line comes from: character positions counted from 1, like the readout. */
 export interface Citation {

@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
 import { segmentKind } from "@/lib/workspace/segments";
 import { unusedParts } from "@/lib/workspace/pick";
-import { foundNothing } from "@/lib/workspace/readiness";
+import { foundNothing, nothingFound } from "@/lib/workspace/readiness";
 import { fromUser, type EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
@@ -137,10 +137,8 @@ export function ReviewPane({
       )}
       {!walkthrough && foundNothing(items) && (
         <div role="status" data-nothing className="mt-3 mb-2 rounded-lg bg-recessed/60 px-3.5 py-3">
-          <p className="font-medium text-foreground">There is no request in this message</p>
-          <p className="mt-0.5 leading-snug text-body">
-            Nothing in it says what the client wants, so all seven parts are missing. Paste the message where they describe the work, or send them the questions.
-          </p>
+          <p className="font-medium text-foreground">{nothingFound(telemetry.engine).title}</p>
+          <p className="mt-0.5 leading-snug text-body">{nothingFound(telemetry.engine).body}</p>
           <Button variant="outline" onClick={onChangeMessage} className="mt-2.5 h-9 px-3 max-lg:h-11">Change the Message</Button>
         </div>
       )}
