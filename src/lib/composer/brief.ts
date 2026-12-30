@@ -4,12 +4,14 @@ import type { ReviewItem } from "../schema";
 
 const CHECKLIST_DIMENSIONS: DimensionId[] = ["deliverables", "features", "content"];
 
-const SAYS_NO = /^(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never)\b/i;
+export const SAYS_NO = /^(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never)\b/i;
+
+export const NOT_INCLUDED = "Not included: ";
 
 /** An exclusion the user confirmed must read as one, never as something to build. */
 export function itemText({ label, exclusionFlag }: Pick<ReviewItem, "label" | "exclusionFlag">): string {
   if (!label) return "";
-  return exclusionFlag && !SAYS_NO.test(label) ? `Not included: ${label}` : label;
+  return exclusionFlag && !SAYS_NO.test(label) ? NOT_INCLUDED + label : label;
 }
 
 const confirmed = (items: ReviewItem[]) => items.filter((i) => i.status === "Confirmed" && i.label);

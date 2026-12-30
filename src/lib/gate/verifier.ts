@@ -1,4 +1,5 @@
-import type { Proposal, ReviewItem, Span, VagueTerm } from "../schema";
+import type { DimensionId } from "../dimensions";
+import type { Proposal, ReviewItem, Span, Status, VagueTerm } from "../schema";
 import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
 import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
@@ -56,9 +57,7 @@ export function verifyProposals(
   proposals: Proposal[],
   vagueTerms: VagueTerm[] = scanAmbiguity(text),
 ): GateResult {
-  const guard = createNegationGuard(text);
-  const instructions = findInstructionSpans(text);
-
+  const judge = createJudge(text, vagueTerms);
   const items = proposals.map((proposal, i): ReviewItem => {
     const base = { id: `${proposal.dimension}-${i + 1}`, dimension: proposal.dimension };
     const claim = proposal.claim?.trim() || proposal.sourceQuote?.trim() || null;
@@ -67,7 +66,25 @@ export function verifyProposals(
     // Rule A: the quote must exist, word for word.
     const matches = proposal.sourceQuote ? findQuoteSpans(text, proposal.sourceQuote) : [];
     if (matches.length === 0) return missing(base, claim, "Blocked: these words are not in the message.");
+    return judge(base, claim, proposal.status, matches);
+  });
 
+  return summarize(capConflictingDates(text, items));
+}
+
+/** The same checks for words the user picked out of the message themselves. They exist, but nothing else is taken on trust. */
+export function verifySpan(text: string, dimension: DimensionId, span: Span, vagueTerms: VagueTerm[]): ReviewItem {
+  const item = createJudge(text, vagueTerms)({ id: "", dimension }, text.slice(...span), "Confirmed", [span]);
+  return capConflictingDates(text, [item])[0];
+}
+
+type Base = Pick<ReviewItem, "id" | "dimension">;
+
+/** Decides about words that are in the message, wherever they were found. */
+function createJudge(text: string, vagueTerms: VagueTerm[]) {
+  const guard = createNegationGuard(text);
+  const instructions = findInstructionSpans(text);
+  return (base: Base, claim: string, status: Status, matches: Span[]): ReviewItem => {
     const usable = matches.filter((m) => !instructions.some((range) => overlaps(m, range)));
     if (usable.length === 0) {
       return missing(base, claim, INSTRUCTION);
@@ -101,21 +118,19 @@ export function verifyProposals(
       };
     }
     // Rule D: an open question is not a decision, and a mention is not a request.
-    const doubt = findDoubt(text, span, proposal.dimension);
+    const doubt = findDoubt(text, span, base.dimension);
     if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: doubt === "mentioned" ? MENTIONED : UNDECIDED };
     return {
       ...verified,
-      status: proposal.status,
+      status,
       exclusionFlag: false,
-      reason: proposal.status === "Unclear" ? "Mentioned, but not specific enough to build from." : null,
+      reason: status === "Unclear" ? "Mentioned, but not specific enough to build from." : null,
     };
-  });
-
-  return summarize(capConflictingDates(text, items));
+  };
 }
 
 function missing(
-  base: Pick<ReviewItem, "id" | "dimension">,
+  base: Base,
   blockedClaim: string | null,
   reason: string | null,
 ): ReviewItem {

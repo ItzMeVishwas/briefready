@@ -20,7 +20,7 @@ export const extractionSchema = z.strictObject({ items: z.array(proposalSchema) 
 export type Proposal = z.infer<typeof proposalSchema>;
 export type Extraction = z.infer<typeof extractionSchema>;
 
-const spanSchema = z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]);
+export const spanSchema = z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]);
 export type Span = z.infer<typeof spanSchema>;
 
 export const reviewItemSchema = z.object({

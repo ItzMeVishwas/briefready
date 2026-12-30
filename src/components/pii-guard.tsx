@@ -1,12 +1,13 @@
 "use client";
 
 import { ShieldCheck, ShieldOff, UserRoundX, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { maskPII, type PiiKind } from "@/lib/pii/masker";
+import { suggestNames } from "@/lib/pii/suggest-names";
 import { cn } from "@/lib/utils";
 import { dispatch } from "@/lib/workspace/store";
 import { PiiValue } from "./pii-value";
@@ -87,6 +88,23 @@ const KIND_LABEL: Record<PiiKind, [string, string]> = {
 };
 
 const MAX_CHIPS = 4;
+
+/** Offers to hide what looks like a person's name. The user decides, because a wrong guess would blank out a real word. */
+export function NameSuggestions({ text, names }: { text: string; names: string[] }) {
+  const found = useMemo(() => suggestNames(text, names), [text, names]);
+  if (found.length === 0) return null;
+  return (
+    <div data-suggested className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-body">
+      <UserRoundX aria-hidden className="size-4 shrink-0" />
+      <span>Also hide {found.length === 1 ? "this name" : "these names"}?</span>
+      {found.map((name) => (
+        <Button key={name} variant="outline" onClick={() => dispatch({ type: "addName", name })} aria-label={`Hide the name ${name}`} className="h-7 px-2 max-lg:h-10 max-lg:px-3">
+          {name}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 /** Says what will be hidden before anything is sent, and shows the exact text that leaves the browser. */
 export function PiiPreview({ text, on, names }: { text: string; on: boolean; names: string[] }) {

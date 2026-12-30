@@ -9,7 +9,7 @@ import type { Sample } from "@/lib/samples";
 import { cn } from "@/lib/utils";
 import type { ProofCheck } from "@/lib/workspace/recheck";
 import { currentState } from "@/lib/workspace/store";
-import { PiiPreview } from "./pii-guard";
+import { NameSuggestions, PiiPreview } from "./pii-guard";
 import { SamplePills } from "./sample-pills";
 
 interface Props {
@@ -78,6 +78,7 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
       />
       <Notices>
         <PiiPreview text={draft} on={piiOn} names={names} />
+        {piiOn && <NameSuggestions text={draft} names={names} />}
         {over && <Problem>Shorten the message by {excess.toLocaleString("en-US")} {excess === 1 ? "character" : "characters"}.</Problem>}
         {error && !over && <Problem>{error}</Problem>}
         {proof && proof.state !== "same" && <ProofLine proof={proof} />}

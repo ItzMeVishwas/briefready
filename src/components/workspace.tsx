@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, Moon, PanelLeftOpen, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
-  ShieldOff, Sun,
+  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
+  ShieldOff, Sun, Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
-import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { writeClipboard } from "@/lib/client/clipboard";
 import { useCalm, useWide } from "@/lib/client/media";
@@ -19,14 +19,16 @@ import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
-import type { Telemetry } from "@/lib/schema";
+import type { DimensionId } from "@/lib/dimensions";
+import type { Span, Telemetry } from "@/lib/schema";
 import { openEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
 import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
-import { currentHistory, currentState, dispatch, setHistory, useWorkspace } from "@/lib/workspace/store";
+import { currentHistory, currentState, dispatch, setHistory, step as stepBack, useTimeline, useWorkspace } from "@/lib/workspace/store";
+import { openPoints } from "@/lib/workspace/walkthrough";
 import { Bench } from "./bench";
 import { BRIEF_TITLE, BriefPane } from "./brief-pane";
 import { ColdStart } from "./cold-start";
@@ -45,6 +47,7 @@ import { SlowNotice } from "./slow-notice";
 import { Steps, type Step, type StepInfo, type View } from "./steps";
 import { TopBar } from "./top-bar";
 import { UndoToast } from "./undo-toast";
+import { Walkthrough } from "./walkthrough";
 
 // Only needed after a click, so they load apart from the first view.
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
@@ -62,6 +65,8 @@ const REPLACED = {
   clear: { text: "Session cleared.", button: "Bring It Back", seconds: 20 },
 };
 
+const STEP_ORDER: Step[] = ["review", "brief", "reply"];
+
 /** How long the last two stages stay lit in turn. The results are already on screen by then. */
 const SETTLE_MS = 420;
 
@@ -70,6 +75,8 @@ export function Workspace() {
   const calm = useCalm();
   const { reviewed } = state;
   const items = useMemo(() => effectiveItems(state), [state]);
+  const points = useMemo(() => openPoints(state), [state]);
+  const timeline = useTimeline();
 
   const wide = useWide() ?? true;
   const theme = useTheme();
@@ -89,6 +96,8 @@ export function Workspace() {
   /** Counts reviews made in this visit. 0 means the results came from a saved session, so nothing animates in. */
   const [run, setRun] = useState(0);
   const [filter, setFilter] = useState<StatusFilter>("all");
+  /** Which open point the walkthrough is on. Null while the whole review is on screen. */
+  const [walk, setWalk] = useState<number | null>(null);
   const [xray, setXray] = useState(false);
   const [attacksStopped, setAttacksStopped] = useState(0);
   const [overlay, setOverlay] = useState<OverlayId | null>(null);
@@ -123,12 +132,34 @@ export function Workspace() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
-      event.preventDefault();
+  const showStep = (next: Step) => {
+    setStep(next);
+    setReading(false);
+  };
+  const showMessage = () => {
+    setReading(true);
+    setFolded(false);
+  };
+
+  const takeBack = (way: "undo" | "redo") => {
+    if (loading || !stepBack(way)) return;
+    setNotice(way === "undo" ? "Change undone" : "Change made again");
+  };
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const key = event.key.toLowerCase();
+    const command = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (command && !event.shiftKey && key === "k") {
       setOverlay((current) => (current === "palette" ? null : "palette"));
-    };
+    } else if (command && (key === "z" || (key === "y" && !event.shiftKey))) {
+      // A text field has an undo of its own, and so does an open window.
+      if (overlay || !reviewed || (event.target as HTMLElement).matches("input:not([type=checkbox]):not([type=radio]), textarea")) return;
+      takeBack(key === "y" || event.shiftKey ? "redo" : "undo");
+    } else if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !overlay && reviewed && !loading && /^Digit[1-3]$/.test(event.code)) {
+      showStep(STEP_ORDER[Number(event.code.at(-1)) - 1]);
+    } else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -154,16 +185,8 @@ export function Workspace() {
       (target || panes.current)?.focus({ preventScroll: true });
     });
 
-  const showStep = (next: Step) => {
-    setStep(next);
-    setReading(false);
-  };
-  const showMessage = () => {
-    setReading(true);
-    setFolded(false);
-  };
-
   const resetSelection = () => {
+    setWalk(null);
     setSelected(null);
     setHovered(null);
     setReveal(null);
@@ -287,9 +310,38 @@ export function Workspace() {
   };
 
   const jumpTo = (id: string) => {
+    setWalk(null);
     setFilter("all");
     showStep("review");
     setReveal({ id, pane: "dimension", focus: false });
+  };
+
+  const walkTo = (at: number) => {
+    setWalk(at);
+    setSelected(null);
+    setHovered(null);
+    const point = points[at];
+    if (point?.quote) setReveal({ id: point.id, pane: "message", focus: false });
+  };
+  const startWalk = () => {
+    showStep("review");
+    walkTo(Math.max(0, points.findIndex((p) => p.decision === "open")));
+  };
+  const closeWalk = () => {
+    setWalk(null);
+    keepFocus("[data-walk]");
+  };
+
+  /** Words the user picked. They are shown where they landed, because the gate may have marked them down. */
+  const addWords = (dimension: DimensionId, span: Span) => {
+    const id = `pick-${state.nextId}`;
+    dispatch({ type: "cite", dimension, span });
+    setWalk(null);
+    setFilter("all");
+    showStep("review");
+    if (!currentState().cited.some((c) => c.id === id)) return setNotice("These words are already there");
+    setSelected(id);
+    setReveal({ id, pane: "review", focus: true });
   };
 
   const hoverFromReview = (id: string | null) => {
@@ -305,6 +357,7 @@ export function Workspace() {
     setSelected(id);
     // The item may be hidden by the filter.
     if (filter !== "all" && items.find((i) => i.id === id)?.status !== filter) setFilter("all");
+    if (move) setWalk(null);
     // From the brief, words that prove a line lead to that line. Everything else is explained in the review.
     const inBrief = step === "brief" && Object.values(briefCitations(state)).flat().some((c) => c.itemId === id);
     if (move && !inBrief) showStep("review");
@@ -312,7 +365,7 @@ export function Workspace() {
     setReveal({ id, pane: inBrief ? "citation" : "review", focus: move });
   };
 
-  const highlighted = hovered ?? selected;
+  const highlighted = hovered ?? (walk !== null && step === "review" && points[walk]?.quote ? points[walk].id : selected);
   const tethered = loading ? undefined : items.find((i) => i.id === highlighted && i.span);
   const tetherKind = tethered && (segmentKind({ items: [tethered], vague: null }) as TetherKind);
 
@@ -361,6 +414,9 @@ export function Workspace() {
     },
     ...(reviewed && !loading
       ? [
+          ...(points.some((p) => p.decision === "open") ? [{ id: "walk", label: "Decide the open points", keywords: "walkthrough guide next one at a time missing unclear", icon: ListChecks, run: startWalk }] : []),
+          ...(timeline.past.length > 0 ? [{ id: "undo", label: "Undo the last change", keywords: "back revert ctrl z", icon: Undo2, run: () => takeBack("undo") }] : []),
+          ...(timeline.future.length > 0 ? [{ id: "redo", label: "Redo the change", keywords: "again forward ctrl y", icon: Redo2, run: () => takeBack("redo") }] : []),
           { id: "xray", label: `Turn X-Ray ${xray ? "off" : "on"}`, keywords: "highlight risk heat map", icon: ScanEye, run: () => { showMessage(); setXray(!xray); } },
           { id: "invented", label: "Generic AI Diff", keywords: "see what generic ai would invent compare hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
           { id: "rerun", label: "Re-run Live", keywords: "again fresh new answer bypass saved cache ai", icon: RotateCw, run: rerun },
@@ -392,9 +448,9 @@ export function Workspace() {
   ];
 
   const { open, total, questions } = readiness(state);
-  const unsettled = items.filter((i) => i.status === "Unclear").length;
+  const unsettled = points.filter((p) => p.decision === "open").length;
   const steps: StepInfo[] = [
-    { id: "review", label: "Review", ...(reviewed && !loading && unsettled > 0 && { count: String(unsettled), means: `${unsettled} unclear` }) },
+    { id: "review", label: "Review", ...(reviewed && !loading && unsettled > 0 && { count: String(unsettled), means: `${unsettled} open points` }) },
     { id: "brief", label: "Brief", ...(reviewed && !loading && { count: `${total - open}/${total}`, means: `${total - open} of ${total} parts settled` }) },
     { id: "reply", label: "Reply", ...(reviewed && !loading && questions > 0 && { count: String(questions), means: `${questions} questions` }) },
   ];
@@ -432,6 +488,7 @@ export function Workspace() {
       }}
       onHover={setHovered}
       onSelect={selectFromMessage}
+      onAdd={addWords}
     />
   );
 
@@ -442,11 +499,17 @@ export function Workspace() {
           steps={steps}
           active={view}
           className="border-b px-3 py-1.5"
-          actions={hidden && (
-            <Button variant="ghost" data-show-message onClick={() => { setFolded(false); keepFocus("[data-hide]"); }} className="h-9 px-2 text-body">
-              <PanelLeftOpen aria-hidden />
-              Show Message
-            </Button>
+          actions={reviewed && !loading && (
+            <>
+              {hidden && (
+                <Button variant="ghost" data-show-message onClick={() => { setFolded(false); keepFocus("[data-hide]"); }} className="h-9 px-2 text-body">
+                  <PanelLeftOpen aria-hidden />
+                  Show Message
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" data-undo-edit aria-label="Undo" title="Undo (Ctrl+Z)" disabled={timeline.past.length === 0} onClick={() => takeBack("undo")} className="text-body"><Undo2 aria-hidden /></Button>
+              <Button variant="ghost" size="icon" data-redo-edit aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={timeline.future.length === 0} onClick={() => takeBack("redo")} className="text-body"><Redo2 aria-hidden /></Button>
+            </>
           )}
         />
       )}
@@ -476,6 +539,20 @@ export function Workspace() {
             onSelect={selectFromReview}
             onRetry={rerun}
             onNext={() => showStep("brief")}
+            open={unsettled}
+            onWalk={startWalk}
+            onAdd={addWords}
+            walkthrough={walk !== null && (
+              <Walkthrough
+                points={points}
+                at={walk}
+                calm={calm !== false}
+                onAt={walkTo}
+                onClose={closeWalk}
+                onBrief={() => showStep("brief")}
+                onReply={() => showStep("reply")}
+              />
+            )}
           />
         )}
       </TabsContent>

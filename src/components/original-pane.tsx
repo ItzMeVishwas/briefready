@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { maskPII, type Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
-import type { VagueTerm } from "@/lib/schema";
+import type { Span, VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { gateTrace } from "@/lib/workspace/trace";
+import type { DimensionId } from "@/lib/dimensions";
+import { SelectionBar } from "./add-words";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
@@ -35,6 +37,8 @@ interface Props {
   onHover: (id: string | null) => void;
   /** Select an item. `move` also takes the user to it in the review. */
   onSelect: (id: string, move: boolean) => void;
+  /** Files words the user selected in the message. */
+  onAdd: (dimension: DimensionId, span: Span) => void;
 }
 
 /** A short message is set large, because it is the evidence everything else points at. */
@@ -51,12 +55,13 @@ export const MARK_CLASS: Record<SegmentKind, string> = {
   excluded: "evidence-excluded",
 };
 
-export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHide, onHover, onSelect }: Props) {
+export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHide, onHover, onSelect, onAdd }: Props) {
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
   const trace = active && gateTrace(text, active, vagueTerms);
   const marks = segments.filter(segmentKind);
+  const area = useRef<HTMLParagraphElement>(null);
 
   return (
     <Pane
@@ -88,7 +93,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
         // Tall enough for three checks, so the message above keeps its height while phrases are pointed at.
         <div className="min-h-[4.75rem] pt-1 text-body">
           {!match ? (
-            <p>Select any marked phrase to see the checks it went through.</p>
+            <p>Click a marked phrase to see its checks. Select any other words to add them to the review.</p>
           ) : trace ? (
             <ul data-readout className="space-y-1.5">
               {trace.checks.map(({ text: words, ok }) => (
@@ -106,12 +111,13 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
         </div>
       }
     >
-      <p data-xray={xray || undefined} className={messageClass(text)}>
+      <SelectionBar text={text} details={details} area={area} onAdd={onAdd} />
+      <p ref={area} data-xray={xray || undefined} className={messageClass(text)}>
         {segments.map((segment) => {
           const words = segment.pii ? <PiiValue detail={segment.pii} hidden={piiOn} /> : segment.text;
           const kind = segmentKind(segment);
           return kind === null ? (
-            <span key={segment.start} className="filler">{words}</span>
+            <span key={segment.start} data-at={segment.start} data-whole={segment.pii ? segment.text.length : undefined} className="filler">{words}</span>
           ) : (
             <Mark
               key={segment.start}
@@ -228,6 +234,8 @@ function Mark({ segment, kind, words, impact, hidden, order, active, onHover, on
       ref={anchor}
       role="button"
       tabIndex={0}
+      data-at={segment.start}
+      data-whole={segment.pii ? segment.text.length : undefined}
       data-items={items.map((i) => i.id).join(" ")}
       aria-label={`${spoken}, ${state}${vague ? `. ${impact}. ${vague.risk}` : ""}`}
       aria-haspopup={vague ? "dialog" : undefined}

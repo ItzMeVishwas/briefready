@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, Braces, ChevronDown, FileCheck2, FileText, GitCompareArrows, Quote, type LucideIcon } from "lucide-react";
+import { ArrowRight, Braces, ChevronDown, FileCheck2, FileText, GitCompareArrows, Link2, Quote, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { writeClipboard } from "@/lib/client/clipboard";
+import { briefLink, NoLink } from "@/lib/client/share-link";
 import { formatBrief } from "@/lib/composer/brief";
 import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint } from "@/lib/composer/proof-report";
@@ -139,6 +140,10 @@ export function BriefPane({ state, highlighted, getReport, onCompare, onJump, on
 function ExportMenu({ state, getReport, onNotice }: { state: WorkspaceState; getReport: () => Promise<string>; onNotice: (text: string) => void }) {
   const [open, setOpen] = useState(false);
   const kinds: Array<{ name: string; label: string; means: string; icon: LucideIcon; text: () => string | Promise<string> }> = [
+    {
+      name: "Brief link", label: "Copy Brief Link", icon: Link2, text: () => briefLink(state),
+      means: `A read-only page to send. Personal details are ${state.piiOn ? "hidden" : "included"}`,
+    },
     { name: "Markdown", label: "Copy as Markdown", means: "For a document or a ticket", icon: FileText, text: () => briefMarkdown(state) },
     { name: "JSON receipt", label: "Copy JSON Receipt", means: "For software, with every position", icon: Braces, text: async () => jsonReceipt(state, await fingerprint(state)) },
     { name: "Proof report", label: "Copy Proof Report", means: "How each quote was checked", icon: FileCheck2, text: getReport },
@@ -155,7 +160,10 @@ function ExportMenu({ state, getReport, onNotice }: { state: WorkspaceState; get
         {kinds.map(({ name, label, means, icon: Icon, text }) => (
           <DropdownMenuItem
             key={name}
-            onSelect={() => void writeClipboard(text()).then(() => onNotice(`${name} copied`), () => onNotice("The browser did not allow copying. Try once more."))}
+            onSelect={() => void writeClipboard(text()).then(
+              () => onNotice(`${name} copied`),
+              (error) => onNotice(error instanceof NoLink ? error.message : "The browser did not allow copying. Try once more."),
+            )}
             className="items-start gap-2.5 px-2.5 py-2"
           >
             <Icon aria-hidden className="mt-0.5" />
