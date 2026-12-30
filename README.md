@@ -123,7 +123,7 @@ These features run in the browser. None of them calls an AI model.
 | Feature | What it shows |
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
-| Try to Break the Gate | Attacks run through the same gate code as real reviews. Stopped attacks are listed under the engine name in the review heading, apart from the review's own numbers. |
+| Try to Break the Gate | Attacks run through the same gate code as real reviews. Select the engine name in the review heading to see how many attacks were stopped. They are counted apart from the review's own numbers. |
 | Gate decision trace | Point at a quote and the line under the message says what each check found, such as "Found at characters 40 to 51. Nothing rules it out. No vague words." The proof report keeps the compact form. |
 | Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
 | Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |

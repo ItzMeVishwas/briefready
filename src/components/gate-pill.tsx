@@ -27,7 +27,10 @@ export function GatePill({ telemetry: t, attacksStopped }: { telemetry: Telemetr
         >
           <span className="block text-foreground">{engine}</span>
           <span className="block">
-            <AnimatedNumber value={t.verifiedQuotes} /> found, <AnimatedNumber value={stopped} /> blocked<span className="sr-only"> or negated. Show gate results</span>
+            <AnimatedNumber value={t.verifiedQuotes} /> found, <AnimatedNumber value={stopped} />{" "}
+            <span className="lg:max-xl:hidden">blocked/negated</span>
+            <span className="hidden lg:max-xl:inline">stopped</span>
+            <span className="sr-only">. Show gate results</span>
           </span>
         </button>
       </PopoverTrigger>
