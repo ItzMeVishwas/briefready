@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createTurns } from "@/lib/client/turns";
-import { inTwo, shorten } from "@/lib/three/words";
+import { inTwo, partStart, shorten } from "@/lib/three/words";
 
 describe("which 3D scene may draw", () => {
   it("starts with the gate, and hands over only once the gate is out of sight", () => {
@@ -69,4 +69,19 @@ describe("a line that is too long for its bar", () => {
     expect(shorten("Mobile-friendly; No blog", upTo(3))).toBe("Mobile-friendly…");
     expect(shorten("Mobile-friendly", upTo(3))).toBe("Mobile-friendly");
   });
+});
+
+describe("a phrase that lands on the line it becomes a part of", () => {
+  /** A capital is twice as wide as any other letter here. */
+  const width = (text: string) => [...text].reduce((sum, letter) => sum + (/[A-Z]/.test(letter) ? 2 : 1), 0);
+
+  it("ends where the engraved words end, although their first letter is a wider capital", () => {
+    const from = partStart("Landing page", "landing page", width)!;
+    expect(from).toBe(1);
+    expect(from + width("landing page")).toBe(width("Landing page"));
+  });
+
+  it("finds its place behind other words", () => expect(partStart("Gallery; booking form", "booking form", width)).toBe(10));
+
+  it("has no place in a line that lost it", () => expect(partStart("Gallery\u2026", "booking form", width)).toBeNull());
 });

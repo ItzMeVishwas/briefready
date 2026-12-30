@@ -1,7 +1,10 @@
-import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, type Texture, type Vector3 } from "three";
+import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector2, type Texture, type Vector3 } from "three";
 import { CRISP } from "./crisp";
 
 const PX = 128;
+/** Free space at both ends, and how far the line of the letters is below the middle, in letter sizes. */
+export const PAD = 0.12;
+export const DROP = 1.08 - 1.5 / 2;
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -17,6 +20,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uDashes;
   uniform float uHeld;
   uniform float uRim;
+  uniform vec2 uWiped;
   uniform vec3 uInk;
   uniform vec3 uTone;
   uniform vec3 uSky;
@@ -38,6 +42,8 @@ const FRAGMENT = /* glsl */ `
     color = mix(color, uSky, wash / max(wash + alpha, 0.001));
     alpha += wash;
 
+    // The light that leaves these words engraved in the glass takes this copy away as it passes.
+    alpha *= smoothstep(-uWiped.y, uWiped.y, vUv.x - uWiped.x);
     gl_FragColor = vec4(color, alpha * uOpacity);
     if (gl_FragColor.a < 0.004) discard;
   }
@@ -53,9 +59,9 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
     const pen = canvas.getContext("2d")!;
     const face = `400 ${PX}px ${font}`;
     pen.font = face;
-    const pad = PX * 0.12;
+    const pad = PX * PAD;
     canvas.width = Math.ceil(pen.measureText(text).width + pad * 2);
-    canvas.height = Math.ceil(PX * 1.5);
+    canvas.height = PX * 1.5;
     pen.font = face; // resizing a canvas clears its state
     pen.fillStyle = "#fff";
     pen.textBaseline = "alphabetic";
@@ -71,7 +77,7 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
       new ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, depthTest: false,
         uniforms: {
-          uMap: { value: map }, uOpacity: { value: 0 }, uDashes: { value: dashed ? (width / size) * 2.4 : 0 }, uHeld: { value: 0 }, uRim: { value: 0 },
+          uMap: { value: map }, uOpacity: { value: 0 }, uDashes: { value: dashed ? (width / size) * 2.4 : 0 }, uHeld: { value: 0 }, uRim: { value: 0 }, uWiped: { value: new Vector2(-9, 1) },
           uInk: { value: ink }, uTone: { value: tone }, uSky: { value: sky },
         },
       }),
@@ -83,6 +89,11 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
   set(name: "uOpacity" | "uHeld" | "uRim", value: number) {
     this.material.uniforms[name].value = value;
     if (name === "uOpacity") this.visible = value > 0;
+  }
+
+  /** Hides everything before a place along the words, given in parts of their width, with a soft edge. */
+  wipe(to: number, soft: number) {
+    (this.material.uniforms.uWiped.value as Vector2).set(to, soft);
   }
 
   /** Frees the graphics memory of a label that leaves before its scene does. */

@@ -7,8 +7,8 @@ import { flightOf, trialAt } from "../landing/trial";
 import type { Verdict } from "../redteam/attacks";
 import type { Theme } from "../theme/theme";
 import { BARS, distanceFor, Glass, TALL, WIDE, Words } from "./bars";
-import { Label } from "./label";
-import { Engraving } from "./engraving";
+import { DROP, Label, PAD } from "./label";
+import { Engraving, LOW, PAST, SEEMS, SOFT } from "./engraving";
 import { createPalette, repaint } from "./palette";
 import { Plate } from "./plate";
 import { GLASS, type StageScene } from "./stage";
@@ -72,8 +72,12 @@ interface Traveller extends HeroPhrase {
   start: number;
   /** When it reaches the glass. */
   lands: number;
-  /** Its place along the bar. */
+  /** Its place along the bar, how much higher than the middle of the line it hangs, and how much it shrinks on the way. */
   x: number;
+  up: number;
+  fit: number;
+  /** Its bar takes in these very words, so they are left standing where the engraved ones appear. */
+  engraved: boolean;
 }
 
 export interface StoryScene extends StageScene {
@@ -147,7 +151,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       const made = phrase.kind === "invented";
       const label = phrase.kind === "invented" ? guess([phrase.text], start.size * 0.68) : quote(phrase.text, phrase.kind, start.size);
       const lands = at + (made ? THROWN : FLIGHT);
-      travellers.push({ ...phrase, label, start: at, lands, x: start.x });
+      travellers.push({ ...phrase, label, start: at, lands, x: start.x, up: 0, fit: 1, engraved: false });
       at += made ? STEP * 1.35 : STEP;
     }
     for (const kind of ["confirmed", "unclear"] as const) {
@@ -168,10 +172,18 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       if (over <= 0) continue;
       // Beside engraved words there is some room to give before letters have to shrink.
       if (t.kind === "unclear" && clear.has(t.rail)) t.x -= Math.min(0.28, over);
-      t.label.scale.setScalar(Math.max(0.5, Math.min(1, (half.x - 0.3 - t.x) / t.label.width)));
+      t.fit = Math.max(0.5, Math.min(1, (half.x - 0.3 - t.x) / t.label.width));
+    }
+    for (const t of travellers) {
+      const line = beats[0].parts[t.rail].line;
+      const spot = t.kind === "confirmed" && line ? words.placeOf(line, t.text) : null;
+      if (!spot) continue;
+      t.x = spot.x - PAD * spot.size;
+      t.up = (DROP - LOW) * spot.size;
+      t.fit = spot.size / start.size;
+      t.engraved = true;
     }
   }
-  const fits = travellers.map((t) => t.label.scale.x);
   /** One guess for each bar, for the part of the page where they are all tried. A small stage has no such part. */
   const trials = frame.wide ? guesses.map((text) => {
     const plate = guess(inTwo(text, (part) => part.length), 0.27);
@@ -383,6 +395,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         meshes[i].visible = risen > 0.01;
         engraved[i].position.copy(middle);
         engraved[i].visible = meshes[i].visible;
+        engraved[i].material.uniforms.uSlide.value = answering ? 1 : 0;
         // The nearest is drawn first, so what it hides costs nothing.
         meshes[i].renderOrder = -Math.round(bar.out * 10) / 10;
         light += (bar.solid * (0.4 + bar.swept * 0.6)) / BARS;
@@ -401,7 +414,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         chosen[i] = go(chosen[i], focused === i ? 1 : 0, 0.09);
         const { middle } = glass.bars[rail];
         const passedBy = opening && clock < lands && now >= lands && now - clock < 0.3;
-        if (passedBy) strike(rail, t.x + label.width * fits[i] * 0.5, tones[kind], kind === "invented" ? 1.1 : 0.8);
+        if (passedBy) strike(rail, t.x + label.width * t.fit * 0.5, tones[kind], kind === "invented" ? 1.1 : 0.8);
         if (passedBy && kind === "invented") bars[rail].shake = 0;
 
         if (label instanceof Plate) {
@@ -430,7 +443,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         const p = clamp((now - t.start) / FLIGHT);
         const home = p > 0 && p < 1 ? place(i) : null;
         const hang = kind === "unclear" ? HANG : 0.04;
-        to.set(t.x, middle.y + start.y, middle.z + half.z + hang);
+        to.set(t.x, middle.y + start.y + t.up, middle.z + half.z + hang);
         if (home) {
           // From its place in the text on the page, to its place on the bar.
           const depth = away * 0.62;
@@ -444,10 +457,10 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
             mix(mix(from.z, bend.z, e), mix(bend.z, to.z, e), e),
           );
           label.quaternion.slerpQuaternions(camera.quaternion, flat, ease(p));
-          label.scale.setScalar(mix((home.size * unit * depth) / start.size, fits[i], e));
+          label.scale.setScalar(mix((home.size * unit * depth) / start.size, t.fit, e));
         } else {
           label.quaternion.copy(flat);
-          label.scale.setScalar(fits[i]);
+          label.scale.setScalar(t.fit);
           label.position.set(to.x, to.y, to.z);
         }
         const since = now - lands;
@@ -455,8 +468,11 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         if (kind === "confirmed") {
           // It goes into the glass, and the light that runs through the bar leaves it engraved there.
           const inside = clamp(since / 0.4);
-          if (since > 0) label.position.z -= inside * 0.2;
-          label.set("uOpacity", answering ? 0 : p === 0 ? 0 : clamp(p * 6) * (1 - ease(inside)));
+          if (since > 0) label.position.z -= inside * (hang + SEEMS);
+          // The two never show side by side: the same light writes the one and wipes the other.
+          const long = label.width * t.fit;
+          if (t.engraved) label.wipe(since > 0 ? (mix(-half.x - PAST, half.x + PAST, bars[rail].swept) - t.x) / long : -9, SOFT / long);
+          label.set("uOpacity", answering ? 0 : p === 0 ? 0 : clamp(p * 6) * (1 - (t.engraved ? 0 : ease(inside))));
         } else {
           // Stopped: it bounces once and hangs in front of the bar, until the client is asked about it.
           if (since > 0) label.position.z += 0.3 * Math.exp(-since * 3.2) * Math.sin(Math.min(since * 7, Math.PI * 2));

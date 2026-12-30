@@ -9,6 +9,15 @@ export function shorten(text: string, fits: (part: string) => boolean): string {
   return words.length > 1 ? `${words[0].replace(/[;,.:]+$/, "")}\u2026` : text;
 }
 
+/**
+ * How far into a line a part of it starts, measured back from where the part ends. A line begins with a capital the part
+ * may not have, and that is wider: measured from the front, every letter after it would stand a little beside itself.
+ */
+export function partStart(line: string, part: string, width: (part: string) => number): number | null {
+  const at = line.toLowerCase().indexOf(part.toLowerCase());
+  return at < 0 ? null : width(line.slice(0, at + part.length)) - width(part);
+}
+
 /** Breaks a line into two rows of about the same width. One row if it has no space to break at. */
 export function inTwo(text: string, width: (part: string) => number): string[] {
   let best: string[] = [text];

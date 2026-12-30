@@ -5,7 +5,13 @@ import { CRISP } from "./crisp";
 import type { Palette } from "./palette";
 
 /** How deep behind the front face the words seem to stand. Glass makes what is in it look nearer than it is. */
-const SEEMS = 0.11;
+export const SEEMS = 0.11;
+/** How far the line of the letters is below the middle of a bar, in letter sizes. The words of `Words` are written that way. */
+export const LOW = 0.28;
+
+/** The light that writes the words: how wide its edge is, and how far beyond the ends of the bar it runs. */
+export const SOFT = 0.25;
+export const PAST = 0.3;
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -23,6 +29,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uHalf;
   uniform vec4 uState;
   uniform vec4 uMark;
+  uniform float uSlide;
   uniform vec3 uTone;
   uniform vec3 uInk;
   uniform vec3 uSoft;
@@ -33,10 +40,10 @@ const FRAGMENT = /* glsl */ `
 
   void main() {
     vec2 at = vec2(vUv.x, (uRow + vUv.y) / ${BARS}.0);
-    float shown = 1.0 - smoothstep(-0.25, 0.25, vAlong - mix(-uHalf - 0.3, uHalf + 0.3, uState.y));
+    float shown = 1.0 - smoothstep(-${SOFT}, ${SOFT}, vAlong - mix(-uHalf - ${PAST}, uHalf + ${PAST}, uState.y));
     vec3 ink = crisp(uWords, at).rgb;
-    // The client's words slide in from the end where the light enters.
-    float slid = at.x + (1.0 - uState.y) * 0.16;
+    // The words of an answer slide in from the end where the light enters. Those that flew here are in their place.
+    float slid = at.x + (1.0 - uState.y) * 0.16 * uSlide;
     float said = crisp(uWords, vec2(slid, at.y)).g * step(slid, 1.0) * shown;
     float gap = ink.b * (1.0 - shown) * uMark.w;
     float solid = max(ink.r, max(said, gap)) * uState.w;
@@ -59,7 +66,7 @@ export class Engraving extends Mesh<PlaneGeometry, ShaderMaterial> {
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: false,
         uniforms: {
           uWords: { value: words }, uRow: { value: BARS - 1 - index }, uHalf: { value: half.x },
-          uState: { value: bar.state }, uMark: { value: bar.mark }, uTone: { value: bar.tone },
+          uState: { value: bar.state }, uMark: { value: bar.mark }, uSlide: { value: 1 }, uTone: { value: bar.tone },
           uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap },
         },
       }),

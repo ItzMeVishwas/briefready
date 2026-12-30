@@ -1,7 +1,7 @@
 import { CanvasTexture, LinearMipmapLinearFilter, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import type { Palette } from "./palette";
 import { STUDIO, studioUniforms } from "./studio";
-import { shorten } from "./words";
+import { partStart, shorten } from "./words";
 
 export const BARS = 7;
 /** What a bar measures, and where its words stand in it. Places are in pixels of a row that is 160 high. */
@@ -315,6 +315,26 @@ export class Words extends CanvasTexture {
     return { x: line.x / this.perUnit - half.x, y: half.y - line.y / this.perUnit, size: line.size / this.perUnit };
   }
 
+  private across(text: string, size: number) {
+    this.pen.font = `400 ${size}px ${this.fonts.client}`;
+    return this.pen.measureText(text).width;
+  }
+
+  /** What is left of a line that has to go into one bar, and how large it can stand there. */
+  private fit(line: string) {
+    const { line: { x, size: full }, name } = this.shape;
+    const room = this.pen.canvas.width - x - name.x;
+    const shown = shorten(line, (part) => this.across(part, full) * SMALLEST <= room);
+    return { shown, size: Math.min(full, (full * room) / this.across(shown, full)) };
+  }
+
+  /** Where a phrase stands once its line is engraved: its left end, the middle of its letters and their size. Null if it is not in there. */
+  placeOf(line: string, phrase: string): { x: number; size: number } | null {
+    const { shown, size } = this.fit(line);
+    const from = partStart(shown, phrase, (text) => this.across(text, size));
+    return from === null ? null : { x: this.start.x + from / this.perUnit, size: size / this.perUnit };
+  }
+
   write(bar: number, name: string, line: string | null, gap: string) {
     const { pen, fonts, shape } = this;
     const { width } = pen.canvas;
@@ -329,19 +349,12 @@ export class Words extends CanvasTexture {
     pen.font = `600 ${shape.name.size}px ${fonts.ui}`;
     pen.fillText(name, shape.name.x, top + shape.name.y);
     const { x: start, y: middle, size: full } = shape.line;
-    const room = width - start - shape.name.x;
     pen.fillStyle = "#00f";
     pen.font = `600 ${Math.round(full * 0.66)}px ${fonts.ui}`;
     pen.fillText(gap, start, top + middle + full * 0.23);
     if (line) {
       pen.fillStyle = "#0f0";
-      const wide = (size: number) => (text: string) => {
-        pen.font = `400 ${size}px ${fonts.client}`;
-        return pen.measureText(text).width;
-      };
-      const across = wide(full);
-      const shown = shorten(line, (part) => across(part) * SMALLEST <= room);
-      const size = Math.min(full, (full * room) / across(shown));
+      const { shown, size } = this.fit(line);
       pen.font = `400 ${size}px ${fonts.client}`;
       pen.fillText(shown, start, top + middle + size * 0.28);
     }
