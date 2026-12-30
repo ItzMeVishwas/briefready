@@ -1,19 +1,23 @@
 import { Vector3 } from "three";
 import type { Theme } from "../theme/theme";
 
-/** Colours are written to the screen as they are, so they match the CSS palette exactly. */
+/**
+ * Colours are written to the screen as they are, so they match the CSS palette. Only the soft ink is a little
+ * stronger than on the page, because thin letters lose some of it in glass.
+ */
 const HEX = {
   dark: {
     /** The page behind the scene, which the glass has to know to bend it. */
     desk: "#080D1A",
-    ink: "#F1F5F9", softInk: "#94A3B8", sky: "#38BDF8",
+    ink: "#F1F5F9", softInk: "#A3B1C6", sky: "#38BDF8",
     confirmed: "#34D399", unclear: "#FBBF24", invented: "#FB7185", gap: "#FB7185",
     /** The room polished surfaces reflect, and its lamps. */
     roomLow: "#060B16", roomHigh: "#1B3350", key: "#DDF1FC", strip: "#8AD6FB", pool: "#1B6FA3",
   },
   light: {
     desk: "#F1F4F9",
-    ink: "#0B1322", softInk: "#4D5C75", sky: "#0369A1",
+    ink: "#0B1322", sky: "#0369A1",
+    softInk: "#3F4D65",
     confirmed: "#0A7A52", unclear: "#854A05", invented: "#A8123B", gap: "#A8123B",
     roomLow: "#C9DDEB", roomHigh: "#FFFFFF", key: "#6FA9CB", strip: "#1F6E9C", pool: "#8DBFDC",
   },

@@ -196,7 +196,7 @@ export function Workspace() {
     }[reveal.pane];
     const target = panes.current?.querySelector<HTMLElement>(selector);
     target?.scrollIntoView({ block: reveal.pane === "dimension" ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
-    if (reveal.focus) (target?.querySelector<HTMLElement>("[data-quote]") ?? target)?.focus({ preventScroll: true });
+    if (reveal.focus) (target?.querySelector<HTMLElement>(reveal.pane === "dimension" ? "button" : "[data-quote]") ?? target)?.focus({ preventScroll: true });
   }, [reveal, calm]);
 
   /** The control that started something is often gone the moment it starts, and must not take the focus with it. */
@@ -383,8 +383,9 @@ export function Workspace() {
   const jumpTo = (id: string) => {
     setWalk(null);
     setFilter("all");
+    setSelected(items.find((i) => i.dimension === id)?.id ?? null);
     showStep("review");
-    setReveal({ id, pane: "dimension", focus: false });
+    setReveal({ id, pane: "dimension", focus: true });
   };
 
   const walkTo = (at: number) => {

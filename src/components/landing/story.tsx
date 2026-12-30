@@ -2,7 +2,7 @@
 
 import { motion as move, useInView, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { useCalm, useGraphics, useMedia } from "@/lib/client/media";
 import { useTurn } from "@/lib/client/turns";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
@@ -65,6 +65,10 @@ export function Story({ message, rows, invented, beats, children }: {
   const strip = useTransform(gone, [0.04, 0.22], [1, 0]);
   /** Once it cannot be seen, a click there is meant for the glass. */
   const reach = useTransform(strip, (seen) => (seen > 0.2 ? "auto" : "none"));
+  /** It can still be reached by keyboard after it has faded. Then the page goes back to where it can be seen. */
+  const backToStrip = (e: SyntheticEvent) => {
+    if (wide && strip.get() < 0.5 && (e.target as Element).matches(":focus-visible")) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const last = beats.length - 1;
   useMotionValueEvent(tried, "change", (progress) => {
     const { index, refused } = trialAt(progress, rows.length);
@@ -155,7 +159,7 @@ export function Story({ message, rows, invented, beats, children }: {
             {(shown === "static" || shown === "unavailable") && <Still of="brief" className="absolute inset-0 size-full" />}
           </div>
         </div>
-        <move.div style={wide ? { opacity: strip, pointerEvents: reach } : undefined} className="has-[:focus-visible]:pointer-events-auto! has-[:focus-visible]:opacity-100!">
+        <move.div style={wide ? { opacity: strip, pointerEvents: reach } : undefined} onFocus={backToStrip} onInput={backToStrip}>
         <Steer
           status={shown}
           motion={motion}
