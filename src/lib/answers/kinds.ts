@@ -1,4 +1,5 @@
 import type { AskedAbout } from "../composer/questions";
+import { WHO_USES_IT } from "../composer/questions";
 import { exampleForQuestion } from "../composer/work";
 import type { DimensionId } from "../dimensions";
 
@@ -100,8 +101,12 @@ const EXAMPLES: Record<string, string> = {
   "style-unmeasured": "on the first page for \u201csalon in Pune\u201d",
   "done-missing": "when a test booking arrives in my inbox",
 };
+const OF_QUESTION: Array<[RegExp, string]> = [
+  [new RegExp(`^${WHO_USES_IT.replace(/[?]/g, "\\?")}`), "customers book a slot, and staff accept or move it"],
+  [/"(?:fast|quick)er"\. How will you measure/i, "the first screen shows within 2 seconds on a phone"],
+];
 /** What a useful answer looks like, shown in the empty box. The wording of a question says more than its id. */
 export function exampleFor(id: string, question = "") {
-  const example = exampleForQuestion(question) ?? EXAMPLES[id];
+  const example = exampleForQuestion(question) ?? OF_QUESTION.find(([asks]) => asks.test(question))?.[1] ?? EXAMPLES[id];
   return example ? `For example: ${example}` : "A few words are enough";
 }

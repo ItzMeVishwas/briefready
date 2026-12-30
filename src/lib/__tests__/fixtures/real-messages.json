@@ -1479,5 +1479,363 @@
     "Hosting on Vercel"
    ]
   ]
+ },
+ "wedding2": {
+  "text": "Hi! We're getting married on 14 Feb and need a photographer + someone to make a small wedding website. Website should have our story, venue map, RSVP and a photo gallery later. Budget around 40k total. My sister Ananya will send photos and text by this weekend. Can you do it?",
+  "quotes": [
+   [
+    "deliverables",
+    "photographer"
+   ],
+   [
+    "deliverables",
+    "small wedding website"
+   ],
+   [
+    "features",
+    "our story"
+   ],
+   [
+    "features",
+    "venue map"
+   ],
+   [
+    "features",
+    "RSVP"
+   ],
+   [
+    "features",
+    "photo gallery later"
+   ],
+   [
+    "content",
+    "photos and text"
+   ],
+   [
+    "timeline",
+    "We're getting married on 14 Feb"
+   ],
+   [
+    "timeline",
+    "by this weekend"
+   ],
+   [
+    "responsibilities",
+    "need a photographer + someone to make a small wedding website"
+   ],
+   [
+    "responsibilities",
+    "My sister Ananya will send photos and text by this weekend"
+   ],
+   [
+    "constraints",
+    "Budget around 40k total"
+   ]
+  ]
+ },
+ "restaurant2": {
+  "text": "hello bro i have a restaurant in hyderabad, i want online ordering like swiggy but only for us. menu around 60 items. payment upi and cash on delivery. need it before ugadi. whats the cost?",
+  "quotes": [
+   [
+    "deliverables",
+    "online ordering"
+   ],
+   [
+    "deliverables",
+    "like swiggy"
+   ],
+   [
+    "features",
+    "upi"
+   ],
+   [
+    "features",
+    "cash on delivery"
+   ],
+   [
+    "content",
+    "menu around 60 items"
+   ],
+   [
+    "timeline",
+    "before ugadi"
+   ]
+  ]
+ },
+ "dash2": {
+  "text": "Subject: Dashboard redesign\n\nHi team,\n\nWe'd like to redesign the reporting dashboard of our logistics product. Scope: 1) overview screen, 2) shipment detail, 3) monthly PDF export. We use React and Material UI, please stay with that. Our PM Leela approves designs within 3 working days. First clickable prototype by 20 January, final handover 28 February. Not in scope: mobile app, user management.\n\nIt should feel lighter and faster.\n\nRegards,\nJonas",
+  "quotes": [
+   [
+    "deliverables",
+    "overview screen"
+   ],
+   [
+    "deliverables",
+    "shipment detail"
+   ],
+   [
+    "deliverables",
+    "monthly PDF export"
+   ],
+   [
+    "deliverables",
+    "clickable prototype"
+   ],
+   [
+    "deliverables",
+    "final handover"
+   ],
+   [
+    "timeline",
+    "20 January"
+   ],
+   [
+    "timeline",
+    "28 February"
+   ],
+   [
+    "responsibilities",
+    "PM Leela approves designs"
+   ],
+   [
+    "constraints",
+    "React and Material UI"
+   ],
+   [
+    "constraints",
+    "Not in scope: mobile app"
+   ],
+   [
+    "constraints",
+    "user management"
+   ],
+   [
+    "constraints",
+    "lighter and faster"
+   ]
+  ]
+ },
+ "logo2": {
+  "text": "need logo for my tea brand 'Chai Theory'. something premium but fun. 3 options pls. i need the source files. how much",
+  "quotes": [
+   [
+    "deliverables",
+    "logo"
+   ],
+   [
+    "deliverables",
+    "3 options"
+   ],
+   [
+    "deliverables",
+    "source files"
+   ],
+   [
+    "content",
+    "Chai Theory"
+   ],
+   [
+    "done",
+    "premium but fun"
+   ]
+  ]
+ },
+ "vague2": {
+  "text": "make me an app like uber",
+  "quotes": [
+   [
+    "deliverables",
+    "app"
+   ],
+   [
+    "deliverables",
+    "like uber"
+   ]
+  ]
+ },
+ "shelter": {
+  "text": "We run an animal shelter. Our volunteers waste hours on phone calls. We need a page where people can see dogs and cats available for adoption, filter by age, and send an application form. We have no budget for monthly fees. We don't want any login for visitors. Photos are on our Google Drive. Would love it live by end of March.",
+  "quotes": [
+   [
+    "deliverables",
+    "page where people can see dogs and cats available for adoption"
+   ],
+   [
+    "features",
+    "filter by age"
+   ],
+   [
+    "features",
+    "send an application form"
+   ],
+   [
+    "content",
+    "Photos are on our Google Drive"
+   ],
+   [
+    "timeline",
+    "live by end of March"
+   ],
+   [
+    "constraints",
+    "no budget for monthly fees"
+   ],
+   [
+    "constraints",
+    "don't want any login for visitors"
+   ]
+  ]
+ },
+ "course": {
+  "text": "Looking for a landing page for my online fitness course. Sections: hero, about me, curriculum, testimonials, pricing, FAQ. Must integrate Razorpay. I already have a domain and hosting on Hostinger. Copy is ready, videos will be ready next month. Please keep it under 25000. No stock photos please.",
+  "quotes": [
+   [
+    "deliverables",
+    "landing page"
+   ],
+   [
+    "features",
+    "integrate Razorpay"
+   ],
+   [
+    "content",
+    "hero"
+   ],
+   [
+    "content",
+    "about me"
+   ],
+   [
+    "content",
+    "curriculum"
+   ],
+   [
+    "content",
+    "testimonials"
+   ],
+   [
+    "content",
+    "pricing"
+   ],
+   [
+    "content",
+    "FAQ"
+   ],
+   [
+    "content",
+    "Copy is ready"
+   ],
+   [
+    "content",
+    "videos will be ready next month"
+   ],
+   [
+    "responsibilities",
+    "I already have a domain and hosting on Hostinger"
+   ],
+   [
+    "constraints",
+    "Please keep it under 25000"
+   ],
+   [
+    "constraints",
+    "No stock photos please"
+   ]
+  ]
+ },
+ "clinic2": {
+  "text": "Good morning, this is Dr. Rao's clinic. We want patients to book appointments online and get SMS reminders. Reception must be able to block time slots. Data must stay in India. We don't need online consultation right now. The site should be in English and Telugu.",
+  "quotes": [
+   [
+    "deliverables",
+    "site"
+   ],
+   [
+    "features",
+    "book appointments online"
+   ],
+   [
+    "features",
+    "SMS reminders"
+   ],
+   [
+    "features",
+    "Reception must be able to block time slots"
+   ],
+   [
+    "features",
+    "online consultation"
+   ],
+   [
+    "content",
+    "English and Telugu"
+   ],
+   [
+    "constraints",
+    "Data must stay in India"
+   ]
+  ]
+ },
+ "changes": {
+  "text": "Hey the site you made last year is good but we want few changes: remove the blog, add a careers page, fix the contact form (it doesn't send), and make the homepage load faster. Also maybe a dark mode? Not urgent but before the 15th would be nice.",
+  "quotes": [
+   [
+    "deliverables",
+    "add a careers page"
+   ],
+   [
+    "deliverables",
+    "homepage"
+   ],
+   [
+    "features",
+    "remove the blog"
+   ],
+   [
+    "features",
+    "fix the contact form"
+   ],
+   [
+    "features",
+    "maybe a dark mode"
+   ],
+   [
+    "timeline",
+    "before the 15th"
+   ],
+   [
+    "done",
+    "nice"
+   ]
+  ]
+ },
+ "candles": {
+  "text": "I sell handmade candles on Instagram and want a proper shop. About 25 products, with variants (size, scent). Shipping within India only. I'd like to update products myself without calling you every time. My cousin made a logo. Don't know what platform is best, you tell me.",
+  "quotes": [
+   [
+    "deliverables",
+    "proper shop"
+   ],
+   [
+    "features",
+    "Shipping within India only"
+   ],
+   [
+    "features",
+    "update products myself"
+   ],
+   [
+    "content",
+    "My cousin made a logo"
+   ],
+   [
+    "responsibilities",
+    "you tell me"
+   ],
+   [
+    "constraints",
+    "About 25 products, with variants"
+   ]
+  ]
  }
 }

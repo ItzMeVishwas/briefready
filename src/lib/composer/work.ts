@@ -12,7 +12,7 @@ export const PAGE_ALONE = /^(?:the )?(?:home|pricing|about(?: us)?|blog|services
 export const JOB = /^(?:please )?(?:connect|integrate|sync|link|edit|cut|trim|automate|migrate|move|install|translate|proofread)\b/i;
 export const HAS_PAGES = word("web ?sites?|sites?|landing pages?|web ?pages?|stores?|shop|portal|portfolio|marketplace");
 /** Software people work in. It holds their own data, so the question is which data, not which photos. */
-const WORKED_IN = word("bots?|crm|dashboard|tool|system|software|extension|plugin|script|api|integration|automat\\p{L}+");
+const WORKED_IN = word("screens?|prototypes?|bots?|crm|dashboard|tool|system|software|extension|plugin|script|api|integration|automat\\p{L}+");
 /** The thing is there already and needs repair, so its pages and purpose are known. */
 export const REPAIR = /\b(?:fix(?:ed|es|ing)?|repair|slow|slowly|broken|bugs?|errors?|crash(?:es|ed|ing)?|stopped|not working|down|hacked)\b/i;
 

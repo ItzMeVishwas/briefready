@@ -35,6 +35,8 @@ const WHEN_MISSING: Record<DimensionId, string> = {
   done: "How will you decide the project is finished, and who signs it off?",
 };
 
+export const WHO_USES_IT = "Who will use it, and what should each of them be able to do?";
+
 const PLATFORM = /\b(?:wordpress|shopify|wix|webflow|squarespace|react|next\.?js)\b/i;
 const AMOUNT = new RegExp(
   [
@@ -42,6 +44,9 @@ const AMOUNT = new RegExp(
     "budget\\D{0,20}\\d",
     "\\d[\\d,.]*k? budget",
     "\\d ?(?:k|lakhs?|crores?|million|rupees|dollars|euros|pounds|usd|inr|eur|gbp)\\b(?! \\w*(?:users|visitors|people|customers|words|products))",
+    // "Keep it under 25000" names no currency, but nothing else is counted in it either.
+    "(?:under|below|within|max(?:imum)?|up ?to|(?:less|more) than|at most|not over) \\d{4,}\\b(?! ?(?!(?:please|pls|plz|for|in|all|total|max|only|if|and|but|or|per)\\b)[a-z])(?!,\\d)",
+    "max(?:imum)? \\d{4,}\\b(?= for )",
     "\\d,\\d{2,3}\\b(?! ?(?:users|visitors|people|customers|words|products))",
   ].join("|"),
   "i",
@@ -55,7 +60,7 @@ const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|ad
 /** "Salesforce but it's too expensive" */
 const TOO_MUCH = /\b(?:too (?:expensive|pricey|costly|much|complicated|big|slow)|overpriced)\b/i;
 const EASY = /^easy/i;
-const UNMEASURED = /^(?:seo|speed|performance|quality|good seo|great seo|strong seo)\b/i;
+const UNMEASURED = /^(?:(?:seo|speed|performance|quality|good seo|great seo|strong seo)\b|(?:fast|quick)er$)/i;
 const NAMES_A_DESIGN = /^(?:just |exactly |something )?(?:like|similar to) /i;
 const SUPPLIED_BY = /\b(?:provided|supplied|written|sent) by\b/i;
 
@@ -161,7 +166,8 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
   const supplier = items.some((i) => i.status === "Confirmed" && SUPPLIED_BY.test(i.sourceQuote ?? ""));
   // Every part that is still empty gets a question, worded for the kind of work. A part nobody asks about could never be settled.
   if (!has("features")) {
-    if (online) ask("features-missing", "P1", WHEN_MISSING.features);
+    // "Like Uber" has just been asked about by its parts, so this asks about the people.
+    if (online) ask("features-missing", "P1", comparisons ? WHO_USES_IT : WHEN_MISSING.features);
     else ask("use-missing", "P1", questionOfUse(work));
   }
   if (!has("content")) ask("content-missing", "P1", work === "web" ? WHEN_MISSING.content : contentQuestion(work));

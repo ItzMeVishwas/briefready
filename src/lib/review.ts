@@ -4,7 +4,7 @@ import { namesPages, rulesOnly } from "./fallback/rulesOnly";
 import { fileUnder, fileVague } from "./filing";
 import { inContext } from "./gate/context";
 import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/dates";
-import { createNegationGuard, findNotRequired, findRefused } from "./gate/negation";
+import { createNegationGuard, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
 import { normalizeText } from "./gate/normalize";
 import { DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, verifyProposals } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
@@ -20,6 +20,7 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
+  const decided = [...leftOut, ...findNotNeeded(text)];
   const toUs = clientQuestions(text).map((q) => q.span);
   const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []);
   const answers = verifyProposals(text, proposals, vagueTerms).items;
@@ -58,13 +59,18 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
     .filter((i) => i.exclusionFlag);
   const flagged = [...ruledOut, ...refused];
   const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...deadlines, ...exclusions, ...refused])
-    .map((i) => (i.exclusionFlag && leftOut.some(([s, e]) => i.span![0] === s && i.span![1] === e) ? { ...i, reason: LEFT_OUT } : i));
+    .map((i) => (i.exclusionFlag && decided.some(([s, e]) => i.span![0] === s && i.span![1] === e) ? { ...i, reason: LEFT_OUT } : i));
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
   const uncovered = [
     ...vagueTerms.map((t) => unclearItem(text, fileVague(text, t, facts), [t.start, t.end], vagueCause(t))),
     ...findClashingLaunchDates(text).map((span) => unclearItem(text, "timeline", span, DATE_CLASH)),
-  ].filter(({ span }) => !gated.some((i) => overlaps(i.span, span)));
+  ].filter(({ span }) => !gated.some((i) => overlaps(i.span, span)))
+    // "Faster" alone does not say what is slow now.
+    .map((item) => {
+      const span = inContext(text, item.span);
+      return span === item.span ? item : { ...item, span, sourceQuote: text.slice(...span), label: labelFromQuote(text.slice(...span)) };
+    });
 
   const evidence = [...gated, ...uncovered].filter((i) => i.span || i.blockedClaim);
   const items = DIMENSION_IDS.flatMap((dimension) => {
@@ -117,6 +123,13 @@ const PART = /\b(?:buttons?|forms?|log-?in|sign[- ]?up|search|chat|maps?|calenda
 const isPart = ({ dimension, sourceQuote }: ReviewItem) => dimension === "deliverables" && PART.test(sourceQuote ?? "");
 const isWhole = (item: ReviewItem) => item.dimension === "deliverables" && item.status === "Confirmed" && !isPart(item) && /\b(?:sites?|websites?|pages?|apps?|stores?|shop|portal)\b/i.test(item.sourceQuote ?? "");
 
+/** "You tell me" gives the client nothing to do. It is answered among the questions they asked. */
+const YOURS_TO_DECIDE = /^(?:(?:you|u) (?:tell|advise) (?:me|us)|(?:you|u) (?:decide|choose)|up to (?:you|u)|your call)[.!?]?$/i;
+/** "Before the 15th would be nice" asks for nothing that is nice. */
+const ONLY_PRAISE = /^(?:nice|great|good|lovely|perfect|awesome|amazing|cool)$/i;
+const POLITELY = /(?:would|['\u2019]d) (?:\w+ )?be $/i;
+const OUT_OF_SCOPE_HEADING = /^(?:not in scope|out of scope|not included|excluded|exclusions)\s*:\s*$/i;
+
 const asClaim = (dimension: DimensionId, sourceQuote: string): Proposal => ({ dimension, claim: sourceQuote, status: "Confirmed", sourceQuote });
 
 /**
@@ -127,9 +140,10 @@ const asClaim = (dimension: DimensionId, sourceQuote: string): Proposal => ({ di
 function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]): Proposal | null {
   const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
   if (!span) return claim;
+  if (YOURS_TO_DECIDE.test(claim.sourceQuote!.trim()) || (ONLY_PRAISE.test(claim.sourceQuote!.trim()) && POLITELY.test(text.slice(0, span[0])))) return null;
   if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
   if ((["timeline", "constraints", "responsibilities"].includes(claim.dimension) || ABOUT_US.test(claim.sourceQuote!.trim())) && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
-  const line = leftOut.find(([s, e]) => span[0] >= s && span[1] <= e && e - s <= 80);
+  const line = leftOut.find(([s, e]) => (span[0] >= s || OUT_OF_SCOPE_HEADING.test(text.slice(span[0], s))) && span[1] <= e && span[1] > s && e - s <= 80);
   const wider = line ?? inContext(text, span);
   return wider === span ? claim : { ...claim, sourceQuote: text.slice(...wider) };
 }

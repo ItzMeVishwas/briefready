@@ -1,5 +1,6 @@
 import type { DimensionId } from "../dimensions";
 import type { Span } from "../schema";
+import { dateKey } from "./dates";
 import { normalizeText } from "./normalize";
 import { sentenceEnd, sentenceStart } from "./sentences";
 
@@ -25,7 +26,9 @@ const BEFORE = after(OPENS, NEW_THOUGHT);
 const CONDITION = /(?:^|[,;(])\s*(?:and |but )?if (?:we|you|i|there|it|time|possible|budget|the (?:budget|price|cost|money|time|timeline))(?![\p{L}])[^,;]{0,40}(?:,|\bthen\b)[^,;]{0,40}$/u;
 /** "A blog, maybe", "the blog can wait", "a forum for later". */
 const AFTER =
-  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|at some point|some ?day\b|baad (?:mein|me|mai)\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|is optional\b|(?:would|will|is|are)(?: just| only)?(?: be)? asking for trouble\b|(?:is|are|'s|'re|stays?|was|were) (?:still |currently |now )?on (?:hold|ice|pause|the back ?burner)\b|(?:(?:is|are) )?(?:a (?:conversation|topic|question|story|project|job) )?for another (?:day|time)\b|(?:sounds?|is|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
+  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|at some point|some ?day\b|baad (?:mein|me|mai)\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|(?:would|'d) (?:also |just |really )?be (?:nice|ideal|a (?:plus|bonus|nice touch|nice extra))\b|is optional\b|(?:would|will|is|are)(?: just| only)?(?: be)? asking for trouble\b|(?:is|are|'s|'re|stays?|was|were) (?:still |currently |now )?on (?:hold|ice|pause|the back ?burner)\b|(?:(?:is|are) )?(?:a (?:conversation|topic|question|story|project|job) )?for another (?:day|time)\b|(?:sounds?|is|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
+/** "By 3 March would be great" is a hope. "A gallery would be great" is how people ask politely. */
+const HOPED_DATE = /^\s*(?:would|'d) (?:also |just |really )?be (?:great|good|perfect|lovely|awesome|amazing|best|helpful|preferred|preferable)(?![\p{L}])/u;
 /** "A gallery or a map": one of the two, and the client has not said which. */
 const ONE_OF_TWO_FIRST = /^\s*,?\s*or (?:an?|the) /u;
 const ONE_OF_TWO_SECOND = /(?<![\p{L}])(?:an?|the) [\p{L}\p{N}-]+(?: [\p{L}\p{N}-]+)?,? or (?:an?|the) $/u;
@@ -59,12 +62,16 @@ const PAST_AFTER = /^\s*last (?:year|month|quarter|time|summer|spring|autumn|win
 const THEIR_PRICE_QUOTED = /\d[\d,.]*k? (?:from )?(?:elsewhere|somewhere else|someone else|another (?:agency|company|developer|designer|freelancer|studio))(?![\p{L}])/u;
 /** Doubt that the quote itself spells out, as in "The jury is out on multi-language support". */
 const DOUBT_INSIDE = /(?<![\p{L}])(?:jury (?:is|'s) (?:still )?out on|on the fence (?:about|on|over)|(?:in|of) two minds|asking for trouble|(?:sounds?|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)|for another (?:day|time)$)(?![\p{L}])/u;
+/** "A photo gallery later" waits. "iOS first, Android later" is an order the client has settled. */
+const FOR_LATER = /^(?!.*(?<![\p{L}])(?:first|now)(?![\p{L}])).*(?<!(?:or|no|not) )later$/u;
 const THEIR_PRICE = /^\s*(?:from )?(?:elsewhere|somewhere else|someone else|another (?:agency|company|developer|designer|freelancer|studio))(?![\p{L}])/u;
 /** "A WhatsApp button on the call, I'm still thinking." Only at the end, where nothing else is named as the thing in doubt. */
 const STILL_THINKING = /(?<![\p{L}])(?:i'?m|we'?re|i am|we are) still (?:thinking|deciding|undecided|unsure|not sure)(?: (?:about|on|over) (?:it|that|this|them))?\s*$/u;
 /** "A blog, but I'm not sure" and "not sure about the blog". */
 const NOT_SURE_AFTER = /^[^.!?\n]{0,35}?(?<![\p{L}])(?:i'?m|we'?re|i am|we are|he'?s|she'?s|they'?re) (?:still )?not (?:so |really |entirely |quite |100% |too )?sure(?![\p{L}])/u;
 const NOT_SURE_BEFORE = after("not (?:so |really |entirely |quite |100% |too )?sure (?:about|of|on)", "but|please|then|so|also|definitely|is|are");
+/** "I don't know if we need a blog" */
+const NOT_KNOWN_BEFORE = after("(?:don'?t|do not) (?:really |even |actually )?know (?:if|whether|about)", "but|please|then|so|also|definitely");
 const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
 
 /**
@@ -77,9 +84,10 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
   const before = normalizeText(text.slice(from, start)).norm;
   const rest = normalizeText(text.slice(end, to)).norm;
   if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normalizeText(text.slice(start, end)).norm)) return "undecided";
-  if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before)) return "undecided";
+  if ((dimension === "timeline" || dateKey(text.slice(start, end))) && HOPED_DATE.test(rest)) return "undecided";
+  if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before) || NOT_KNOWN_BEFORE.test(before)) return "undecided";
   const quoted = normalizeText(text.slice(start, end)).norm;
-  if (DOUBT_INSIDE.test(quoted)) return "undecided";
+  if (DOUBT_INSIDE.test(quoted) || FOR_LATER.test(quoted)) return "undecided";
   if (THEIR_PRICE.test(rest) || THEIR_PRICE_QUOTED.test(quoted)) return "mentioned";
   if (PAST_BEFORE.test(before) && PAST_AFTER.test(rest)) return "mentioned";
   if (ONE_OF_TWO_FIRST.test(rest) || ONE_OF_TWO_SECOND.test(before)) return "undecided";

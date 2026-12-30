@@ -16,12 +16,15 @@ const BIG_JOB = " an? (?:big|huge|large|major|complicated|complex|hard|difficult
 const CLEANS_UP =
   " (?:(?:the|any|all|all the|my|our|those|these|some) )?(?:ums?|uhs?|filler|(?:background|wind|mic) noises?|noises?|hiss|silences?|pauses|breaths?|stutters?|watermarks?|backgrounds?|dust|scratches|stains|blemish(?:es)?|wrinkles|red[- ]eye|glare|typos?|errors?|bugs?|duplicates?|spam|malware|virus(?:es)?)(?![\\p{L}])";
 
+/** "The contact form doesn't send" is a fault to repair. "The blog doesn't work for us" is a refusal. */
+const FAULT = " (?:(?:even|really|always|properly|seem to|actually) )?(?:work|load|send|open|show|display|update|save|play|submit|respond|sync|print|fit|scroll|scale|arrive|appear|connect|fire)(?![\\p{L}])(?! (?:for|with) (?:us|me|our|my))";
+
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
     [
-      `(?:don'?t|do not)(?! forget| rush| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
-      `(?:doesn'?t|does not)(?!${NEED_TO_BE})`, "won'?t", "will not",
+      `(?:don'?t|do not)(?! forget| rush| know(?![\\p{L}])| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
+      `(?:doesn'?t|does not)(?!${NEED_TO_BE}|${FAULT})`, "won'?t", "will not",
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
       `not(?! (?:(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
       `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than|${BIG_JOB})`,
@@ -73,6 +76,16 @@ const OWN_OBJECT = new RegExp(
 /** "No blog, but please add a contact form": the client has turned to what they do want, and names it at once. */
 const BUT_WANTED = new RegExp(`\\bbut\\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\\s+)*(?:add|include|need|want|like)\\b${LISTED}$`, "u");
 
+/** What a list of tasks starts its entries with. */
+const COMMAND = "(?:add|build|make|create|include|put|set up|fix|repair|update|change|replace|swap|improve|speed up|redo|redesign|integrate|connect|move|rename|translate|launch|write)";
+/** "Remove the blog, add a careers page": the client has gone on to the next task on the list. */
+const NEXT_TASK = new RegExp(`(?:[,;]\\s*(?:(?:and|then|but|also|please|pls|instead|just)\\s+)*|\\s(?:and|then)\\s+(?:(?:then|also|please|pls)\\s+)*)${COMMAND}(?![\\p{L}])`, "u");
+/** "Don't add a blog, build a forum or create a shop": the "or" ties all of it to the "don't". */
+const OR_COMMAND = new RegExp(`(?<![\\p{L}])(?:or|nor) ${COMMAND}(?![\\p{L}])`, "u");
+const COMMANDS = new RegExp(`(?<![\\p{L}])${COMMAND}(?![\\p{L}])`, "gu");
+/** "Order without calling us" says how. "Something we can live without for now" rules out what came before it. */
+const LIVE_WITHOUT = /(?<![\p{L}])(?:live|manage|do|be|go|get by|cope|survive|start|launch) $/u;
+
 const WHOLE_CLAUSE = /^(?:i|we|you|he|she|they)(?:'ll| will) (?!not\b|never\b)/;
 /** "To our bank account, not through a third party" is about how, not about whether. */
 const OTHER_WAY = /^not (?:through|via) /i;
@@ -109,10 +122,16 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   const cuesIn = (from: number, to: number) => cues.filter(([s, e]) => s < to && e > from);
   const excludedLists = findExcludedLists(text, cuesIn);
 
+  const tiedByOr = (cueEnd: number, start: number) => OR_COMMAND.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, start))).norm);
+  /** The verb may stand before the quote or be its first word. */
+  const isNextTask = (cueEnd: number, [start, end]: Span) =>
+    NEXT_TASK.test(normalizeText(text.slice(cueEnd, start + text.slice(start, end).search(/\s|$/))).norm) && !tiedByOr(cueEnd, start);
+
   /** Whether the quote is a later entry in the list this cue opens, however long the list is. */
-  const listReaches = ([, cueEnd]: Span, start: number) => {
-    if (cueEnd > start || sentenceStart(text, start) > cueEnd) return false;
-    const between = normalizeText(text.slice(cueEnd, start)).norm.replace(OPENING_VERB, "");
+  const listReaches = ([, cueEnd]: Span, [start, end]: Span) => {
+    if (cueEnd > start || sentenceStart(text, start) > cueEnd || isNextTask(cueEnd, [start, end])) return false;
+    const tied = tiedByOr(cueEnd, start);
+    const between = normalizeText(text.slice(cueEnd, start)).norm.replace(tied ? COMMANDS : /^$/, "").replace(OPENING_VERB, "");
     return JOINS.test(between) && !NEW_THOUGHT.test(between);
   };
 
@@ -124,6 +143,7 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     if (cueEnd <= start) {
       if (hindi) return true;
       const between = normalizeText(text.slice(cueEnd, start)).norm;
+      if (isNextTask(cueEnd, [start, end])) return true;
       // "No admin panel for now, we'll manage in a spreadsheet": the quote is a new sentence in all but the full stop.
       return BUT_WANTED.test(between) || (/[,;]\s*$/.test(between) && WHOLE_CLAUSE.test(normalizeText(text.slice(start, end)).norm));
     }
@@ -135,6 +155,7 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     if (/[,;]\s*$/.test(gap) && (NO_THING.test(rest) || NOT_THAT_LOOK.test(rest)) && !NAMES_A_THING.test(text.slice(start, end))) return true;
     const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;
     const between = normalizeText(text.slice(end, cueStart)).norm;
+    if (cue === "without" && /^\s+(?!(?:it|them|that|this|for|at|right)(?![\p{L}]))[\p{L}]/iu.test(text.slice(cueEnd)) && !LIVE_WITHOUT.test(between)) return true;
     const turns = cue === "without" || (/^(?:no|not)$/.test(cue) && /\bbut\s+$/.test(between));
     return turns && LIST_THEN_BUT.test(between) && OWN_OBJECT.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, cueEnd))).norm);
   };
@@ -144,7 +165,7 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const to = Math.min(end + reach, sentenceEnd(text, end));
     const headings = excludedLists.filter(({ item: [s, e] }) => start >= s && end <= e).map(({ cue }) => cue);
     const near = cuesIn(from, to).filter((cue) => !isAboutSomethingElse(cue, [start, end]));
-    const found = [...near, ...cues.filter((cue) => listReaches(cue, start)), ...headings].map((cue): NegationTrigger => {
+    const found = [...near, ...cues.filter((cue) => listReaches(cue, [start, end])), ...headings].map((cue): NegationTrigger => {
       if (cue[1] <= start) return { cue, distance: start - cue[1], where: "before" };
       if (cue[0] >= end) return { cue, distance: cue[0] - end, where: "after" };
       return { cue, distance: 0, where: "inside" };
@@ -152,10 +173,10 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     return found.length === 0 ? null : found.reduce((best, next) => (next.distance < best.distance ? next : best));
   };
 
-  const leftOut = excludedLists.map(({ item: [start, end] }): Span => {
+  const leftOut = [...findOutOfScope(text), ...excludedLists.map(({ item: [start, end] }): Span => {
     const line = text.slice(start, end);
     return [start + line.match(BULLET_MARK)![0].length, start + line.trimEnd().length];
-  });
+  })];
   return { trigger, isNegated: (span) => trigger(span) !== null, leftOut };
 }
 
@@ -187,6 +208,21 @@ export const findNotRequired = (text: string): Span[] =>
 /** What the client names right after "no", "skip" or "we don't need". */
 export const findRefused = (text: string): Span[] =>
   Array.from(text.matchAll(REFUSES), (m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
+
+/** Things the client says they do not need. That is a decision, so nobody has to ask whether it is in or out. */
+export const findNotNeeded = (text: string): Span[] =>
+  Array.from(text.matchAll(REFUSES)).filter((m) => /(?:n['\u2019]?t|not) (?:need|want)\s/i.test(m[0])).map((m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
+
+/** "Not in scope: mobile app, user management." names each thing once, on one line. */
+const OUT_OF_SCOPE = /(?<![\p{L}])(?:not in scope|out of scope|not included|excluded|exclusions)\s*:[ \t]*(?=\S)([^\n.;!?]+)/giu;
+const findOutOfScope = (text: string): Span[] =>
+  Array.from(text.matchAll(OUT_OF_SCOPE)).flatMap((m) => {
+    const from = m.index + m[0].length - m[1].length;
+    return Array.from(m[1].matchAll(/(?:(?!\s*(?:,|&|\band\b|\bor\b)).)+/gu), (part): Span => {
+      const lead = part[0].length - part[0].replace(/^(?:\s|,|&|(?:and|or|any|an?|the)\s)+/iu, "").length;
+      return wordsAt(from + part.index + lead, part[0].slice(lead));
+    }).filter(([s, e]) => e - s > 1);
+  });
 
 const wordsAt = (start: number, words: string): Span => [start, start + words.trimEnd().length];
 

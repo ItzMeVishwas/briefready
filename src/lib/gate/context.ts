@@ -9,7 +9,7 @@ const LONGEST = 140;
 const POINTS_ELSEWHERE = /(?:^|\s)(?:that|those|these|then|both|them|it)$/i;
 /** "Super slow" says what is wrong, but not what is wrong with. */
 const ONLY_A_FAULT =
-  /^(?:(?:is|are|has been|been|super|very|really|so|too|extremely|pretty|quite|a bit|kind of)\s+)*(?:slow|slowly|broken|down|buggy|outdated|dated|ugly|old|hacked|confusing|clunky|laggy|not working)(?: (?:on|in|for) [\p{L}]+(?: [\p{L}]+)?)?$/iu;
+  /^(?:(?:is|are|has been|been|super|very|really|so|too|extremely|pretty|quite|a bit|kind of)\s+)*(?:slow|slowly|broken|down|buggy|outdated|dated|ugly|old|hacked|confusing|clunky|laggy|not working|faster|quicker|easier|simpler|cleaner|lighter)(?: (?:on|in|for) [\p{L}]+(?: [\p{L}]+)?)?$/iu;
 /** "Make them scroll", "something warmer": short, and about a thing named just before. */
 const NAMES_NOTHING = /^(?=\S+(?: \S+){0,3}$)(?:.*\b(?:them|those)\b|something |anything )/i;
 /** "Content will be provided" leaves out by whom. */

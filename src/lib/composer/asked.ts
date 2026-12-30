@@ -13,19 +13,22 @@ export interface ClientQuestion {
 
 const U = "(?:you|u)";
 const NEEDS_SCOPE =
-  /\b(?:how (?:much|long|soon)|costs?|prices?|charge|rates?|fees?|quote|estimate|when (?:can|could|will|would) (?:it|this|that) be)\b/i;
+  /\b(?:how (?:much|long|soon)|costs?|prices?|charge|rates?|fees?|quote|estimate|kitn[aei]|when (?:can|could|will|would) (?:it|this|that) be)\b/i;
 /** Questions to the reader. "Can you add a map?" is a request and "do we need a blog?" a doubt, so neither is here. */
 const TO_YOU = new RegExp(
   "\\b(?:how (?:much|long|soon)|your (?:rates?|fees?|prices?|portfolio|availability|process|hours)|" +
     `(?:are|r) ${U} (?:available|free|able|open|taking|interested|around|still)|` +
     `(?:can|could) ${U} (?:start|come|call|meet|share (?:your|some|examples?)|give (?:me|us) (?:a|an|some) (?:quote|price|estimate|idea)|tell (?:me|us))|` +
     `do ${U} (?:have|do|offer|work|charge|take|accept|provide|need anything)|have ${U} (?:done|worked|built|made|ever)|` +
-    `when (?:can|could|will|would) (?:${U}|it|this|that)|what(?:'s|\u2019s| is| are| would| will| do) (?:${U}|it|this|the (?:cost|price|fee)|your)|` +
-    "is (?:this|that|it) (?:possible|doable)(?! to)|is (?:this|that) something you)\\b",
+    `when (?:can|could|will|would) (?:${U}|it|this|that)|what(?:'s|\u2019s|s| is| are| would| will| do) (?:${U}|it|this|the (?:cost|price|fee)|your)|` +
+    "is (?:this|that|it) (?:possible|doable)(?! to)|is (?:this|that) something you|kitn[aei] (?:lag|ho|charge|paisa|paise|time)[a-z]*|" +
+    `(?:do|would|can|could) ${U} (?:suggest|recommend|advise)(?! (?:products?|plans?|items?|things)))\\b|^(?:(?:and|total|approx|rough|the) )*(?:costs?|prices?|rates?|quote|charges)\\s*\\?$`,
   "i",
 );
 /** People leave the question mark out of short ones: "how much u charge". */
-const PLAINLY_ASKS = /^(?:how (?:much|long|soon)|what (?:is|are|do) (?:your|u|you))\b/i;
+const PLAINLY_ASKS = /^(?:how (?:much|long|soon)|whats? (?:is |are |do )?(?:your|u|you)|kitn[aei])\b/i;
+/** "Don't know what platform is best, you tell me" hands the choice over, question mark or not. */
+const YOURS_TO_SAY = /(?:^|[\s,])(?:(?:you|u) (?:tell|advise) (?:me|us)|(?:you|u) (?:decide|choose)|up to (?:you|u)|your call)$|^(?:please|pls|plz|kindly) (?:suggest|recommend|advise)\b/i;
 /** "Pls share portfolio and price" */
 const SEND_YOURS =
   /^(?:(?:please|pls|plz|kindly) )?(?:share|send|give)(?: me| us| over| across)? (?:(?:your|ur|an?|some|the) )?(?:rough |best )?(?:portfolio|pric(?:e|es|ing)|quot(?:e|ation)|rates?|estimate|costs?|samples?|proposal)\b/i;
@@ -48,7 +51,7 @@ export function clientQuestions(text: string): ClientQuestion[] {
     const skip = lead + (words.match(GREETING)?.[0].length ?? 0);
     const question = raw.slice(skip).trimEnd();
     const span: Span = [from + skip, from + skip + question.length];
-    const asks = marked ? TO_YOU.test(question) : (PLAINLY_ASKS.test(question) || SEND_YOURS.test(question)) && question.length <= 60;
+    const asks = marked ? TO_YOU.test(question) : ((PLAINLY_ASKS.test(question) || SEND_YOURS.test(question)) && question.length <= 60) || YOURS_TO_SAY.test(question.replace(/[.!\s]+$/, ""));
     if (asks && question.length <= LONGEST && !instructions.some(([s, e]) => s < span[1] && e > span[0])) {
       found.push({ id: `client-asked-${found.length + 1}`, span, needsScope: NEEDS_SCOPE.test(question) });
     }

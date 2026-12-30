@@ -19,10 +19,12 @@ const LEXICON: Entry[] = [
     category: "style",
     risk: "Taste word with no reference. Risk: repeated design rounds because nobody agreed what it looks like.",
     patterns: [
-      "modern", "contemporary", "clean", "fresh", "sleek", "nice", "cool", "elegant", "stylish", "classy",
+      "modern", "contemporary", "clean", "fresh", "sleek", "(?<!(?:would|'d) be )nice", "cool", "elegant", "stylish", "classy",
       "beautiful", "attractive", "eye-catching", "premium", "professional(?:-looking)?", "minimal(?:ist)?",
       "unique", "engaging", "good-looking", "high[- ]quality",
       "something (?:more |less )?(?:warmer|cooler|bolder|brighter|darker|lighter|softer|fresher|cleaner|simpler|nicer|better|fun|modern|elegant|exciting|professional|unique|special|different)",
+      // "Easier" and "cleaner" compare with something nobody has named.
+      "(?:[\\p{L}]+er and )?(?:lighter|(?<!(?:\\ba|the|our|my|your|vacuum|window|street) )cleaner(?!['s])|easier|simpler|smoother|nicer|fresher|bolder|brighter|warmer|sharper|friendlier|slicker)(?: and (?:fast|quick|light|clean|eas|simpl|smooth|nic|fresh|bright)i?er)?(?! than \\d)",
       "calm(?:ing)?(?: and [\\p{L}]+)?", "(?:seo|speed|performance|quality) (?:should|must|has to|needs to) be (?:very |really )?(?:good|great|excellent|strong|top)", "(?:good|great|strong) seo",
       "cute", "trendy", "catchy", "vibrant", "luxurious", "funky", "badhiya", "shan+daar", "ach?chh?[aei]",
       "not like (?:those|these|the|other|some|your)(?: [\\p{L}-]+){1,3}",
@@ -47,7 +49,7 @@ const LEXICON: Entry[] = [
     category: "urgency",
     risk: "Urgent, but no date. Risk: the client expects it sooner than you planned, and quality checks get cut.",
     patterns: [
-      "as soon as possible", "asap+", "quick(?:ly)?", "fast+(?![- ]food)", "urgent(?:ly)?", "immediately",
+      "as soon as possible", "asap+", "quick(?:ly)?", "fast+(?![- ]food)", "(?:fast|quick)er(?! than (?:\\d|a second))", "urgent(?:ly)?", "immediately",
       "right away", "in a hurry", "rush(?:ed)?", "jald(?:i|se jald)(?! nah)", "turant", "(?:(?:ideally|preferably|or|even) )?soon(?:er|est)?",
     ],
   },
@@ -94,7 +96,7 @@ const DATE_BEFORE = new RegExp(`(?:\\d{1,2}(?:st|nd|rd|th)? (?:of )?|(?:jan|feb|
 const NOT_URGENT = /(?:\b(?:no|not|never|without)|n['\u2019]?t)\s+(?:(?:an?|any|in|need|to|really|super|very|that|so|too)\s+)*$/i;
 
 /** "Should open fast" is about the site, not about the deadline. */
-const SPEED_WORD = /^(?:fast+|quick(?:ly)?)$/i;
+const SPEED_WORD = /^(?:fast+(?:er)?|quick(?:ly|er)?)$/i;
 const SPEED_BEFORE = /(?:\b(?:loads?|loading|opens?|opening|runs?|running|responds?)|\b(?:site|website|pages?|app|it) (?:should|must|has to|needs to|to) (?:be|feel))\s+(?:(?:very|really|super|so)\s+)?$/i;
 const SPEED_AFTER = /^[\s-](?:loading|load times?|website|site|pages?|checkout|search|on (?:mobile|phones?|slow))\b/i;
 const SPEED: Pick<Entry, "category" | "risk"> = {

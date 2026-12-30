@@ -8,7 +8,7 @@ import type { Proposal } from "@/lib/schema";
 import messages from "./fixtures/real-messages.json";
 
 /**
- * Thirty-nine everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
+ * Forty-nine everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
  * Every quote is passed in as Confirmed, the most a careless model could claim.
  */
 type Name = keyof typeof messages;
