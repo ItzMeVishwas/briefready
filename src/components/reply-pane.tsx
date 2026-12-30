@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleCheck, Mail, Plus, Share2, Trash2 } from "lucide-react";
+import { ArrowRight, BellRing, CircleCheck, Mail, Plus, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { suggestions } from "@/lib/composer/asked";
 import { lengthNote } from "@/lib/composer/length";
 import { linkMail, mailtoLink } from "@/lib/composer/mailto";
 import { formatQuestions, PRIORITIES, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
+import { reminder } from "@/lib/composer/reminder";
 import { cn } from "@/lib/utils";
 import { questionItems } from "@/lib/workspace/question-items";
 import { askedLines, askedRows, effectiveItems, questionRows, type WorkspaceState } from "@/lib/workspace/state";
@@ -23,6 +24,7 @@ import { ListRow, ListSection } from "./list-section";
 import { MessagePreview } from "./message-preview";
 import { TO_WORKSPACE } from "./page-gate";
 import { Pane } from "./pane";
+import { QrButton } from "./qr-code";
 import { Segmented } from "./segmented";
 
 const FORMATS: ReadonlyArray<{ id: QuestionFormat; content: string }> = [
@@ -194,12 +196,15 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
         )}
         </div>
         <section aria-labelledby="preview-title" className="min-w-0 self-start @2xl:sticky @2xl:top-0">
-          <h3 id="preview-title" className="mb-2 flex min-h-8 items-center gap-1.5 text-base font-semibold">
+          <div className="mb-2 flex min-h-9 items-center justify-between gap-3">
+          <h3 id="preview-title" className="flex flex-wrap items-center gap-x-1.5 text-base font-semibold">
             What the client will get
             {picked.length < questions.length && (
               <span className="text-sm font-normal text-body tabular-nums">({picked.length} of {questions.length} questions)</span>
             )}
           </h3>
+          {link && <QrButton link={link} />}
+          </div>
           {questions.length === 0 && answers.length === 0 ? (
             <div data-all-asked className="rounded-lg border border-confirmed-border bg-confirmed-surface p-4">
               <p className="flex items-center gap-2 font-semibold text-foreground"><CircleCheck aria-hidden className="size-4.5 text-confirmed" />Nothing left to ask</p>
@@ -208,7 +213,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
             </div>
           ) : <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} link={link} />}
           {message && <p data-length className="mt-2 text-[0.8125rem] text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.</p>}
-          <TheirAnswers state={state} onReply={onReply} />
+          <TheirAnswers state={state} reminder={reminder(picked, link)} onReply={onReply} />
         </section>
       </div>
     </Pane>
@@ -216,7 +221,12 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
 }
 
 /** Where the answers come back in, and those already added. */
-function TheirAnswers({ state, onReply }: { state: WorkspaceState; onReply: (packed: string) => void }) {
+function TheirAnswers({ state, reminder, onReply }: {
+  state: WorkspaceState;
+  /** Empty when nothing is left to ask. */
+  reminder: string;
+  onReply: (packed: string) => void;
+}) {
   const [text, setText] = useState("");
   const read = (value: string) => {
     const packed = findReplyLink(value);
@@ -237,6 +247,12 @@ function TheirAnswers({ state, onReply }: { state: WorkspaceState; onReply: (pac
         placeholder="Paste their message"
         className="mt-3 h-10 max-lg:h-11"
       />
+      {reminder && (
+        <div data-reminder className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-body">No answer yet?</p>
+          <CopyButton label="Copy a Reminder" getText={() => reminder} variant="outline" icon={BellRing} />
+        </div>
+      )}
       <p id="no-answers" role="status" className={cn("text-[0.8125rem] leading-snug text-unclear", text && "mt-2")}>
         {text && "There is no answer link in this text. Only answers your client gave on the answer page can be read."}
       </p>

@@ -13,8 +13,20 @@ export interface Shape {
   line: { size: number; x: number; y: number };
 }
 export const WIDE: Shape = { half: new Vector3(3.25, 0.29, 1.15), gap: 0.2, name: { size: 44, x: 62, y: 96 }, line: { size: 84, x: 540, y: 80 } };
+/** For the workspace, where the bars stand smaller, so their names are written larger. */
+export const DESK: Shape = { ...WIDE, name: { size: 58, x: 52, y: 100 }, line: { size: 88, x: 660, y: 80 } };
+export const COLUMN: Shape = { half: new Vector3(1.86, 0.36, 0.8), gap: 0.13, name: { size: 40, x: 34, y: 52 }, line: { size: 68, x: 34, y: 110 } };
 /** For a phone: shorter bars, with the name of the part above what the client said. */
 export const TALL: Shape = { half: new Vector3(1.72, 0.36, 0.8), gap: 0.14, name: { size: 34, x: 34, y: 48 }, line: { size: 66, x: 34, y: 106 } };
+
+/** How far away a camera has to stand for all bars to fit into a part of the stage. All sizes are in pixels. */
+export function distanceFor({ half, gap }: Shape, stage: { width: number; height: number }, part: { width: number; height: number }, yaw: number, fov: number) {
+  const tan = Math.tan((fov * Math.PI) / 360);
+  const across = (half.x * Math.cos(yaw) + half.z * Math.sin(Math.abs(yaw))) * 2.12;
+  const up = BARS * (half.y * 2 + gap) * 1.08 + half.z * 0.3;
+  // The front of the bars is nearer than their middle.
+  return Math.max((across / (tan * 2)) * (stage.height / part.width), (up / (tan * 2)) * (stage.height / part.height)) + half.z * 0.7;
+}
 const EDGE = 0.05;
 /** How deep behind the front face the words are engraved. */
 const DEEP = 0.16;
@@ -58,6 +70,8 @@ const FRAGMENT = /* glsl */ `
   uniform float uDark;
   uniform float uLamp;
   uniform float uDrift;
+  /** How clearly the far edges of an open bar show through it. */
+  uniform float uFar;
   uniform vec3 uPale;
   varying vec3 vPlace;
   ${STUDIO}
@@ -225,7 +239,7 @@ const FRAGMENT = /* glsl */ `
       }
       float line = 1.0 - smoothstep(uPixel * 0.7, uPixel * 1.9, toEdge(end));
       float dash = step(fract((end.x + end.z + end.y) * 3.2), 0.56);
-      float drawn = line * mix(dash * 0.22, 0.2, glass) * state.w;
+      float drawn = line * mix(dash * uFar, 0.2, glass) * state.w;
       color += left * mix(tone, uPale, glass * 0.4) * drawn;
       left *= 1.0 - drawn;
       dir = normalize(mix(dir, out_, glass));
@@ -264,7 +278,7 @@ export class Glass extends ShaderMaterial {
         uMark: { value: bars.map((b) => b.mark) }, uStruck: { value: bars.map((b) => b.struck) }, uSum: { value: new Vector3() }, uDrift: { value: 0 },
         uHalf: { value: shape.half }, uFloor: { value: 0 }, uPixel: { value: 0.01 }, uShine: { value: 0 },
         uWords: { value: words }, uWordsLod: { value: 0 },
-        uDesk: { value: palette.desk }, uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap }, uPool: { value: palette.pool }, uDark: dark, uLamp: lamp, uPale: { value: palette.strip },
+        uDesk: { value: palette.desk }, uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap }, uPool: { value: palette.pool }, uDark: dark, uLamp: lamp, uPale: { value: palette.strip }, uFar: { value: 0.22 },
       },
     });
     this.bars = bars;
@@ -272,6 +286,8 @@ export class Glass extends ShaderMaterial {
 }
 
 const ROW = 160;
+/** The size of the smallest letters, as a part of the full size. */
+const SMALLEST = 0.5;
 
 /** What is engraved in each bar. Its name is drawn in red, the client's words in green and the gap in blue, so the glass can tell them apart. */
 export class Words extends CanvasTexture {
@@ -323,8 +339,14 @@ export class Words extends CanvasTexture {
       };
       // One row if it fits in letters that are still easy to read, and otherwise two.
       const alone = Math.min(full, (full * room) / wide(full)(line));
-      const rows = alone < full * 0.74 ? inTwo(line, wide(full)) : [line];
-      const size = rows.length === 1 ? alone : Math.min(full * 0.62, (full * room) / Math.max(...rows.map(wide(full))));
+      const longest = (parts: string[]) => Math.max(...parts.map(wide(full)));
+      let rows = alone < full * 0.74 ? inTwo(line, wide(full)) : [line];
+      // Letters stay large enough to read, so a very long line ends early. The list beside the glass has all of it.
+      for (let words = line.split(" "); longest(rows) * SMALLEST > room && words.length > 2; ) {
+        words = words.slice(0, -1);
+        rows = inTwo(`${words.join(" ").replace(/[\s;,.:]+$/, "")}\u2026`, wide(full));
+      }
+      const size = rows.length === 1 ? alone : Math.min(full * 0.62, (full * room) / longest(rows));
       pen.font = `400 ${size}px ${fonts.client}`;
       rows.forEach((row, i) => pen.fillText(row, start, top + middle + size * (0.28 + (i - (rows.length - 1) / 2) * 1.06)));
     }

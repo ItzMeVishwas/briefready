@@ -1,9 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { useMemo } from "react";
 import type { SoFar } from "@/lib/answers/draft";
 import { TO_BE_CONFIRMED, type DimensionId } from "@/lib/dimensions";
+import type { BriefView } from "@/lib/three/brief-scene";
 import { cn } from "@/lib/utils";
+import { GlassBrief } from "./glass-brief";
 import { SlabList } from "./slab-list";
 
 /** The brief while the client answers it. An answer that is clear enough makes its part solid. */
@@ -18,11 +21,15 @@ export function BriefStack({ soFar: { clarity, lines }, current, closed, asked, 
 }) {
   const { parts, settled, total } = clarity;
   const whole = settled === total;
+  const view = useMemo(
+    (): BriefView => ({ parts: parts.map((part) => ({ ...part, line: lines[part.id].map((l) => l.text).join("; ") || null })), current, reading: false, closed }),
+    [parts, lines, current, closed],
+  );
   return (
     <section aria-label="Your brief so far" className="self-start lg:sticky lg:top-6">
       <h2 className="text-lg font-semibold tracking-tight">Your brief so far</h2>
       <p role="status" className="mt-0.5 text-body">{whole ? "All seven parts are clear." : `${settled} of ${total} parts are clear.`}</p>
-      <SlabList
+      <GlassBrief label="The parts of your brief" view={view} onJump={(id) => asked.includes(id) && onJump(id)} className="-mx-4 h-[clamp(25rem,72svh,42rem)]" fallback={<SlabList
         className="mt-9 -ml-2"
         current={current}
         closed={closed && whole}
@@ -50,7 +57,7 @@ export function BriefStack({ soFar: { clarity, lines }, current, closed, asked, 
             ),
           };
         })}
-      />
+      />} />
     </section>
   );
 }

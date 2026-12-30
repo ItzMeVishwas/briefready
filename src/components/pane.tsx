@@ -8,20 +8,18 @@ import { cn } from "@/lib/utils";
  * The parts every side of the workspace shares: a heading with actions, a fixed toolbar, a body that scrolls, and a
  * fixed footer. In the work panel the steps are the heading, so there it is only read out.
  */
-export function Pane({ title, actions, rule, toolbar, footer, after, children, bodyClassName, work, snug, fresh }: {
+export function Pane({ title, actions, rule, toolbar, footer, children, bodyClassName, work, snug, fresh }: {
   title: string;
   actions?: ReactNode;
   /** Takes the place of the line under the heading. */
   rule?: ReactNode;
   toolbar?: ReactNode;
   footer?: ReactNode;
-  /** Fills the room left under the footer of a snug pane. */
-  after?: ReactNode;
   children: ReactNode;
   bodyClassName?: string;
   /** One step of the work panel. */
   work?: boolean;
-  /** Keeps the footer right under a short body instead of at the bottom of the column. */
+  /** As high as what is in it, up to the height of the column. The rest of the column is free for something else. */
   snug?: boolean;
   /** Writes the step from left to right. Off when a saved session is restored. */
   fresh?: boolean;
@@ -29,7 +27,7 @@ export function Pane({ title, actions, rule, toolbar, footer, after, children, b
   const edge = work ? "px-5 max-lg:px-1" : "mx-4 max-lg:mx-1";
   return (
     // Above the tether, which sits at z-1.
-    <div className={cn("relative z-2 flex h-full min-h-0 flex-col", fresh && "sheet-in")}>
+    <div className={cn("relative z-2 flex min-h-0 flex-col", !snug && "h-full", fresh && "sheet-in")}>
       {work ? <h2 className="sr-only">{title}</h2> : (
         <div className={cn(edge, "flex min-h-14 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 py-2", !rule && "border-b", !actions && "max-lg:hidden")}>
           <h2 className="mr-auto text-lg font-semibold tracking-tight max-lg:sr-only">{title}</h2>
@@ -48,7 +46,6 @@ export function Pane({ title, actions, rule, toolbar, footer, after, children, b
       {footer && (
         <div className={cn(edge, "shrink-0 border-t py-3", work && "max-lg:sticky max-lg:bottom-0 max-lg:z-3 max-lg:-mx-3 max-lg:bg-background max-lg:px-3")}>{footer}</div>
       )}
-      {after}
     </div>
   );
 }

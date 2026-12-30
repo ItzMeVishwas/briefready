@@ -7,6 +7,7 @@ import type { Beat } from "@/lib/landing/answer-story";
 import type { HeroPhrase } from "@/lib/landing/story";
 import type { Verdict } from "@/lib/redteam/attacks";
 import { readTheme } from "@/lib/theme/theme";
+import { loadFonts } from "@/lib/three/fonts";
 import { mountStage, type Motion, type StageStatus } from "@/lib/three/stage";
 import { createStoryScene, type StoryScene } from "@/lib/three/story-scene";
 
@@ -64,10 +65,7 @@ export function StoryCanvas({ phrases, beats, beat, guesses, gone, tried, seen, 
   useEffect(() => {
     let dispose: (() => void) | undefined;
     let left = false;
-    const style = getComputedStyle(document.documentElement);
-    const fonts = { client: style.getPropertyValue("--font-newsreader"), ui: style.getPropertyValue("--font-schibsted") };
-    // The words are drawn into textures, so their fonts have to be there first.
-    void Promise.allSettled([document.fonts.load(`400 84px ${fonts.client}`), document.fonts.load(`500 48px ${fonts.ui}`)]).then(() => {
+    void loadFonts().then((fonts) => {
       const box = host.current;
       const page = opening?.current;
       if (left || !box) return;

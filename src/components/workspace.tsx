@@ -26,6 +26,8 @@ import { SAMPLES, type Sample } from "@/lib/samples";
 import type { DimensionId } from "@/lib/dimensions";
 import type { Span, Telemetry } from "@/lib/schema";
 import { scopeClarity } from "@/lib/workspace/clarity";
+import { firstParts, glassParts } from "@/lib/workspace/glass";
+import type { BriefView } from "@/lib/three/brief-scene";
 import { openEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
@@ -41,7 +43,9 @@ import type { Command } from "./command-palette";
 import { EvidenceTether, type TetherKind } from "./evidence-tether";
 import { MessageEditor, ProofLine } from "./message-editor";
 import { Button } from "@/components/ui/button";
+import { GlassBrief } from "./glass-brief";
 import { MESSAGE_TITLE, OriginalPane, ScanningPane } from "./original-pane";
+import { ScopeStack } from "./scope-stack";
 import { Pane, PaneSkeleton } from "./pane";
 import type { PipelineProgress } from "./pipeline";
 import type { Received } from "./received-answers";
@@ -433,6 +437,12 @@ export function Workspace() {
   };
 
   const highlighted = hovered ?? (walk !== null && step === "review" && points[walk]?.quote ? points[walk].id : selected);
+  /** The part of the brief being looked at or decided. */
+  const looked = (walk !== null && step === "review" ? points[walk] : items.find((i) => i.id === highlighted))?.dimension ?? null;
+  const glass = useMemo(
+    (): BriefView => ({ parts: loading ? firstParts(null, []) : glassParts(state), current: loading ? null : looked, reading: loading, closed: true }),
+    [loading, state, looked],
+  );
   const tethered = loading ? undefined : items.find((i) => i.id === highlighted && i.span);
   const tetherKind = tethered && (segmentKind({ items: [tethered], vague: null }) as TetherKind);
 
@@ -557,7 +567,6 @@ export function Workspace() {
       xray={xray}
       fresh={run > 0}
       highlighted={highlighted}
-      clarity={scopeClarity(state)}
       onXray={setXray}
       onEdit={edit}
       onHide={() => {
@@ -567,7 +576,16 @@ export function Workspace() {
       onHover={setHovered}
       onSelect={selectFromMessage}
       onAdd={addWords}
-      onJump={jumpTo}
+    />
+  );
+  /** The brief so far stands in the room a short message leaves under it. */
+  const scope = !editing && (reviewed || loading) && (
+    <GlassBrief
+      label="Scope so far"
+      view={glass}
+      onJump={loading ? undefined : jumpTo}
+      fallback={reviewed && !loading && <ScopeStack clarity={scopeClarity(state)} current={looked} fresh={run > 0} onJump={jumpTo} />}
+      className="mx-1 max-lg:hidden lg:flex-1"
     />
   );
 
@@ -687,7 +705,7 @@ export function Workspace() {
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>
 
-        {!reviewed && !loading ? <ColdStart editor={editor} draft={state.draft} onAttack={() => setOverlay("gate")} /> : (
+        {!reviewed && !loading ? <ColdStart editor={editor} draft={state.draft} names={state.names} onAttack={() => setOverlay("gate")} /> : (
           <Tabs
             value={view}
             onValueChange={(value) => (value === "message" ? showMessage() : showStep(value as Step))}
@@ -699,8 +717,8 @@ export function Workspace() {
               reading={view === "message"}
               hidden={hidden}
               busy={loading}
-              message={wide ? <section aria-label={MESSAGE_TITLE} className="h-full min-h-0">{message}</section> : (
-                <TabsContent forceMount value="message" className={panelClass}>{message}</TabsContent>
+              message={wide ? <section aria-label={MESSAGE_TITLE} className="flex h-full min-h-0 flex-col">{message}{scope}</section> : (
+                <TabsContent forceMount value="message" className={panelClass}>{message}{scope}</TabsContent>
               )}
               work={work}
             >

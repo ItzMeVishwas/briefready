@@ -39,6 +39,10 @@ interface StageOptions {
   onProgress?: (at: number) => void;
   /** The mouse has come to rest on another part of the scene, or a finger has tapped one. */
   onPick?: (part: number) => void;
+  /** Another part lies under the mouse now, or none. */
+  onOver?: (part: number | null) => void;
+  /** A part was clicked or tapped. */
+  onTap?: (part: number) => void;
   /** How much of the stage has to be on screen before the scene starts to play, 0 to 1. */
   startAt?: number;
   /** How many pixels further the canvas reaches than the stage, behind the text there, so nothing is cut off at its edge. */
@@ -66,7 +70,7 @@ const SLOW_FRAME_MS = 34;
  * Next.js hides a page rather than unmounting it, and runs effects again when it returns. A canvas
  * whose context was released can never draw again, so each run makes a new one.
  */
-export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress, onPick, startAt = 0, room }: StageOptions): Stage {
+export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress, onPick, onOver, onTap, startAt = 0, room }: StageOptions): Stage {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = `position:absolute;left:0;top:-${room.above}px;width:100%;height:calc(100% + ${room.above + room.below}px);display:block;pointer-events:none`;
@@ -151,6 +155,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     if (part === under) return;
     under = part;
     host.style.cursor = part === null ? "" : "pointer";
+    onOver?.(part);
     if (part !== null) onPick?.(part);
   };
   const place = (event: MouseEvent): Pointer => {
@@ -221,16 +226,18 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     goal.y = (event.clientY / window.innerHeight) * 2 - 1;
     schedule();
   };
-  const onOver = (event: PointerEvent) => {
+  const onHover = (event: PointerEvent) => {
     if (event.pointerType === "mouse") over = place(event);
   };
   const onOut = () => {
+    if (under !== null) onOver?.(null);
     over = under = null;
     host.style.cursor = "";
   };
-  const onTap = (event: MouseEvent) => {
+  const onClick = (event: MouseEvent) => {
     under = null;
     point(place(event));
+    if (under !== null) onTap?.(under);
   };
   const giveUp = () => {
     pause();
@@ -249,9 +256,9 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pointermove", onPointer, { passive: true });
   window.addEventListener("scroll", schedule, { passive: true });
-  host.addEventListener("pointermove", onOver, { passive: true });
+  host.addEventListener("pointermove", onHover, { passive: true });
   host.addEventListener("pointerleave", onOut);
-  host.addEventListener("click", onTap);
+  host.addEventListener("click", onClick);
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 
@@ -275,9 +282,9 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("pointermove", onPointer);
     window.removeEventListener("scroll", schedule);
-    host.removeEventListener("pointermove", onOver);
+    host.removeEventListener("pointermove", onHover);
     host.removeEventListener("pointerleave", onOut);
-    host.removeEventListener("click", onTap);
+    host.removeEventListener("click", onClick);
     onOut();
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);

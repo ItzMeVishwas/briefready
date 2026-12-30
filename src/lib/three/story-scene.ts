@@ -6,7 +6,7 @@ import type { HeroPhrase } from "../landing/story";
 import { flightOf, trialAt } from "../landing/trial";
 import type { Verdict } from "../redteam/attacks";
 import type { Theme } from "../theme/theme";
-import { BARS, Glass, TALL, WIDE, Words } from "./bars";
+import { BARS, distanceFor, Glass, TALL, WIDE, Words } from "./bars";
 import { Label } from "./label";
 import { createPalette, repaint } from "./palette";
 import { Plate } from "./plate";
@@ -224,14 +224,6 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   /** Which bars a scrub or the running clock has just let something hit, so each impact is acted out once. */
   let clock = 0;
 
-  /** Fits the bars into a part of the stage that is `width` by `height` pixels. */
-  const distanceFor = (width: number, height: number, yaw: number) => {
-    const tan = Math.tan((FOV * Math.PI) / 360);
-    const across = (half.x * Math.cos(yaw) + half.z * Math.sin(Math.abs(yaw))) * 2.12;
-    const up = BARS * (half.y * 2 + GAP) * 1.08 + half.z * 0.3;
-    // The front of the bars is nearer than their middle.
-    return Math.max((across / (tan * 2)) * (size.height / width), (up / (tan * 2)) * (size.height / height)) + half.z * 0.7;
-  };
   const YAW = frame.wide ? -0.5 : -0.34;
 
   return {
@@ -273,9 +265,10 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       frame = framing();
       size = { width, height, above: room.above, below: room.below };
       camera.aspect = width / height;
+      const fit = (across: number, up: number, yaw: number) => distanceFor(shape, size, { width: across, height: up }, yaw, FOV);
       near = {
-        opening: frame.wide ? distanceFor((width - frame.left) * 0.93, (height - NAV - frame.bottom) * 0.95, YAW) : distanceFor(width * 0.98, height * 0.98, YAW),
-        answers: distanceFor(width * 0.56, (height - NAV) * 0.9, 0.2),
+        opening: frame.wide ? fit((width - frame.left) * 0.93, (height - NAV - frame.bottom) * 0.95, YAW) : fit(width * 0.98, height * 0.98, YAW),
+        answers: fit(width * 0.56, (height - NAV) * 0.9, 0.2),
       };
     },
     update(time, pointer, _scroll, step) {
