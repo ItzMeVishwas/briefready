@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { judgeAnswer } from "@/lib/answers/judge";
+import { answerLine, exampleFor } from "@/lib/answers/kinds";
 import type { DimensionId } from "@/lib/dimensions";
-import { composeQuestions } from "@/lib/composer/questions";
+import { askedAbout, composeQuestions } from "@/lib/composer/questions";
 import { withoutModel } from "@/lib/fallback/asks";
 import { buildReview } from "@/lib/review";
 
@@ -140,4 +142,20 @@ describe("limits that are still open", () => {
     expect(asked("An app please. Maybe Android as well?", ["deliverables", "app"], ["constraints", "Android"])).toContain('You mentioned "Android". Is that a must for this project?'));
   it("takes one euro sign or word like another", () => expect(asked("Translate my CV. 25 euro?", ["deliverables", "Translate my CV"], ["constraints", "25 euro"])).toContain('You mentioned "25 euro". Is that the budget we should plan within?'));
   it("reads a sentence that starts with the budget", () => expect(asked("A store please. Budget is flexible.", ["deliverables", "store"])).toContain('You wrote "Budget is flexible". What budget range does that mean?'));
+});
+
+describe("the client's page", () => {
+  it.each<[string, Claim[], string]>([
+    ["We're moving from Wix. We need our products brought over.", [["deliverables", "products brought over"]], "moved-from"],
+    ["A 3-minute film for our gala.", [["deliverables", "3-minute film"]], "use-missing"],
+    ["Edit our podcast, 45 min episodes.", [["deliverables", "Edit our podcast, 45 min episodes"]], "use-missing"],
+    ["Old photo of my grandfather, can you repair it?", [["deliverables", "Old photo of my grandfather"], ["deliverables", "repair it"]], "content-missing"],
+    ["We need decor for our sangeet.", [["deliverables", "decor"]], "use-missing"],
+  ])("shows an example that is a good answer: %s", (text, claims, id) => {
+    const { items, vagueTerms } = buildReview(text, claims.map(([dimension, quote]) => ({ dimension, claim: quote, status: "Confirmed", sourceQuote: quote })));
+    const question = askedAbout(items, vagueTerms).find((q) => q.id === id)!;
+    const example = exampleFor(id, question.text).replace("For example: ", "");
+    expect(judgeAnswer(id, example, question.text)).toMatchObject({ status: "Confirmed" });
+    if (id === "moved-from") expect(answerLine(id, question.text, "all 120 products", question)).toBe("To bring over from \u201cWix\u201d: all 120 products");
+  });
 });
