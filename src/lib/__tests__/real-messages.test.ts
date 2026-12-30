@@ -7,7 +7,7 @@ import type { Proposal } from "@/lib/schema";
 import messages from "./fixtures/real-messages.json";
 
 /**
- * Twelve everyday requests, made up for this test, with the quotes gpt-oss-120b picked from them on 30 December 2026.
+ * Twenty-four everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
  * Every quote is passed in as Confirmed, the most a careless model could claim.
  */
 type Name = keyof typeof messages;
@@ -131,6 +131,98 @@ describe("a shop owner who writes the words", () => {
   it("counts the promise as an answer to who supplies it", () => {
     expect(lines("responsibilities")).toEqual(["I'll write all the product descriptions myself"]);
     expect(ids).not.toContain("responsibilities-missing");
+  });
+});
+
+describe("a refusal further along the sentence", () => {
+  it("does not spoil a look that is listed before it", () => {
+    const { find, excluded } = read("deck");
+    expect(excluded).toEqual(["no stock photos"]);
+    expect(find("dark theme")[0].status).toBe("Confirmed");
+    expect(find("minimal")[0]).toMatchObject({ status: "Unclear", exclusionFlag: false });
+  });
+  it("stays with its own subject: “size chart not required”", () => {
+    const { lines, excluded } = read("ecom");
+    expect(lines("features")).toEqual(expect.arrayContaining(["Razorpay integration", "COD option", "invoice generation with GST"]));
+    expect(lines("responsibilities")).toEqual(["I'll provide product images"]);
+    expect(excluded).toEqual(["size chart"]);
+  });
+  it("reads “not through a third party” as a way of doing it", () => {
+    const { find } = read("ngo");
+    expect(find("Donations should go")[0]).toMatchObject({ status: "Confirmed" });
+    expect(find("20,000 INR")[0]).toMatchObject({ status: "Unclear", exclusionFlag: false });
+  });
+  it("is written back in words that fit any refusal", () => {
+    expect(read("bot").asked).toMatch(/You wrote "don't want to pay for a server"\. We will plan it that way/);
+  });
+});
+
+describe("a request in Hinglish", () => {
+  const { find, lines } = read("hinglish");
+  it("never confirms what the client refuses", () => expect(find("online payment")[0]).toMatchObject({ status: "Unclear", exclusionFlag: true }));
+  it("keeps what is wanted", () => expect(lines("features")).toEqual(["membership plans", "trainer profiles"]));
+  it("reads “jaldi” as urgent without a date", () => expect(find("jaldi")[0].reason).toMatch(/Urgent, but no date/));
+});
+
+describe("dates that are not the launch", () => {
+  it("says what the day is, and asks for the launch", () => {
+    const { lines, find, ids } = read("wedding");
+    expect(lines("timeline")).toEqual(["getting married 14 Feb next year"]);
+    expect(find("next year")).toHaveLength(1);
+    expect(ids.some((id) => id.startsWith("timeline"))).toBe(true);
+  });
+  it("does not take a busy colleague for a deadline", () => {
+    const { asked, ids } = read("saas");
+    expect(asked).not.toMatch(/until the end of Q1/);
+    expect(ids).toContain("timeline-missing");
+  });
+  it("finds a deadline the model passed over", () => expect(read("long2").lines("timeline")).toContain("finished before 15 March"));
+  it("does not read “how fast can you do it” as a rush", () => expect(read("bot").find("fast")).toEqual([]));
+});
+
+describe("words that need their neighbours", () => {
+  it.each([
+    ["changeorder", "make them scroll", "the client logos, can you make them scroll"],
+    ["changeorder", "something warmer", "change the green to something warmer"],
+    ["ngo", "broken on phones", "the old one is broken on phones"],
+    ["long2", "Content will be provided", "Content will be provided by the school in Word files"],
+  ] as const)("in %s: %s", (name, quote, whole) => expect(read(name).find(quote)[0].sourceQuote).toBe(whole));
+  it("does not confirm a product the client turned down", () => expect(read("crm").find("Salesforce")[0].status).toBe("Unclear"));
+  it("does not make “easy to update” somebody's job", () => expect(read("long2").find("easy")[0]).toMatchObject({ status: "Unclear", dimension: "constraints" }));
+  it("questions “nothing fancy”", () => expect(read("crm").find("Nothing fancy")[0].status).toBe("Unclear"));
+});
+
+describe("questions a client would not roll their eyes at", () => {
+  it("does not ask for pages that are already listed one by one", () => expect(read("saas").asked).not.toMatch(/Which pages/));
+  it("asks what they like about a design they name, not which features to copy", () => {
+    expect(read("saas").asked).toMatch(/"like Linear or Stripe"\. What do you like most about that design\?/);
+  });
+  it("does not question a clear refusal at the end of a sentence", () => expect(read("saas").asked).not.toMatch(/in or out/));
+  it.each(["bot", "crm"] as const)("does not ask for photos and a logo for a %s", (name) => expect(read(name).asked).not.toMatch(/photos and logo/));
+  it("asks once about a guessed budget", () => {
+    const { asked } = read("ngo");
+    expect(asked).toMatch(/You mentioned "maybe 20,000 INR"\. Is that the budget we should plan within\?/);
+    expect(asked.match(/budget/g)).toHaveLength(1);
+  });
+  it("asks once when somebody else's price stands beside \u201ccheaper\u201d", () => {
+    const { asked } = read("ecom");
+    expect(asked).toMatch(/You asked for "cheaper" and mentioned "80k"\. What budget range does that mean\?/);
+    expect(asked).not.toMatch(/What exactly/);
+  });
+  it("writes back \u201csize chart not required\u201d", () => expect(read("ecom").asked).toMatch(/We will leave out "size chart", as you asked/));
+  it("asks what to keep from a product they turned down", () => expect(read("crm").asked).toMatch(/too expensive"\. Which parts of it do you still need\?/));
+  it("asks who should manage without help", () => expect(read("long2").asked).toMatch(/"easy for our office staff to update"\. Which tasks should people be able to do without help\?/));
+  it("does not take the day the photos arrive for the launch", () => {
+    const { asked, ids } = read("wedding");
+    expect(asked).not.toMatch(/"next week"/);
+    expect(ids).toContain("timeline-missing");
+    expect(asked).not.toMatch(/"pics"/);
+  });
+  it("questions \u201ccute\u201d", () => expect(read("wedding").find("cute")[0].status).toBe("Unclear"));
+  it("starts a line without \u201cand\u201d", () => expect(read("changeorder").find("make them scroll")[0].sourceQuote).toBe("the client logos, can you make them scroll"));
+  it("does not ask who supplies and approves when both are named", () => {
+    expect(read("long2").asked).not.toMatch(/supply material|approve the work/);
+    expect(read("long2").asked).toMatch(/Who on your side will answer our questions/);
   });
 });
 

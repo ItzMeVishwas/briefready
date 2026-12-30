@@ -7,7 +7,7 @@ import { sentenceEnd, sentenceStart } from "./sentences";
 export type Doubt = "undecided" | "mentioned";
 
 const OPENS =
-  "maybe|perhaps|possibly|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
+  "maybe|perhaps|possibly|shayad|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
   "ideally|preferably|undecided (?:on|about|if|whether)|(?:haven'?t|have not|hasn'?t|has not|yet to) decided? (?:on|about|if|whether)|" +
   "(?:do|would|will) (?:we|i) (?:really |even |actually )?(?:need|want)|should (?:we|i) (?:have|add|include|get|do|build|make)|" +
   "(?:decid|choos)(?:e|ing) between|torn between|either(?! way)|too (?:early|soon) (?:for|to)|park(?= (?:the|that|this|our|any) )|quoted (?:us|me)|" +
@@ -24,7 +24,7 @@ const BEFORE = after(OPENS, NEW_THOUGHT);
 const CONDITION = /(?:^|[,;(])\s*(?:and |but )?if (?:we|you|i|there|it|time|possible|budget|the (?:budget|price|cost|money|time|timeline))(?![\p{L}])[^,;]{0,40}(?:,|\bthen\b)[^,;]{0,40}$/u;
 /** "A blog, maybe", "the blog can wait", "a forum for later". */
 const AFTER =
-  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|at some point|some ?day\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|is optional\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
+  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|at some point|some ?day\b|baad (?:mein|me|mai)\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|is optional\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
 /** "A gallery or a map": one of the two, and the client has not said which. */
 const ONE_OF_TWO_FIRST = /^\s*,?\s*or (?:an?|the) /u;
 const ONE_OF_TWO_SECOND = /(?<![\p{L}])(?:an?|the) [\p{L}\p{N}-]+(?: [\p{L}\p{N}-]+)?,? or (?:an?|the) $/u;
@@ -38,13 +38,15 @@ const TAKEN_BACK =
   /^[\s.!?]*(?:(?:honestly|actually|well|hmm+|sorry|but|probably)[\s,]+)*(?:no|nope|nah|not (?:really|for us|now|yet|needed|sure)|(?:i|we) (?:disagree|don'?t (?:think so|agree))|(?:skip|forget|scrap) (?:it|that))(?: thanks| thank you)?\s*(?:[.!,;\n]|$)/u;
 
 const SOMEONE_ELSE =
-  "(?:previous|old|last|former|other|earlier) (?:agency|developer|designer|freelancer|company|team|guys?|vendor)|competitors?|competition|used to (?:have|sell|use|run|offer|do)";
+  "(?:previous|old|last|former|other|earlier) (?:agency|developer|designer|freelancer|company|team|guys?|vendor)|competitors?|competition|(?:we|i) (?:looked at|tried|considered|compared)|used to (?:have|sell|use|run|offer|do)";
 /** More words end this one, because a request often follows: "we already have a site, add a gallery". */
 const REQUEST = `${NEW_THOUGHT}|add|need|want|make|build|include`;
 const MENTIONED = after(SOMEONE_ELSE, REQUEST);
 const ALREADY_THERE = after("already (?:have|has|got|use|using|own)", REQUEST);
-/** "Ideally next.js": a wish, wherever the quote starts. */
-const WISH = /^\s*(?:ideally|preferably)(?![\p{L}])/u;
+/** "Ideally next.js" and "maybe 20,000" are a wish and a guess, even when the quote starts with the word that says so. */
+const WISH = /^\s*(?:(?:ideally|preferably)(?![\p{L}])|(?:maybe|perhaps|possibly|shayad) (?:about |around )?[^\p{L}\s]?\d)/u;
+/** "Salesforce but it's too expensive": named, and turned down in the same breath. */
+const TURNED_DOWN = /(?<![\p{L}])(?:is|was|it'?s|that'?s|are|were) (?:way |far |just |a bit |much )?(?:too (?:expensive|pricey|costly|much|complicated|big|slow)|overpriced)(?![\p{L}])/u;
 /** "We don't have a blog yet" says what is there today. It does not ask for one. */
 const NOT_THERE_YET = /(?:don'?t|do not|haven'?t|have not) (?:have|got)(?: [\p{L}-]+){0,2} $/u;
 const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
@@ -65,7 +67,7 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
     if (!ASKS_FOR_WORK.test(question) && !STATES_A_NEED.test(question)) return "undecided";
   }
   if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
-  if (MENTIONED.test(before) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
+  if (MENTIONED.test(before) || TURNED_DOWN.test(normalizeText(text.slice(start, end)).norm) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
   return toBuild && ALREADY_THERE.test(before) ? "mentioned" : null;
 }

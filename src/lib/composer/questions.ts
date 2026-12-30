@@ -45,17 +45,30 @@ const AMOUNT = new RegExp(
   ].join("|"),
   "i",
 );
-const SIGNS_OFF = /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e|es|al)|final say)\b/i;
+const SIGNS_OFF = /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e|es|ed|al)|final say)\b/i;
 const STARTS_WITH_NO = /^(?:please |pls )?(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
+
+/** "We have a Figma but it's outdated, please don't use it" */
+const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|add|want|need|copy) (?:it|them|that|this|those)\.?$/i;
+/** "Salesforce but it's too expensive" */
+const TOO_MUCH = /\b(?:too (?:expensive|pricey|costly|much|complicated|big|slow)|overpriced)\b/i;
+const EASY = /^easy/i;
+const NAMES_A_DESIGN = /^(?:just |exactly |something )?(?:like|similar to) /i;
+const SUPPLIED_BY = /\b(?:provided|supplied|written|sent) by\b/i;
 
 /** Something people open and use. Nobody clicks on a logo, a brochure or a video. */
 const USED = /\b(?:web|site|website|webpage|pages?|apps?|application|stores?|shop|portal|platform|dashboard|tool|system|software|game|bot|extension|plugin|blog|marketplace|directory|crm|portfolio|menu|landing|online)\b/i;
+const PAGE_ALONE = /^(?:the )?(?:home|pricing|about(?: us)?|blog|services?|contact(?: us)?|faqs?|team|gallery|careers|portfolio|testimonials|case studies)(?: page)?$/i;
 const HAS_PAGES = /\b(?:web ?sites?|sites?|landing pages?|web ?pages?|stores?|shop|portal|portfolio|marketplace)\b/i;
 const PRINTED = /\b(?:logo|brand|brochure|flyer|poster|banner|cards?|guide|deck|slides|book|packag\w*|labels?|video|animation|post|design)s?\b/i;
+/** Software people work in. It holds their own data, so there are no texts and photos to collect first. */
+const WORKED_IN = /\b(?:bots?|crm|dashboard|tool|system|software|extension|plugin|script|api|integration|automat\w+)\b/i;
 /** The thing is there already and needs repair, so its pages and purpose are known. */
 const REPAIR = /\b(?:fix(?:ed|es|ing)?|repair|slow|slowly|broken|bugs?|errors?|crash(?:es|ed|ing)?|stopped|not working|down|hacked)\b/i;
 
 const LAUNCHES = /\b(?:launch|live|ready|deadline|finish|done|complete|publish|release|deliver|due)/i;
+
+const NOT_DUE = /^(?:(?:the|our|my|we|i|you|he|she|they|it|getting)\b|we['\u2019]re|i['\u2019]m).*\b(?:until|busy|away|on leave|married|wedding|conference|festival|meets?|meeting|birthday|anniversary|will provide|will send)\b/i;
 
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
@@ -72,10 +85,10 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
     vagueTerms.some(
       (t) => categories.includes(t.category) && item.span && item.span[0] < t.end && item.span[1] > t.start,
     );
-  const vagueWords = (...categories: VagueCategory[]) =>
+  const vagueWords = (category: VagueCategory, only: (term: string) => boolean = () => true) =>
     quoteList(
       vagueTerms
-        .filter((t) => categories.includes(t.category))
+        .filter((t) => t.category === category && only(t.term))
         .filter((t) => unclear.some((i) => !i.exclusionFlag && i.span && i.span[0] < t.end && i.span[1] > t.start))
         .map((t) => t.term),
     );
@@ -83,7 +96,7 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   // "Skip the blog" and a list headed "What we don't need" are decisions. They get a sentence in writing, not a question.
   const excluded = unclear.filter((i) => i.exclusionFlag);
   const listed = excluded.filter((i) => i.reason === LEFT_OUT);
-  const plain = excluded.filter((i) => !listed.includes(i) && STARTS_WITH_NO.test(i.sourceQuote!));
+  const plain = excluded.filter((i) => !listed.includes(i) && (STARTS_WITH_NO.test(i.sourceQuote!) || ENDS_WITH_NO.test(i.sourceQuote!)));
   const open = excluded.filter((i) => !listed.includes(i) && !plain.includes(i));
   if (open.length > 0) {
     const things = quotes(open);
@@ -93,7 +106,7 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
       : `Please confirm whether ${things} is in or out of this project.`);
   }
   if (listed.length > 0) ask("left-out", "P1", `We will leave out ${quotes(listed)}, as you asked. Is that right?`);
-  if (plain.length > 0) ask("left-out-plain", "P1", `You wrote ${quotes(plain)}. We will leave ${plain.length > 1 ? "these" : "this"} out. Is that right?`);
+  if (plain.length > 0) ask("left-out-plain", "P1", `You wrote ${quotes(plain)}. We will plan it that way. Is that right?`);
 
   /** Whether something confirmed here really answers the question: the right kind of quote, or a detail the user wrote. */
   const answered = (d: DimensionId, answer: RegExp) =>
@@ -109,7 +122,7 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const repair = deliverables.length > 0 && deliverables.every((i) => isIn(REPAIR, i));
   const used = deliverables.some((i) => isIn(USED, i)) && !repair;
   const withPages = deliverables.filter((i) => isIn(HAS_PAGES, i) && !isIn(REPAIR, i));
-  const pagesKnown = deliverables.some((i) => /\bpages?\b/i.test(i.label ?? "") || (namesPages(i.sourceQuote ?? "") && /[,&/]/.test(i.sourceQuote ?? "")));
+  const pagesKnown = deliverables.filter((i) => PAGE_ALONE.test(i.sourceQuote ?? "")).length > 1 || deliverables.some((i) => /\bpages?\b/i.test(i.label ?? "") || (namesPages(i.sourceQuote ?? "") && /[,&/]/.test(i.sourceQuote ?? "")));
   if (withPages.length > 0 && !pagesKnown) ask("deliverables-pages", "P1", `Which pages should ${quotes(withPages) || "it"} include?`);
 
   const comparisons = vagueWords("comparison");
@@ -121,12 +134,18 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   // A repair or an automation has no text and photos to collect, and only things people use have features.
   const beside = (d: DimensionId) =>
     deliverables.length > 0 && !used && (d === "features" || (d === "content" && !deliverables.some((i) => isIn(PRINTED, i))));
+  const approver = items.find((i) => i.status === "Confirmed" && i.sourceQuote && !i.exclusionFlag && SIGNS_OFF.test(i.sourceQuote));
+  const supplier = items.some((i) => i.status === "Confirmed" && SUPPLIED_BY.test(i.sourceQuote ?? ""));
   for (const d of ["features", "content", "responsibilities"] as const) {
-    if (!has(d) && !beside(d)) ask(`${d}-missing`, "P1", WHEN_MISSING[d]);
+    if (has(d) || beside(d) || (d === "content" && deliverables.length > 0 && deliverables.every((i) => isIn(WORKED_IN, i)))) continue;
+    ask(`${d}-missing`, "P1", d === "responsibilities" && supplier && approver ? "Who on your side will answer our questions while we work?" : WHEN_MISSING[d]);
   }
 
   const budgetWords = vagueWords("budget");
-  if (budgetWords) ask("budget-vague", "P1", `You asked for ${budgetWords}. What budget range does that mean?`);
+  // An amount nobody has agreed to yet: "maybe 20,000", or the price somebody else gave.
+  const guessed = unclear.filter((i) => i.dimension === "constraints" && !i.exclusionFlag && AMOUNT.test(i.sourceQuote!) && !isVague(i, "budget"));
+  if (budgetWords) ask("budget-vague", "P1", `You asked for ${budgetWords}${guessed.length > 0 ? ` and mentioned ${quotes(guessed)}` : ""}. What budget range does that mean?`);
+  else if (guessed.length > 0) ask("budget-guess", "P1", `You mentioned ${quotes(guessed)}. Is that the budget we should plan within?`);
   else if (!answered("constraints", AMOUNT)) {
     const text = answered("constraints", PLATFORM) ? "What budget range should we plan within?" : WHEN_MISSING.constraints;
     ask("constraints-missing", "P1", text);
@@ -143,23 +162,30 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 
   // Anything the reviewer left Unclear that no other question already covers.
   for (const item of unclear) {
-    if (item.exclusionFlag || item.dimension === "timeline" || doubted.includes(item)) continue;
+    if (item.exclusionFlag || item.dimension === "timeline" || guessed.includes(item)) continue;
+    if (doubted.some((d) => d.span![0] <= item.span![0] && d.span![1] >= item.span![1])) continue;
     if (isVague(item, "style", "scope", "comparison", "budget", "urgency", "soft-date")) continue;
-    ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. What exactly do you need there?`);
+    const what = TOO_MUCH.test(item.sourceQuote!) ? "Which parts of it do you still need?" : "What exactly do you need there?";
+    ask(`unclear-${item.id}`, PRIORITY[item.dimension], `You mentioned ${quotes([item])}. ${what}`);
   }
 
-  const openDates = unclear.filter((i) => i.dimension === "timeline" && !i.exclusionFlag);
+  // "Our team is busy until March" and "getting married 14 Feb" are dates, but nobody has said when the work is due.
+  const elsewhere = (i: ReviewItem & { byUser?: boolean }) => !i.byUser && NOT_DUE.test(i.sourceQuote ?? "") && !LAUNCHES.test(i.sourceQuote ?? "");
+  const openDates = unclear.filter((i) => i.dimension === "timeline" && !i.exclusionFlag && !elsewhere(i));
   if (openDates.length > 0) {
     // "By the end of September, ideally sooner": the firm half belongs in the question too.
     const firm = items.filter((i) => i.dimension === "timeline" && i.status === "Confirmed" && LAUNCHES.test(i.sourceQuote ?? "") && !i.byUser);
     ask("timeline-unclear", "P2", `You wrote ${quotes([...firm, ...openDates])}. What exact launch date should we plan for, and is it fixed?`);
-  } else if (!has("timeline")) {
+  } else if (!items.some((i) => i.dimension === "timeline" && i.status !== "Missing" && !i.exclusionFlag && !elsewhere(i))) {
     ask("timeline-missing", "P2", WHEN_MISSING.timeline);
   }
 
-  const styleWords = vagueWords("style");
+  const alike = vagueWords("style", (t) => NAMES_A_DESIGN.test(t));
+  if (alike) ask("style-alike", "P3", `You want it to feel ${alike}. What do you like most about that design?`);
+  const easy = vagueWords("style", (t) => EASY.test(t));
+  if (easy) ask("style-easy", "P3", `You asked for ${easy}. Which tasks should people be able to do without help?`);
+  const styleWords = vagueWords("style", (t) => !NAMES_A_DESIGN.test(t) && !EASY.test(t));
   if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three examples that get this right?`);
-  const approver = items.find((i) => i.status === "Confirmed" && i.sourceQuote && !i.exclusionFlag && SIGNS_OFF.test(i.sourceQuote));
   if (!items.some((i) => i.dimension === "done" && i.status === "Confirmed" && i.sourceQuote && !i.byUser) && !answered("done", FINISH_LINE)) {
     ask("done-missing", "P3", approver ? `You wrote ${quotes([approver])}. What will they check before the work counts as finished?` : WHEN_MISSING.done);
   }

@@ -33,7 +33,7 @@ function monthDay(month: string, day: string) {
 }
 
 const MILESTONE =
-  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|meets?|call|event|conference|festival|wedding|exhibition|expo|fair|workshop|webinar|anniversary|party|files?|assets?|figma|send|suppl(?:y|ies)|provides?)\b/i;
+  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|meets?|call|event|conference|festival|wedding|exhibition|expo|fair|workshop|webinar|anniversary|party|married|birthday|files?|assets?|figma|send|suppl(?:y|ies)|provides?)\b/i;
 
 /** True when the words around a date describe an interim step, not the launch. */
 export function isMilestone(text: string, [start, end]: Span): boolean {
@@ -41,6 +41,11 @@ export function isMilestone(text: string, [start, end]: Span): boolean {
   const after = text.slice(end).split(/[,;.!?\n]|\band\b|\bthen\b/i)[0];
   return MILESTONE.test(before + text.slice(start, end) + after);
 }
+
+const DATE = `(?:${MONTH_FIRST.source}|${DAY_FIRST.source}|${NUMERIC.source})`;
+/** "Finished before 15 March": the finish and its date, close together. */
+const DEADLINE = new RegExp(`\\b(?:launch(?:ed)?|(?:go(?:es)? |be )?live|ready|finish(?:ed)?|done|deliver(?:ed)?|complete[d]?|deadline(?: is)?|due)[^.!?,;\\n]{1,20}?${DATE}`, "gi");
+export const findDeadlines = (text: string): Span[] => Array.from(text.matchAll(DEADLINE), (m) => [m.index, m.index + m[0].replace(/\.$/, "").length]);
 
 const LAUNCH = /\b(?:launch(?:ed|es|ing)?|live|ready|deadline|finish(?:ed)?|done|complete[d]?|publish(?:ed)?|release[d]?|deliver(?:ed)?|due)\b/i;
 

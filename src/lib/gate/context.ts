@@ -9,13 +9,19 @@ const LONGEST = 140;
 const POINTS_ELSEWHERE = /(?:^|\s)(?:that|those|these|then|both|them|it)$/i;
 /** "Super slow" says what is wrong, but not what is wrong with. */
 const ONLY_A_FAULT =
-  /^(?:(?:is|are|has been|been|super|very|really|so|too|extremely|pretty|quite|a bit|kind of)\s+)*(?:slow|slowly|broken|down|buggy|outdated|dated|ugly|old|hacked|confusing|clunky|laggy|not working)$/i;
+  /^(?:(?:is|are|has been|been|super|very|really|so|too|extremely|pretty|quite|a bit|kind of)\s+)*(?:slow|slowly|broken|down|buggy|outdated|dated|ugly|old|hacked|confusing|clunky|laggy|not working)(?: (?:on|in|for) [\p{L}]+(?: [\p{L}]+)?)?$/iu;
+/** "Make them scroll", "something warmer": short, and about a thing named just before. */
+const NAMES_NOTHING = /^(?=\S+(?: \S+){0,3}$)(?:.*\b(?:them|those)\b|something |anything )/i;
+/** "Content will be provided" leaves out by whom. */
+const BY_WHOM = /\b(?:provided|supplied|written|handled|approved|sent|taken|made|managed|hosted)$/i;
 /** "Cheap" in "not like those cheap ones" is no wish for a low price. */
 const COMPARED = /\bnot like (?:those|these|the|other|some|your)(?: [\p{L}-]+){1,3}/giu;
-const CLAUSE = /[,;\n]|\s(?:and|but|so|because)\s/gi;
+const CLAUSE = /[,;\n]|\s(?:and|but|so|because|when|where)\s/gi;
 /** "Our designer will provide the files by April 1" is a statement about somebody. "Send the draft by March 3" is not. */
-const STATEMENT = /^\s*(?:the|our|my|we|i|you|he|she|they|it)(?:\b|['\u2019])/i;
-const LIST_MARK = /^\s*(?:(?:[-*\u2022\u2013]|\d+[.)])\s+)?/;
+const STATEMENT = /^\s*(?:the|our|my|we|i|you|he|she|they|it|getting)(?:\b|['\u2019])/i;
+const LIST_MARK = /^\s*(?:(?:[-*\u2022\u2013]|\d+[.)])\s+)?(?:(?:and|but|also|so),?\s+)?/i;
+/** "By next week" beside "my sister will send the pics" is the day the pics arrive. */
+const LOOSE_DATE = /^(?:by |before |in |around )?(?:(?:next|this) (?:week|weekend|month)|tomorrow|soon)$/i;
 
 const trim = (text: string, [start, end]: Span): Span => {
   const words = text.slice(start, end);
@@ -36,12 +42,17 @@ export function inContext(text: string, span: Span): Span {
     return from <= start && to >= end && to - from <= LONGEST ? [from, to] : span;
   };
 
-  if (POINTS_ELSEWHERE.test(quote)) return fits(sentence);
+  if (POINTS_ELSEWHERE.test(quote) || /\b(?:them|those)\b/i.test(quote) && NAMES_NOTHING.test(quote)) return fits(sentence);
 
   const breaks = Array.from(text.slice(...sentence).matchAll(CLAUSE), (m) => [sentence[0] + m.index, sentence[0] + m.index + m[0].length]);
   const clauseStart = breaks.filter(([, e]) => e <= start).at(-1)?.[1] ?? sentence[0];
-  if (ONLY_A_FAULT.test(quote)) return fits([clauseStart, breaks.find(([s]) => s >= end)?.[0] ?? sentence[1]]);
-  if (isBareDate(quote) && isMilestone(text, span) && STATEMENT.test(text.slice(clauseStart))) return fits([clauseStart, end]);
+  const clauseEnd = breaks.find(([s]) => s >= end)?.[0] ?? sentence[1];
+  if (ONLY_A_FAULT.test(quote) || NAMES_NOTHING.test(quote)) return fits([clauseStart, clauseEnd]);
+  if (BY_WHOM.test(quote) && /^\s+by\s/i.test(text.slice(end))) return fits([start, clauseEnd]);
+  if (/^until\b/i.test(quote)) return fits([clauseStart, end]);
+  if ((isBareDate(quote) || LOOSE_DATE.test(quote)) && isMilestone(text, span) && STATEMENT.test(text.slice(clauseStart))) {
+    return fits([clauseStart, end + (text.slice(end).match(/^,? (?:next year|this year|20\d\d)\b/i)?.[0].length ?? 0)]);
+  }
 
   for (const m of text.slice(...sentence).matchAll(COMPARED)) {
     const from = sentence[0] + m.index;

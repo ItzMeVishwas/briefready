@@ -36,6 +36,8 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
   }
   if (PRICE.test(quote) || ROUNDS.test(quote)) return "constraints";
   if (dimension === "content" && PROMISE.test(quote)) return "responsibilities";
+  // "Easy for our staff to update" asks something of the site, not of the staff.
+  if (dimension === "responsibilities" && /^(?:be )?easy\b/i.test(quote)) return "constraints";
   if (dimension === "responsibilities" && SYSTEM.test(quote) && !SOMEONE_DOES.test(quote)) return "constraints";
   return dimension;
 }

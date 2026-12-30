@@ -18,7 +18,7 @@ const CUES = new RegExp(
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
       "not(?! (?:forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}]))",
       "(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than)",
-      `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
+      `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| afford (?:much|more|a lot|to)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       "remov(?:e|es|ed|ing)", "get(?:ting)? rid of", "tak(?:e|en|ing) (?:out|off|down)", "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
@@ -28,7 +28,9 @@ const CUES = new RegExp(
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never", "except", "zero (?:interest|need|use|plans?|desire)", "(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",
-      "(?:mov|switch|migrat)(?:e|ed|ing) (?:away |over )?from", "minus(?! \\d)", "out of scope", "leave out", "instead of", "rather than", "neither", "nor",
+      "(?:mov|switch|migrat)(?:e|ed|ing) (?:away |over )?from", "minus(?! \\d)", "out of scope", "leave out", "instead of",
+      // Romanised Hindi, as in "online payment nahi chahiye", "blog mat daalna" and "blog ke bina".
+      "nah?[ie]e?n?(?= )", "nahi", "nahin", "mat (?=(?:karna|karo|dalna|daalna|dalo|daalo|rakhna|banana|lagana|dena)(?![\\p{L}]))", "(?<=k[ei] )bina", "rather than", "neither", "nor",
     ].join("|") +
     ")(?![\\p{L}\\p{N}])",
   "u",
@@ -45,7 +47,7 @@ const NEW_THOUGHT =
   /\b(?:but|we|i|you|it|they|needs?|wants?|please|pls|just|only|instead|then|so|also|include|add|make|build|give|show|use|keep|launch|is|are|should|will|would|must|can|worry|mind|rush|hurry|problem|issue)\b/;
 
 const THING =
-  "(?:websites?|sites?|apps?|blogs?|shops?|stores?|pages?|forms?|newsletters?|galler(?:y|ies)|forums?|chat|log-?in|payments?|gateway|logos?|maps?|dashboard|calendar|buttons?|system|checkout|booking|videos?|photos?|testimonials|reviews)";
+  "(?:websites?|sites?|apps?|blogs?|shops?|stores?|pages?|forms?|newsletters?|galler(?:y|ies)|forums?|chat|log-?in|payments?|gateway|logos?|maps?|dashboard|calendar|buttons?|system|checkout|booking|videos?|photos?|testimonials|reviews|descriptions?|hosting|domain|captions|subtitles|translations?)";
 /** Words that may stand between the entries of a plain list. Anything else could change what the sentence means. */
 const LISTED = `(?:\\s|,|&|(?:and|with|an?|some|new|online|contact|booking|photo|mobile|live|landing|search|simple|${THING})(?![\\p{L}]))*`;
 /**
@@ -62,6 +64,16 @@ const OWN_OBJECT = new RegExp(
 const BUT_WANTED = new RegExp(`\\bbut\\s+(?:(?:please|we|i|do|would|definitely|really|also|still)\\s+)*(?:add|include|need|want|like)\\b${LISTED}$`, "u");
 
 const WHOLE_CLAUSE = /^(?:i|we|you|he|she|they)(?:'ll| will) (?!not\b|never\b)/;
+/** "To our bank account, not through a third party" is about how, not about whether. */
+const OTHER_WAY = /^not (?:through|via) /i;
+/** "COD option, size chart not required": the refusal has its own subject, after the comma. */
+const OWN_SUBJECT = /[,;]\s*(?!(?:but|and|or|which|that|it|this|these|those|they|we|i|is|are|was|were|please|pls|maybe|still|really|just|also|probably|definitely|so|if|for|at|in|on|with|any|none|both|all)\b)[\p{L}-]+(?: [\p{L}-]+){0,2} (?:(?:is|are) )?$/iu;
+const NOT_NEEDED = /^not (?:required|needed|necessary|wanted|important)\b/i;
+/** "Dark theme, no stock photos": a look cannot be left out the way a page can, so "no" cannot mean it. */
+const NO_THING = /^(?:no|without) (?!(?:thanks?|need|way|longer|more|really|please|not|if|for|now|problem)\b)[\p{L}]/iu;
+const NAMES_A_THING = new RegExp(`(?<![\\p{L}])${THING}(?![\\p{L}])`, "iu");
+/** Hindi puts "nahi" after the thing it refuses, and "chahiye" closes the thought before it. */
+const HINDI = /^(?:nah|nai|mat |bina)/;
 const COMPARES = /^not like (?:those|these|the|other|some|your)\b/i;
 
 export interface NegationTrigger {
@@ -96,12 +108,19 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   const isAboutSomethingElse = ([cueStart, cueEnd]: Span, [start, end]: Span) => {
     // "Premium looking, not like those cheap ones": it describes the look, and rules out nothing that comes before it.
     if (cueStart >= start && COMPARES.test(text.slice(cueStart))) return true;
+    const hindi = HINDI.test(normalizeText(text.slice(cueStart, cueEnd)).norm);
     if (cueEnd <= start) {
+      if (hindi) return true;
       const between = normalizeText(text.slice(cueEnd, start)).norm;
       // "No admin panel for now, we'll manage in a spreadsheet": the quote is a new sentence in all but the full stop.
       return BUT_WANTED.test(between) || (/[,;]\s*$/.test(between) && WHOLE_CLAUSE.test(normalizeText(text.slice(start, end)).norm));
     }
     if (cueStart < end) return false;
+    const rest = text.slice(cueStart);
+    const gap = text.slice(end, cueStart);
+    if (hindi) return /[,;]|chahiye/i.test(gap);
+    if (OTHER_WAY.test(rest) || (NOT_NEEDED.test(rest) && OWN_SUBJECT.test(gap))) return true;
+    if (/[,;]\s*$/.test(gap) && NO_THING.test(rest) && !NAMES_A_THING.test(text.slice(start, end))) return true;
     const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;
     const between = normalizeText(text.slice(end, cueStart)).norm;
     const turns = cue === "without" || (/^(?:no|not)$/.test(cue) && /\bbut\s+$/.test(between));
@@ -139,13 +158,21 @@ const REFUSES = new RegExp(
   "giu",
 );
 
-/** What the client names right after "no", "skip" or "we don't need": "No admin panel for now". */
-export function findRefused(text: string): Span[] {
-  return Array.from(text.matchAll(REFUSES), (m): Span => {
-    const start = m.index + m[0].length - m[1].length;
-    return [start, start + m[1].trimEnd().length];
-  });
-}
+/** "Size chart not required", as an entry of a list. */
+const NOT_REQUIRED = new RegExp(
+  `(?:^|[.!?;,:\\n]\\s*)((?:(?!${NOTHING_TO_BUILD}|(?:it|is|are|but|and|or|which|we|i|a|an|the)(?![\\p{L}]))[\\p{L}][\\p{L}-]* ){1,3})(?:is |are )?not (?:required|needed|necessary|wanted)(?![\\p{L}])`,
+  "giu",
+);
+
+/** What the client names right before "not required". */
+export const findNotRequired = (text: string): Span[] =>
+  Array.from(text.matchAll(NOT_REQUIRED), (m) => wordsAt(m.index + m[0].indexOf(m[1]), m[1]));
+
+/** What the client names right after "no", "skip" or "we don't need". */
+export const findRefused = (text: string): Span[] =>
+  Array.from(text.matchAll(REFUSES), (m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
+
+const wordsAt = (start: number, words: string): Span => [start, start + words.trimEnd().length];
 
 /** Bullets under a heading such as "Don't include:" inherit its negation. */
 function findExcludedLists(text: string, cuesIn: (from: number, to: number) => Span[]): Array<{ item: Span; cue: Span }> {

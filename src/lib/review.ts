@@ -1,9 +1,10 @@
+import { clientQuestions } from "./composer/asked";
 import { DIMENSION_IDS, type DimensionId } from "./dimensions";
 import { namesPages, rulesOnly } from "./fallback/rulesOnly";
 import { fileUnder, fileVague } from "./filing";
 import { inContext } from "./gate/context";
-import { findClashingLaunchDates } from "./gate/dates";
-import { createNegationGuard, findRefused } from "./gate/negation";
+import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/dates";
+import { createNegationGuard, findNotRequired, findRefused } from "./gate/negation";
 import { normalizeText } from "./gate/normalize";
 import { DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, verifyProposals } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
@@ -18,8 +19,9 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 /** Runs proposals through the gate, then guarantees all 7 dimensions and every vague term are covered. */
 export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
-  const { leftOut } = createNegationGuard(text);
-  const proposals = claims.flatMap((claim) => standAlone(text, claim, leftOut) ?? []);
+  const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
+  const toUs = clientQuestions(text).map((q) => q.span);
+  const proposals = claims.flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []);
   const answers = verifyProposals(text, proposals, vagueTerms).items;
   // The built-in rules read the same message through the same gate. They only fill in what the model blurred or skipped.
   const known = verifyProposals(text, rulesOnly(text), vagueTerms).items;
@@ -44,13 +46,17 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
       (dimension === "deliverables" && namesPages(sourceQuote!) && sourceQuote!.includes(",") && !proposed.some((i) => overlaps(i.span, span))) ||
       (dimension === "responsibilities" && !has("responsibilities")),
   );
+  const deadlines = findDeadlines(text)
+    .filter((span) => !isMilestone(text, span) && !proposed.some((i) => i.dimension === "timeline" && overlaps(i.span, span)))
+    .flatMap((span) => verifyProposals(text, [asClaim("timeline", text.slice(...span))], vagueTerms).items)
+    .filter((i) => i.status === "Confirmed");
   const ruledOut = [...proposed, ...exclusions].filter((i) => i.exclusionFlag);
   const refused = [...leftOut, ...findRefused(text)]
     .filter((span, i, all) => !ruledOut.some((o) => overlaps(o.span, span)) && !all.slice(0, i).some((o) => overlaps(o, span)))
     .flatMap((span) => verifyProposals(text, [asClaim("features", text.slice(...span))], vagueTerms).items)
     .filter((i) => i.exclusionFlag);
   const flagged = [...ruledOut, ...refused];
-  const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...exclusions, ...refused])
+  const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...deadlines, ...exclusions, ...refused])
     .map((i) => (i.exclusionFlag && leftOut.some(([s, e]) => i.span![0] === s && i.span![1] === e) ? { ...i, reason: LEFT_OUT } : i));
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
@@ -103,12 +109,14 @@ const asClaim = (dimension: DimensionId, sourceQuote: string): Proposal => ({ di
 
 /**
  * The claim with a quote that can be read without the message beside it, or null when it is no point of its own:
- * in "skip the sponsor page this year", the year is not a date for the project.
+ * in "skip the sponsor page this year", the year is not a date for the project, and in "how fast can you do it?"
+ * nobody has asked for anything to be fast.
  */
-function standAlone(text: string, claim: Proposal, leftOut: Span[]): Proposal | null {
+function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]): Proposal | null {
   const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
   if (!span) return claim;
   if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
+  if ((claim.dimension === "timeline" || claim.dimension === "constraints") && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
   const line = leftOut.find(([s, e]) => span[0] >= s && span[1] <= e && e - s <= 80);
   const wider = line ?? inContext(text, span);
   return wider === span ? claim : { ...claim, sourceQuote: text.slice(...wider) };
