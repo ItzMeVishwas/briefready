@@ -8,7 +8,7 @@ export const NEGATION_WINDOW = 35;
 /** "It doesn't need to be pretty" lowers a standard. "It doesn't need to be included" leaves something out. */
 const NEED_TO_BE = " (?:need|have) to be(?! (?:there|includ|in |on |part|live|added|built|made|done))";
 /** "We can't move it" and "we can't log in anymore" describe where the client is stuck, not something they refuse. */
-const STUCK = " (?:(?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))|log[ -]?in|sign in|get in|access|reach|remember)(?![\\p{L}])";
+const STUCK = " (?:(?:move|change|switch|touch|replace|migrate) (?:it|them|that|this|host|provider|the (?:host|provider|domain))|log[ -]?in|sign in|get in|access|reach|remember|find(?! (?:the |any |a |enough )?(?:budget|money|time|room|space|reason|use|need|point|value))|read|work out)(?![\\p{L}])";
 
 /** "It isn't a big job" is about size. */
 const BIG_JOB = " an? (?:big|huge|large|major|complicated|complex|hard|difficult) (?:job|project|deal|thing|task|ask)";

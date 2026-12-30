@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DimensionId } from "@/lib/dimensions";
+import { composeQuestions } from "@/lib/composer/questions";
 import { withoutModel } from "@/lib/fallback/asks";
 import { buildReview } from "@/lib/review";
 
@@ -133,4 +134,30 @@ describe("how it is finished", () => {
 describe("things on paper", () => {
   it.each([["How much for a logo and business cards?", ["logo", "business cards"]], ["I need a logo. Also stickers for the van.", ["logo", "stickers"]], ["Letterhead and visiting cards please.", ["Letterhead", "visiting cards"]]] as Array<[string, string[]]>)("%s", (text, things) =>
     expect(found(text, "deliverables")).toEqual(expect.arrayContaining(things)));
+});
+
+describe("a clinic's long email", () => {
+  const PAGES = "We think we need these pages: Home, About the Team (we are six physios plus reception), Treatments, Prices, and Contact.";
+  it("keeps a page name with its brackets, and files pages as pages", () => {
+    expect(found(PAGES, "deliverables")).toEqual(expect.arrayContaining(["Home", "About the Team (we are six physios plus reception)", "Treatments", "Prices", "Contact"]));
+    expect(found(PAGES, "features")).toEqual([]);
+  });
+  it("does not ask which pages the website has", () => {
+    const text = `Here is what we have in mind for the new website. ${PAGES}`;
+    const { items, vagueTerms } = buildReview(text, withoutModel(text));
+    expect(composeQuestions(items, vagueTerms).map((q) => q.text).join(" ")).not.toContain("Which pages");
+  });
+  it.each<[string, DimensionId]>([
+    ["Two rounds should be plenty.", "features"],
+    ["It needs to link to that rather than being a separate system.", "features"],
+    ["Each treatment should have its own page.", "features"],
+    ["Thanks for the call on Tuesday.", "timeline"],
+    ["It was good to meet you on Friday.", "timeline"],
+    ["We had a photographer in last autumn.", "deliverables"],
+  ])("takes no wish from: %s", (text, dimension) => expect(found(text, dimension)).toEqual([]));
+  it.each<[string, DimensionId, string]>([
+    ["We need it on Tuesday.", "timeline", "on Tuesday"],
+    ["Can we have a photographer on Friday?", "deliverables", "photographer"],
+    ["I will collect feedback from the team and send you one list per round.", "responsibilities", "I will collect feedback from the team"],
+  ])("still takes: %s", (text, dimension, words) => expect(found(text, dimension).join(" | ")).toContain(words));
 });

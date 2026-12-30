@@ -63,7 +63,7 @@ const RULES: Record<DimensionId, string[]> = {
     ...["websites?", "web ?site", "web app(?:lication)?", "mobile app", "app", "store"].map((theirs) => NOT_THEIRS + theirs), "portfolio(?: site| website)?", "online (?:store|shop|menu)",
     "dashboard", "(?<!with (?:my |our |the )?)logo(?! wall)", "brochure", "blog(?! posts?)", "(?:(?:whatsapp|ai|support) )?chat ?bot",
     "(?:packaging|product|bottle|jar) labels?", "packaging(?: design)?", "instagram (?:kit|templates?|posts)", "(?:photo |wedding )?album(?: of \\d+ pages)?(?! (?:drops?|(?:comes|is|goes) out|launch|release))",
-    `${NOUN}(?:photographer|videographer|illustrator|copywriter|translator)`,
+    `(?<!(?:we|i) had (?:an? )?)${NOUN}(?:photographer|videographer|illustrator|copywriter|translator)`,
   ],
   features: [
     `(?:(?:online|pickup|contact|booking|enquiry|inquiry|order|registration|sign-?up|feedback|appointment|payment) ){1,3}(?:form|button|system|calendar)`,
@@ -80,7 +80,7 @@ const RULES: Record<DimensionId, string[]> = {
     `(?:\\d{1,2}(?:st|nd|rd|th)? ?(?:-|to|and|&) ?)?\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}(?: \\d{4})?`,
     `${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?: ?(?:-|to) ?\\d{1,2}(?:st|nd|rd|th)?(?=,? \\d{4}|\\s*(?:[.,;!?\\n]|$)))?(?:,? \\d{4})?`,
     `(?:by|before|until) (?:the )?(?:end|start|beginning) of ${MONTH}(?: \\d{4})?`,
-    "\\d{4}-\\d{2}-\\d{2}", "\\d{1,2}/\\d{1,2}/\\d{2,4}", "(?:by|on|before) (?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day",
+    "\\d{4}-\\d{2}-\\d{2}", "\\d{1,2}/\\d{1,2}/\\d{2,4}", "(?<!(?<![\\p{L}])(?:call|chat|meeting|talk|talking|speaking|spoke|spoken|met|meet you|e-?mail|coffee|visit)(?: (?:with )?(?:you|us|me))? )(?:by|on|before) (?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day",
     `(?:by|before|on|till|until) (?:the )?\\d{1,2}(?:st|nd|rd|th)(?: of (?:next|this) month)?(?! (?:floor|birthday|anniversary|grade|class|standard|avenue|street|edition|${MONTH}))`,
     `(?:deadline|due|delivery|handover)(?: (?:is|by|on|before)|:)* (?:the )?\\d{1,2}(?:st|nd|rd|th)(?! (?:of )?${MONTH})`,
     `(?:with)?in ${COUNT} (?:hours|days|weeks|months)(?! (?:old|time|before|after|ago))`, `turnaround(?: (?:of|is|time|within)|:)* ${COUNT} (?:hours|days|weeks)`, `${COUNT} (?:hours|days|weeks) turnaround`,
@@ -110,7 +110,7 @@ const WITHOUT_MODEL: Partial<Record<DimensionId, string[]>> = {
   content: [`${SUPPLIED} ${IS_READY}`],
   responsibilities: [
     `${THEIR_PEOPLE}[^.!?,;\\n]{0,40}`, `(?:text|copy|content|matter|material|photos|pictures|images|files|logo|script|artwork) (?:will be|is|are) (?:provided|supplied|sent|shared|written) by [^!?,;\\n]{2,40}?(?=(?<!(?:dr|mr|mrs|ms|prof))\\.|[!?,;\\n]|$)`,
-    "(?:i|we)(?:'ll| will| can) (?:film|shoot|record|photograph|line up|post) (?:them|it|the|everything|all|you|our|my) ?[^.!?,;\\n]{0,40}?(?= and (?:you|u) |[.!?,;\\n]|$)",
+    "(?:i|we)(?:'ll| will| can) (?:film|shoot|record|photograph|line up|post|collect|gather) (?:them|it|the|everything|all|you|our|my|feedback) ?[^.!?,;\\n]{0,60}?(?= and (?:you|u|send|then|share) |[.!?,;\\n]|$)",
     "(?:i|we)(?:'ll|'d)? (?!(?:can|could|want|need|should|would|don't|can't)(?![\\p{L}]))(?:[\\p{L}]+ ){1,5}(?:ourselves|myself)",
   ],
   constraints: [

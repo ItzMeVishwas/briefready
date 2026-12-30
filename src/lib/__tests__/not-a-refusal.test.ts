@@ -15,12 +15,15 @@ describe("words that look like a refusal and are none", () => {
     ["The receipts are in a box, I'll drop it off Friday.", "responsibilities", "I'll drop it off Friday"],
     ["Type these columns: date, vendor, amount, GST no. 3 rupees per invoice.", "features", "date, vendor, amount, GST no"],
     ["The form asks for name, phone no and email.", "features", "name, phone no and email"],
+    ["Patients tell us they cannot find the opening hours on their phone, and the contact form has been going to an old inbox.", "features", "contact form"],
+    ["Customers can't read the menu, the photo gallery is too small.", "features", "photo gallery"],
   ])("%s", (text, dimension, quote) => expect(status(text, dimension, quote)).toMatchObject({ status: "Confirmed", exclusionFlag: false }));
 
   it.each<[string, DimensionId, string]>([
     ["My partner is against the blog.", "deliverables", "the blog"],
     ["The blog is out, just the shop please.", "deliverables", "The blog"],
     ["Drop the newsletter please.", "features", "the newsletter"],
+    ["We can't find the budget for a blog.", "deliverables", "a blog"],
     ["Drop it, the gallery is too much.", "features", "the gallery"],
     ["GST invoice, no chat widget.", "features", "chat widget"],
   ])("still holds back: %s", (text, dimension, quote) => expect(status(text, dimension, quote)?.status).toBe("Unclear"));

@@ -62,7 +62,7 @@ const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
 const JOINT = /\s*,\s*(?:and\s+)?|\s+(?:and|plus|with)\s+|\s*[&+]\s*/gi;
 const OPENING = /^(?:(?:an?|the|some|any|also|to|you to|someone to|new|be|have|get|add|include|offer)\s+)+/i;
 /** The start of another sentence, a person or a judgement. None of these is a thing to build. */
-const NOT_A_THING = /^(?:(?:one|over|sorting|words|phone|certified|all|more|stuff|things)$|(?:by|before|after|until) |i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/i;
+const NOT_A_THING = /^(?:(?:one|over|sorting|words|phone|certified|all|more|stuff|things|plenty|enough|fine|okay|ok|sufficient|(?:its|their) own(?: [\p{L}]+)?)$|(?:by|before|after|until) |i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/iu;
 
 /** "The old one looks dated" and "it has to be easy" are remarks, and "comments should be switched off" names nothing to build. */
 const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$|(?:(?:switched|turned) off|disabled)(?: (?:please|entirely|completely|everywhere|for now|for good))?$)/i;
@@ -73,7 +73,9 @@ const overlaps = ([a, b]: Span, [c, d]: Span) => a < d && b > c;
 
 function pieces(text: string, [start, end]: Span): Span[] {
   const words = text.slice(start, end);
-  const cuts = [0, ...Array.from(words.matchAll(JOINT)).flatMap((m) => [m.index, m.index + m[0].length]), words.length];
+  // "About the Team (six physios plus reception)" is one page.
+  const inBrackets = (at: number) => words.lastIndexOf("(", at) > words.lastIndexOf(")", at) && words.indexOf(")", at) >= 0;
+  const cuts = [0, ...Array.from(words.matchAll(JOINT)).filter((m) => !inBrackets(m.index)).flatMap((m) => [m.index, m.index + m[0].length]), words.length];
   return Array.from({ length: cuts.length / 2 }, (_, i): Span => {
     const raw = words.slice(cuts[2 * i], cuts[2 * i + 1]);
     const skip = raw.match(OPENING)?.[0].length ?? 0;
@@ -149,7 +151,7 @@ export function withoutModel(text: string): Proposal[] {
   for (const m of text.matchAll(COLON_LIST)) {
     if (!ANNOUNCES.test(m[1]) || REFUSED.test(m[1])) continue;
     const start = m.index + m[0].length - m[2].length;
-    for (const span of pieces(text, [start, start + m[2].length])) add("features", span);
+    for (const span of pieces(text, [start, start + m[2].length])) add(/(?<![\p{L}])pages(?![\p{L}])/iu.test(m[1]) ? "deliverables" : "features", span);
   }
   for (const m of [...text.matchAll(CAN_DO), ...text.matchAll(WISHES), ...text.matchAll(AGREED)]) {
     const start = m.index + m[0].length - m[1].length;
