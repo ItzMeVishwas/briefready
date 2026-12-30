@@ -1,4 +1,5 @@
 import type { Span } from "../schema";
+import { findLacks } from "./lacking";
 import { matchSpans, normalizeText } from "./normalize";
 import { sentenceEnd, sentenceStart } from "./sentences";
 
@@ -118,9 +119,14 @@ export interface NegationGuard {
 }
 
 export function createNegationGuard(text: string, reach = NEGATION_WINDOW): NegationGuard {
+  const lacks = findLacks(text);
   const cues = matchSpans(normalizeText(text), CUES);
   const cuesIn = (from: number, to: number) => cues.filter(([s, e]) => s < to && e > from);
   const excludedLists = findExcludedLists(text, cuesIn);
+
+  /** "We have a logo but no photos" turns down neither of them. What follows the photos is still guarded. */
+  const isLack = (cue: Span, [start, end]: Span) =>
+    lacks.some((lack) => lack.whole[0] < cue[1] && lack.whole[1] > cue[0] && (end <= lack.cue[0] || lack.things.some(([s, e]) => start < e && end > s)));
 
   const tiedByOr = (cueEnd: number, start: number) => OR_COMMAND.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, start))).norm);
   /** The verb may stand before the quote or be its first word. */
@@ -165,7 +171,8 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const to = Math.min(end + reach, sentenceEnd(text, end));
     const headings = excludedLists.filter(({ item: [s, e] }) => start >= s && end <= e).map(({ cue }) => cue);
     const near = cuesIn(from, to).filter((cue) => !isAboutSomethingElse(cue, [start, end]));
-    const found = [...near, ...cues.filter((cue) => listReaches(cue, [start, end])), ...headings].map((cue): NegationTrigger => {
+    const listed = cues.filter((cue) => listReaches(cue, [start, end]));
+    const found = [...[...near, ...listed].filter((cue) => !isLack(cue, [start, end])), ...headings].map((cue): NegationTrigger => {
       if (cue[1] <= start) return { cue, distance: start - cue[1], where: "before" };
       if (cue[0] >= end) return { cue, distance: cue[0] - end, where: "after" };
       return { cue, distance: 0, where: "inside" };
@@ -185,7 +192,7 @@ const NOTHING_TO_BUILD =
   "(?:worry|worries|problems?|ideas?|rush|hurry|thanks?|issues?|doubts?|pressure|stress|limits?|preferences?|deadlines?|budget|clue|experience|trouble|delays?|time|money|need|way|one|matter|longer|more|less|fewer|later|earlier|than|further|surprises?|hidden|extra|fuss|frills|strings|anything|something|nothing|everything|much|many|too|very|really|it|that|this|them|those|these|you|me|us|him|her|people|to|be|being|is|are|not|if|any|such|big|fancy|exceptions?|questions?|changes?|break|compromise|cost|charge|fees?|access|(?!(?:booking|landing|pricing|shipping|billing|messaging|streaming|tracking|marketing|hosting|listing|rating|training)s?(?![\\p{L}]))[\\p{L}]+ing)(?![\\p{L}])";
 const REFUSES = new RegExp(
   "(?:^|[.!?;,:(]\\s*|\\n\\s*|(?<![\\p{L}])(?:and|but|so|with|also|we|i|please|pls)\\s+)" +
-    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want)|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
+    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want|include|add)|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
     `((?:(?!${NOTHING_TO_BUILD})[\\p{L}][\\p{L}-]*(?: (?!(?:for|yet|at|right|please|pls|this|either|needed|required|necessary|thanks|now|because|since|as)(?![\\p{L}]))(?=[\\p{L}]))?){1,3})` +
     "(?=\\s+(?:for now|yet|at the moment|right now|please|pls|this time|either|needed|required|necessary|thanks)(?![\\p{L}])|\\s*(?:[.,;!?\\n)]|$))",
   "giu",
@@ -209,9 +216,9 @@ export const findNotRequired = (text: string): Span[] =>
 export const findRefused = (text: string): Span[] =>
   Array.from(text.matchAll(REFUSES), (m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
 
-/** Things the client says they do not need. That is a decision, so nobody has to ask whether it is in or out. */
+/** Things the client says they do not need, or asks to leave out in so many words. That is a decision, so nobody has to ask whether it is in or out. */
 export const findNotNeeded = (text: string): Span[] =>
-  Array.from(text.matchAll(REFUSES)).filter((m) => /(?:n['\u2019]?t|not) (?:need|want)\s/i.test(m[0])).map((m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
+  Array.from(text.matchAll(REFUSES)).filter((m) => /(?:(?:n['\u2019]?t|not) (?:need|want|include|add)|\b(?:skip|leave out|exclude))\s/i.test(m[0])).map((m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
 
 /** "Not in scope: mobile app, user management." names each thing once, on one line. */
 const OUT_OF_SCOPE = /(?<![\p{L}])(?:not in scope|out of scope|not included|excluded|exclusions)\s*:[ \t]*(?=\S)([^\n.;!?]+)/giu;

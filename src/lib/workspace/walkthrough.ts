@@ -1,5 +1,6 @@
 import type { Question } from "../composer/questions";
 import { DIMENSIONS, type DimensionId } from "../dimensions";
+import { NOT_YET } from "../gate/verifier";
 import type { Span } from "../schema";
 import { foundItems, questionFor, type Action, type WorkspaceState } from "./state";
 
@@ -12,6 +13,8 @@ export interface OpenPoint {
   quote: string | null;
   span: Span | null;
   why: string;
+  /** The client says they do not have it. */
+  lacking: boolean;
   /** What the client would be asked, or null when there is nothing to ask. */
   question: Question | null;
   decision: "open" | "asked" | "settled";
@@ -40,6 +43,7 @@ export function openPoints(state: WorkspaceState): OpenPoint[] {
         why: blockedClaim
           ? `The AI claimed \u201c${blockedClaim}\u201d. The message does not say that.`
           : item.exclusionFlag ? item.reason! : (vague?.risk ?? item.reason ?? "Mentioned, but not specific enough to build from."),
+        lacking: item.reason === NOT_YET,
         question: questionFor({ ...state, overrides: {} }, id),
         decision: settled ? "settled" : state.asked.includes(id) ? "asked" : "open",
       };
@@ -56,7 +60,7 @@ export interface Choice {
 }
 
 /** The ways to decide a point. The first is the one that promises least. */
-export function choicesFor({ id, kind, question }: OpenPoint): Choice[] {
+export function choicesFor({ id, kind, question, lacking }: OpenPoint): Choice[] {
   const ask: Choice[] = question ? [{ id: "ask", label: "Ask the client", means: question.text, action: { type: "ask", id } }] : [];
   const confirm = (excluded?: boolean): Action => ({ type: "override", id, status: "Confirmed", ...(excluded !== undefined && { excluded }) });
   if (kind === "exclusion") {
@@ -68,7 +72,8 @@ export function choicesFor({ id, kind, question }: OpenPoint): Choice[] {
   }
   return [
     ...ask,
-    { id: "write", label: kind === "missing" ? "I know the answer" : "I know what they mean", means: "Write it yourself. It is marked as added by you.", action: null },
-    ...(kind === "missing" ? [] : [{ id: "take", label: "Take it as written", means: "The client\u2019s own words go into the brief.", action: confirm() } as const]),
+    { id: "write", label: kind === "missing" || lacking ? "I know the answer" : "I know what they mean", means: "Write it yourself. It is marked as added by you.", action: null },
+    // Taken as written, "photos" would read as something the client brings.
+    ...(kind === "missing" || lacking ? [] : [{ id: "take", label: "Take it as written", means: "The client\u2019s own words go into the brief.", action: confirm() } as const]),
   ];
 }

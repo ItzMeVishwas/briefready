@@ -1,7 +1,7 @@
 import { ABOUT_US, clientQuestions } from "./composer/asked";
 import { DIMENSION_IDS, type DimensionId } from "./dimensions";
 import { namesPages, rulesOnly } from "./fallback/rulesOnly";
-import { fileUnder, fileVague } from "./filing";
+import { bringsIt, fileUnder, fileVague } from "./filing";
 import { inContext } from "./gate/context";
 import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/dates";
 import { createNegationGuard, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
@@ -22,10 +22,10 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
   const decided = [...leftOut, ...findNotNeeded(text)];
   const toUs = clientQuestions(text).map((q) => q.span);
-  const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []);
+  const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []).map((claim) => brought(text, claim));
   const answers = verifyProposals(text, proposals, vagueTerms).items;
   // The built-in rules read the same message through the same gate. They only fill in what the model blurred or skipped.
-  const known = verifyProposals(text, rulesOnly(text), vagueTerms).items;
+  const known = verifyProposals(text, rulesOnly(text).map((claim) => brought(text, claim)), vagueTerms).items;
   const facts = known.filter((i) => i.status === "Confirmed");
 
   const proposed = answers
@@ -149,6 +149,12 @@ function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]
   const line = leftOut.find(([s, e]) => (span[0] >= s || OUT_OF_SCOPE_HEADING.test(text.slice(span[0], s))) && span[1] <= e && span[1] > s && e - s <= 80);
   const wider = line ?? inContext(text, span);
   return wider === span ? claim : { ...claim, sourceQuote: text.slice(...wider) };
+}
+
+/** "We already have a logo" is content, whatever part it was claimed for, so it is judged as content. */
+function brought(text: string, claim: Proposal): Proposal {
+  const [span] = claim.dimension === "deliverables" && claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
+  return span && bringsIt(text, text.slice(...span), span) ? { ...claim, dimension: "content" } : claim;
 }
 
 function unclearItem(text: string, dimension: DimensionId, span: Span, reason: string) {

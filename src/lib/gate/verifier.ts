@@ -125,7 +125,7 @@ function createJudge(text: string, vagueTerms: VagueTerm[]) {
     }
     // Rule D: an open question is not a decision, and a mention is not a request.
     const doubt = status === "Confirmed" && isGuess(sourceQuote) ? "undecided" : findDoubt(text, span, base.dimension);
-    if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: doubt === "mentioned" ? MENTIONED : UNDECIDED };
+    if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: { undecided: UNDECIDED, mentioned: MENTIONED, lacking: NOT_YET }[doubt] };
     return {
       ...verified,
       status,
@@ -148,6 +148,7 @@ export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not 
 export const STAMP = "Blocked: this is when a message was sent, not a date for the project.";
 export const UNDECIDED = "The message has not decided on this.";
 export const MENTIONED = "Mentioned, but the message does not ask for it.";
+export const NOT_YET = "Your client does not have this yet. Agree who will make or supply it.";
 export const DATE_CLASH = "The message gives more than one date.";
 
 /** Two different launch dates cannot both be right, so neither stays Confirmed. */

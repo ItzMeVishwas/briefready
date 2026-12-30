@@ -1,7 +1,7 @@
 import type { DimensionId } from "../dimensions";
 import { namesPages } from "../fallback/rulesOnly";
 import { FINISH_LINE } from "../filing";
-import { labelFromQuote, LEFT_OUT, MENTIONED, UNDECIDED } from "../gate/verifier";
+import { labelFromQuote, LEFT_OUT, MENTIONED, NOT_YET, UNDECIDED } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
 import { contentQuestion, EXACTLY, HAS_PAGES, headOf, JOB, PAGE_ALONE, REPAIR, questionOfUse, workOf } from "./work";
 
@@ -200,6 +200,10 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
     if (item.exclusionFlag || (item.dimension === "timeline" && !elsewhere(item)) || guessed.includes(item)) continue;
     if (doubted.some((d) => d.span![0] <= item.span![0] && d.span![1] >= item.span![1])) continue;
     if (isVague(item, "style", "scope", "comparison", "budget")) continue;
+    if (item.reason === NOT_YET) {
+      ask(`unclear-${item.id}`, "P1", `You do not have ${quotes([item])} yet. Who will make or supply this?`, [item], quotes([item]));
+      continue;
+    }
     // "My sister will send the pics by next week": a soft date that is not about the launch.
     const what = isVague(item, "soft-date") ? "Which exact date is that?"
       : isVague(item, "urgency") ? "How fast exactly does it have to be?"

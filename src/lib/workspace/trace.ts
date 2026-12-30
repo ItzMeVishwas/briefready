@@ -1,5 +1,5 @@
 import { createNegationGuard, type NegationTrigger } from "../gate/negation";
-import { DATE_CLASH, INSTRUCTION, MENTIONED, UNDECIDED } from "../gate/verifier";
+import { DATE_CLASH, INSTRUCTION, MENTIONED, NOT_YET, UNDECIDED } from "../gate/verifier";
 import type { Span, VagueTerm } from "../schema";
 import type { EffectiveItem } from "./state";
 
@@ -77,6 +77,9 @@ export function gateTrace(text: string, item: EffectiveItem, vagueTerms: VagueTe
   } else if (item.reason === MENTIONED) {
     steps.push("Requested: no");
     checks.push(failed("The client mentions it but does not ask for it."));
+  } else if (item.reason === NOT_YET) {
+    steps.push("Supplied: not yet");
+    checks.push(failed("The client does not have it yet."));
   } else if (item.status === "Unclear" && !vague) {
     steps.push("AI: unsure");
     checks.push(failed("The AI was not sure what it means."));

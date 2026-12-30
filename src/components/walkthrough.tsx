@@ -159,7 +159,7 @@ function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onC
       </p>
       <h3 ref={headingRef} tabIndex={-1} className="mt-2 rounded-sm text-[clamp(1.375rem,1.1rem+1cqi,1.875rem)] leading-snug font-semibold tracking-tight text-balance outline-none">
         {quote ? (
-          <>{point.kind === "exclusion" ? "Is" : "What does the client mean by"}{" "}
+          <>{point.kind === "exclusion" ? "Is" : point.lacking ? "Who will supply" : "What does the client mean by"}{" "}
             <span data-quote className={cn("evidence font-client font-normal tracking-normal", MARK_CLASS[point.kind === "exclusion" ? "excluded" : "unclear"], point.kind === "exclusion" && "no-underline")}>{quote}</span>{point.kind === "exclusion" && " in or out"}?</>
         ) : `Nothing about ${point.part.toLowerCase()}`}
       </h3>

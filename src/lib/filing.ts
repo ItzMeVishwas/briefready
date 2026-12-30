@@ -1,7 +1,7 @@
 import type { DimensionId } from "./dimensions";
 import { isLimit } from "./fallback/rulesOnly";
 import { sentenceStart } from "./gate/sentences";
-import type { ReviewItem, VagueCategory, VagueTerm } from "./schema";
+import type { ReviewItem, Span, VagueCategory, VagueTerm } from "./schema";
 
 /** Wording that says when the work counts as finished, or who decides that. */
 export const FINISH_LINE =
@@ -19,6 +19,9 @@ const PROMISE = /^(?:i|we|you)(?:['\u2019]ll| will) (?:\w+ )?(?:write|send|provi
 const MATERIAL = /^(?:the |our |a |an )?(?:new )?(?:logo|brochure|photos?|pictures|images|texts?|copy|menu)$/i;
 const IS_THERE = /^ (?:is|are) (?:already |all )?(?:ready|done|finished|attached|below|here)\b/i;
 const HAVE_IT = /\b(?:i|we)(?: already have|['\u2019]ve| have) (?:already )?(?:got )?(?:a |an |the |our )?$/i;
+/** Material the client says is there. It has to be known before the gate judges it, or "already have" reads as "did not ask for it". */
+export const bringsIt = (text: string, quote: string, [start, end]: Span): boolean =>
+  MATERIAL.test(quote) && (IS_THERE.test(text.slice(end)) || HAVE_IT.test(text.slice(sentenceStart(text, start), start)));
 /** "Videos will be ready next month", "Copy is ready": what the client brings, and at best the day it comes. */
 const MATERIAL_COMES = /^(?:the |our |my |all |all the )?(?:[\p{L}]+ )?(?:logo|brochure|photos?|pictures|pics|images|videos?|footage|texts?|copy|content|menu|files?|assets?)\b.{0,30}\b(?:is|are|will be|arrives?|comes?|will (?:come|arrive|follow))\b/iu;
 /** "My tea brand 'Chai Theory'" is a name to use. It is nobody's job. */
@@ -46,7 +49,7 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
     const isFinish = !isLimit(quote) && (FINISH_LINE.test(quote) || FINISH_BEFORE.test(text.slice(sentenceStart(text, span[0]), span[0])));
     return isFinish ? "done" : "constraints";
   }
-  if (dimension === "deliverables" && MATERIAL.test(quote) && (IS_THERE.test(text.slice(span[1])) || HAVE_IT.test(text.slice(sentenceStart(text, span[0]), span[0])))) return "content";
+  if (dimension === "deliverables" && bringsIt(text, quote, span)) return "content";
   if (dimension === "constraints" && /^(?:timeline|deadline|date|schedule|timing)\b.*\bflexible$/i.test(quote)) return "timeline";
   if (dimension === "constraints" && SOURCE_FILES.test(quote)) return "deliverables";
   if (dimension === "timeline" && (APPROVES_WITHIN.test(quote) || SOMEONE_SENDS.test(quote))) return "responsibilities";

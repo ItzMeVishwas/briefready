@@ -1,11 +1,12 @@
 import type { DimensionId } from "../dimensions";
 import type { Span } from "../schema";
 import { dateKey } from "./dates";
+import { findLacks } from "./lacking";
 import { normalizeText } from "./normalize";
 import { sentenceEnd, sentenceStart } from "./sentences";
 
 /** Why words the client really wrote still do not count as a request. */
-export type Doubt = "undecided" | "mentioned";
+export type Doubt = "undecided" | "mentioned" | "lacking";
 
 const OPENS =
   "maybe|perhaps|possibly|shayad|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
@@ -47,6 +48,9 @@ const SOMEONE_ELSE =
 const REQUEST = `${NEW_THOUGHT}|add|need|want|make|build|include`;
 const MENTIONED = after(SOMEONE_ELSE, REQUEST);
 const ALREADY_THERE = after("already (?:have|has|got|use|using|own)", REQUEST);
+/** "We have a website. Need a logo." says what is there, and "we have a website but need it redesigned" asks for work on it. */
+const HAVE_ONE = /(?<![\p{L}])(?<!(?<![\p{L}])(?:can|could|may|might|shall|should|must|would|if|until|when|once) )(?:we|i)(?:['\u2019]ve got| (?:(?:currently|do|also) )?have(?: got)?) an? (?:(?!to )[\p{L}-]+ ){0,2}$/u;
+const NOTHING_ASKED = /^\s*(?:$|,? ?but (?!.*(?<![\p{L}])(?:needs?|want|please|should|must|like|fix|redo|redesign|update)(?![\p{L}])))/u;
 /** "Ideally next.js" is a wish, even when the quote starts with the word that says so. */
 const WISH = /^\s*(?:ideally|preferably)(?![\p{L}])/u;
 /** "Maybe 20,000" is a guess. The gate asks this only of a claim the AI calls Confirmed, since otherwise the AI has said so already. */
@@ -79,6 +83,8 @@ const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L
  * What the client already has counts as content they can supply, but not as something to build.
  */
 export function findDoubt(text: string, [start, end]: Span, dimension?: DimensionId): Doubt | null {
+  // "I don't have a logo": as material, somebody has to supply it. As work, nobody has asked for it yet.
+  if (findLacks(text).some(({ things }) => things.some(([s, e]) => start < e && end > s))) return dimension === "content" ? "lacking" : "mentioned";
   const from = sentenceStart(text, start);
   const to = sentenceEnd(text, end);
   const before = normalizeText(text.slice(from, start)).norm;
@@ -98,5 +104,5 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
   if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
   if (MENTIONED.test(before) || TURNED_DOWN.test(normalizeText(text.slice(start, end)).norm) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
-  return toBuild && ALREADY_THERE.test(before) ? "mentioned" : null;
+  return toBuild && (ALREADY_THERE.test(before) || (HAVE_ONE.test(before) && NOTHING_ASKED.test(rest))) ? "mentioned" : null;
 }
