@@ -168,6 +168,7 @@ export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not 
 export const STAMP = "Blocked: this is when a message was sent, not a date for the project.";
 export const UNDECIDED = "The message has not decided on this.";
 export const MENTIONED = "Mentioned, but the message does not ask for it.";
+export const LEFT_ALONE = "The client wants this to stay as it is.";
 export const NOT_YOURS = "The message says this is taken care of already, or by somebody else.";
 export const NOT_YET = "Your client does not have this yet. Agree who will make or supply it.";
 export const DATE_CLASH = "The message gives more than one date.";

@@ -12,6 +12,8 @@ export interface GlassPart {
   state: ClarityState | null;
   /** The words in the glass. Null leaves it to say "To be confirmed", or nothing before anything was read. */
   line: string | null;
+  /** The words are settled, even if the part has something left to decide. */
+  sure: boolean;
 }
 
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, "; ").replace(/\s+/g, " ").trim();
@@ -31,7 +33,7 @@ export function glassParts(state: WorkspaceState): GlassPart[] {
     const row = rows.find((r) => r.id === id)!;
     const open = items.filter((i) => i.dimension === id && i.status === "Unclear" && i.sourceQuote).map((i) => i.sourceQuote);
     const line = oneLine(row.unresolved ? [...new Set(open)].join("; ") : row.text);
-    return { id, label, state: part, line: line ? (state.piiOn ? hide(line, state.names, known) : line) : null };
+    return { id, label, state: part, sure: !row.unresolved, line: line ? (state.piiOn ? hide(line, state.names, known) : line) : null };
   });
 }
 
@@ -39,10 +41,10 @@ export function glassParts(state: WorkspaceState): GlassPart[] {
 export function firstParts(look: FirstLook | null, names: string[]): GlassPart[] {
   return DIMENSIONS.map(({ id, label }, i) => {
     const part = look?.parts[i];
-    if (!part) return { id, label, state: null, line: null };
+    if (!part) return { id, label, state: null, line: null, sure: false };
     const wanted = part.quotes.filter((q) => !q.excluded).map((q) => q.text);
     const not = part.quotes.filter((q) => q.excluded).map((q) => q.text);
     const line = [...wanted, ...(not.length ? [`Leave out: ${not.join(", ")}`] : [])].join("; ");
-    return { id, label, state: part.status === "Confirmed" ? "confirmed" : part.status === "Unclear" ? "unclear" : "missing", line: line ? maskPII(line, names).masked : null };
+    return { id, label, state: part.status === "Confirmed" ? "confirmed" : part.status === "Unclear" ? "unclear" : "missing", sure: part.status === "Confirmed", line: line ? maskPII(line, names).masked : null };
   });
 }

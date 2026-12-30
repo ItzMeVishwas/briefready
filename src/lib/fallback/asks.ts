@@ -62,10 +62,13 @@ const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
 const JOINT = /\s*,\s*(?:and\s+)?|\s+(?:and|plus|with)\s+|\s*[&+]\s*/gi;
 const OPENING = /^(?:(?:an?|the|some|any|also|to|you to|someone to|new|be|have|get|add|include|offer)\s+)+/i;
 /** The start of another sentence, a person or a judgement. None of these is a thing to build. */
-const NOT_A_THING = /^(?:(?:one|over|sorting|words|phone|certified|all|more|stuff|things|plenty|enough|fine|okay|ok|sufficient|(?:its|their) own(?: [\p{L}]+)?)$|(?:by|before|after|until) |i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/iu;
+const NOT_A_THING = /^(?:(?:one|over|sorting|words|phone|certified|all|more|stuff|things|plenty|enough|fine|okay|ok|sufficient|(?:its|their) own(?: [\p{L}]+)?)$|(?:by|before|after|until) |idk|dunno|i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/iu;
 
 /** "The old one looks dated" and "it has to be easy" are remarks, and "comments should be switched off" names nothing to build. */
 const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$|(?:(?:switched|turned) off|disabled)(?: (?:please|entirely|completely|everywhere|for now|for good))?$)/i;
+
+/** "Link to", cut off before "that". */
+const HALF_SAID = /\s(?:to|with|for|of|from|into)$/i;
 
 const THINGS: DimensionId[] = ["deliverables", "features", "content"];
 const MATERIAL = /^(?:logo|photos?|pictures?|images?|text|copy|content)$/i;
@@ -92,7 +95,7 @@ export function withoutModel(text: string): Proposal[] {
   const swallowed = new Set<Proposal>();
   const add = (dimension: DimensionId, span: Span) => {
     const phrase = text.slice(...span);
-    if (phrase.split(/\s+/).length > (dimension === "deliverables" ? 12 : 9) || phrase.length < 3 || NOT_A_THING.test(phrase) || REMARK.test(phrase) || !hasSubstance(normal(phrase))) return;
+    if (phrase.split(/\s+/).length > (dimension === "deliverables" ? 12 : 9) || phrase.length < 3 || NOT_A_THING.test(phrase) || REMARK.test(phrase) || HALF_SAID.test(phrase) || !hasSubstance(normal(phrase))) return;
     if (added.some((o) => overlaps(o.span, span))) return;
     // "Track them live on a map" says more than "map". With two known things inside, it is a list, and the rules have read it.
     const touching = known.filter(({ spans }) => spans.some((s) => overlaps(s, span)));

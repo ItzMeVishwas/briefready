@@ -22,7 +22,7 @@ export function BriefStack({ soFar: { clarity, lines }, current, closed, asked, 
   const { parts, settled, total } = clarity;
   const whole = settled === total;
   const view = useMemo(
-    (): BriefView => ({ parts: parts.map((part) => ({ ...part, line: lines[part.id].map((l) => l.text).join("; ") || null })), current, reading: false, closed }),
+    (): BriefView => ({ parts: parts.map((part) => ({ ...part, line: lines[part.id].map((l) => l.text).join("; ") || null, sure: lines[part.id].length > 0 })), current, reading: false, closed }),
     [parts, lines, current, closed],
   );
   return (

@@ -340,6 +340,21 @@ export const findRefused = (text: string): Span[] =>
 export const findNotNeeded = (text: string): Span[] =>
   Array.from(text.matchAll(REFUSES)).filter((m) => /(?:(?:n['\u2019]?t|not) (?:need|want|include|add)|\b(?:skip|leave out|exclude))\s/i.test(m[0])).map((m) => wordsAt(m.index + m[0].length - m[1].length, m[1]));
 
+/** "Pls no pink", "we would not want the video on the homepage": a plain no, right before the thing. */
+const SAYS_NO_TO = /(?<![\p{L}])(?:(?:do|would)(?:n?['\u2019]?t| not) (?:really )?(?:need|want|like|include|add)|(?:please|pls|plz|kindly) (?:no|skip|avoid))(?: (?:an?|the|any|our))? $/iu;
+const NOT_FOR_GOOD = /(?<![\p{L}])(?:maybe|perhaps|later|unless|if|not sure|might|yet)(?![\p{L}])/iu;
+/** "No blog, shop or forum": the no is for all of them, and they are asked about together. */
+const ONE_OF_SEVERAL = /^\s*(?:(?:,[^.!?;\n]{1,60})?\s(?:or|nor|and)(?![\p{L}])|[/&])/iu;
+export const isPlainNo = (text: string, [start, end]: Span): boolean =>
+  SAYS_NO_TO.test(wordsBefore(text, start)) && !NOT_FOR_GOOD.test(text.slice(start, nearEnd(text, end))) && !ONE_OF_SEVERAL.test(text.slice(end)) && !onlyTheOldOnes(text, [start, end]);
+
+const CHANGING = "(?:redesign|redo|change|touch|alter|modify|replace|rework|rewrite)";
+const HANDS_OFF = new RegExp(`(?<![\\p{L}])(?:do not|don['\u2019]?t|never|no need to) ${CHANGING} `, "iu");
+/** "Please do not redesign it": the client keeps the thing, and wants no work on it. */
+export const isLeftAlone = (text: string, [start, end]: Span): boolean =>
+  new RegExp(`${HANDS_OFF.source}(?:(?:the|our|my|this|that) )?$`, "iu").test(wordsBefore(text, start)) ||
+  new RegExp(`${HANDS_OFF.source}(?:it|them|that|this|those)(?![\\p{L}])`, "iu").test(text.slice(end, nearEnd(text, end)));
+
 const LEFT_BEHIND = new RegExp(`(?<![\\p{L}])${MOVES} from (?:(?:the|our|my|an?|old) )*([\\p{L}][\\p{L}\\p{N}.-]*[\\p{L}\\p{N}])`, "giu");
 /** "We are moving from Wix": the client has said goodbye to it. */
 export const findLeftBehind = (text: string): Span[] =>

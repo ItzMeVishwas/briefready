@@ -83,7 +83,9 @@ const STILL_THINKING = /(?<![\p{L}])(?:i'?m|we'?re|i am|we are) still (?:thinkin
 const NOT_SURE_AFTER = /^[^.!?\n]{0,35}?(?<![\p{L}])(?:i'?m|we'?re|i am|we are|he'?s|she'?s|they'?re) (?:still )?not (?:so |really |entirely |quite |100% |too )?sure(?![\p{L}])/u;
 const NOT_SURE_BEFORE = after("not (?:so |really |entirely |quite |100% |too )?sure (?:about|of|on)", "but|please|then|so|also|definitely|is|are");
 /** "I don't know if we need a blog" */
-const NOT_KNOWN_BEFORE = after("(?:don'?t|do not) (?:really |even |actually )?know (?:if|whether|about)", "but|please|then|so|also|definitely");
+const NOT_KNOWN_BEFORE = after("(?:(?:don'?t|do not) (?:really |even |actually )?know|idk|dunno) (?:if|whether|about)", "but|please|then|so|also|definitely");
+/** "My cousin made a logo, but idk if it's good enough" */
+const NOT_KNOWN_AFTER = /^[^.!?\n]{0,35}?(?<![\p{L}])(?:idk|dunno|(?:don'?t|do not) (?:really |even |actually )?know) (?:if|whether) (?:it|that|this|they|those)(?:'?s|'?re)?(?![\p{L}])/u;
 /** "Google Play is off the table", "a wishlist would be overkill", "the guest book idea got rejected": named first, then dismissed. */
 const SOFTENED = "(?: (?:just|really|honestly|probably|totally|completely|simply|frankly|also|now|kind of|sort of|a bit))*";
 const DISMISSED =
@@ -131,7 +133,7 @@ export function findDoubt(
   if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normal(text.slice(start, end)))) return "undecided";
   if (NOT_SAY_NO.test(before)) return "undecided";
   if ((dimension === "timeline" || dateKey(text.slice(start, end))) && HOPED_DATE.test(rest)) return "undecided";
-  if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before) || NOT_KNOWN_BEFORE.test(before)) return "undecided";
+  if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before) || NOT_KNOWN_BEFORE.test(before) || NOT_KNOWN_AFTER.test(rest)) return "undecided";
   const quoted = normal(text.slice(start, end));
   if (DOUBT_INSIDE.test(quoted) || FOR_LATER.test(quoted)) return "undecided";
   if (SUGGESTED.test(before) && ANSWERED.test(normal(text.slice(end, end + 90)))) return "undecided";

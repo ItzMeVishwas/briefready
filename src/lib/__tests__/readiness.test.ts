@@ -4,7 +4,7 @@ import { DIMENSION_IDS } from "@/lib/dimensions";
 import { buildReview } from "@/lib/review";
 import { SAMPLES } from "@/lib/samples";
 import { briefCitations, readiness } from "@/lib/workspace/readiness";
-import { initialState, reduce, type WorkspaceState } from "@/lib/workspace/state";
+import { briefRows, effectiveItems, initialState, reduce, type WorkspaceState } from "@/lib/workspace/state";
 
 function review(text: string): WorkspaceState {
   const { items, vagueTerms, ...counts } = buildReview(text, rulesOnly(text));
@@ -39,6 +39,20 @@ describe("brief citations", () => {
     expect(cited.features).toHaveLength(1);
     const [{ from, to }] = cited.features;
     expect(SAMPLES[1].text.slice(from - 1, to)).toBe("booking form");
+  });
+
+  it("says which line of the brief it proves, past lines that have no proof", () => {
+    const text = "We need a booking form, a gallery and online payments.";
+    const { items, vagueTerms, ...counts } = buildReview(text, rulesOnly(text));
+    const read = reduce(initialState, { type: "reviewed", text, response: { items, vagueTerms, telemetry: { engine: "test", vagueCount: 0, cached: false, latencyMs: 1, ...counts } } });
+    const lines = briefRows(read).find((r) => r.id === "features")!.text.split("\n");
+    expect(lines.length).toBeGreaterThan(1);
+    for (const { line, from, to } of briefCitations(read).features) expect(lines[line].toLowerCase()).toBe(text.slice(from - 1, to).toLowerCase());
+    // The first line is now answered by the client, so it has words but no place in the message.
+    const first = effectiveItems(read).find((i) => i.dimension === "features" && i.status === "Confirmed")!;
+    const own = reduce(read, { type: "override", id: first.id, status: "Missing" });
+    const left = briefRows(own).find((r) => r.id === "features")!.text.split("\n");
+    for (const { line, from, to } of briefCitations(own).features) expect(left[line].toLowerCase()).toBe(text.slice(from - 1, to).toLowerCase());
   });
 
   it("cites nothing for a part that is not confirmed", () => {

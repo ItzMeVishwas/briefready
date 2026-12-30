@@ -29,6 +29,14 @@ describe("what each glass bar of the workspace says", () => {
     expect(line(glassParts(salon), "responsibilities")).toMatchObject({ state: "missing", line: null });
   });
 
+  it("tells settled words from open ones, even where the part has something left to decide", () => {
+    const text = "We need a booking form. Maybe a gallery too.";
+    const both = glassParts(reviewed(text, [propose("features", "booking form"), propose("features", "gallery")]));
+    expect(line(both, "features")).toMatchObject({ state: "unclear", line: "Booking form", sure: true });
+    expect(line(glassParts(salon), "timeline")).toMatchObject({ state: "unclear", sure: false });
+    expect(line(glassParts(salon), "features").sure).toBe(true);
+  });
+
   it("shows what the user wrote, in their own colour", () => {
     const s = reduce(salon, { type: "editBrief", id: "timeline", text: "Launch on 14 February 2027" });
     expect(line(glassParts(s), "timeline")).toMatchObject({ state: "user", line: "Launch on 14 February 2027" });

@@ -4,10 +4,10 @@ import { namesPages, rulesOnly } from "./fallback/rulesOnly";
 import { bringsIt, fileUnder, fileVague } from "./filing";
 import { inContext } from "./gate/context";
 import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/dates";
-import { createNegationGuard, findLeftBehind, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
+import { createNegationGuard, findLeftBehind, findNotNeeded, findNotRequired, findRefused, isLeftAlone, isPlainNo } from "./gate/negation";
 import { normal } from "./gate/normalize";
 import { wordsBefore } from "./gate/sentences";
-import { createGate, DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, MOVED_FROM, summarize, type Gate } from "./gate/verifier";
+import { createGate, DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_ALONE, LEFT_OUT, MOVED_FROM, summarize, type Gate } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
 import type { Proposal, ReviewItem, ReviewResponse, Span, VagueTerm } from "./schema";
 
@@ -25,7 +25,7 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const decided = [...leftOut, ...findNotNeeded(text)];
   const behind = findLeftBehind(text);
   const isOneOf = (spans: Span[], [start, end]: Span) => spans.some(([s, e]) => s === start && e === end);
-  const toUs = clientQuestions(text).map((q) => q.span);
+  const toUs = clientQuestions(text).flatMap((q) => (q.wish ? [] : [q.span]));
   const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs, gate) ?? []).map((claim) => brought(text, claim, gate));
   const answers = gate.verify(proposals).items;
   // The built-in rules read the same message through the same gate. They only fill in what the model blurred or skipped.
@@ -63,7 +63,11 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
     .filter((i) => i.exclusionFlag);
   const flagged = [...ruledOut, ...refused];
   const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...deadlines, ...exclusions, ...refused])
-    .map((i) => (i.exclusionFlag && isOneOf(behind, i.span!) ? { ...i, reason: MOVED_FROM } : i.exclusionFlag && isOneOf(decided, i.span!) ? { ...i, reason: LEFT_OUT } : i));
+    .map((i) => {
+      if (!i.exclusionFlag) return i;
+      const reason = isOneOf(behind, i.span!) ? MOVED_FROM : isLeftAlone(text, i.span!) ? LEFT_ALONE : isOneOf(decided, i.span!) || isPlainNo(text, i.span!) ? LEFT_OUT : i.reason;
+      return { ...i, reason };
+    });
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
   const uncovered = [

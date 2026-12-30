@@ -14,16 +14,17 @@ const onScroll = (listener: () => void) => {
   return () => window.removeEventListener("scroll", listener);
 };
 /** Whether the first screen is behind the reader. */
-const hasMovedOn = () => window.scrollY > window.innerHeight * 0.4;
+const pastTheFold = () => window.scrollY > window.innerHeight * 0.4;
+/** Whether the reader has begun to read. On a wide screen the workspace never scrolls as a page. */
+const reading = () => window.scrollY > 80;
 
 /**
  * Asks a first-time visitor whether they want to be shown around. It covers no button and takes no focus.
- * `slim` is one line on a wide screen, and folds into the compass above it once the visitor scrolls on.
+ * `slim` is one line on a wide screen. Either kind folds away once the visitor scrolls on, and the compass above stays.
  */
 export function GuideOffer({ onStart, slim = false, className }: { onStart: () => void; slim?: boolean; className?: string }) {
   const ask = useShouldAsk();
-  const movedOn = useSyncExternalStore(onScroll, hasMovedOn, () => false);
-  const tucked = slim && movedOn;
+  const tucked = useSyncExternalStore(onScroll, slim ? pastTheFold : reading, () => false);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setReady(true), ASK_AFTER_MS);
@@ -37,7 +38,8 @@ export function GuideOffer({ onStart, slim = false, className }: { onStart: () =
       inert={tucked}
       className={cn(
         "fixed z-35 w-[19rem] animate-in rounded-xl border border-input bg-popover p-4 text-body lift duration-300 ease-settle fade-in-0 slide-in-from-top-2 max-lg:inset-x-3 max-lg:bottom-3 max-lg:w-auto",
-        slim && "origin-top-right transition-[opacity,scale,translate,visibility] max-lg:origin-bottom lg:flex lg:w-auto lg:items-center lg:gap-3 lg:py-1.5 lg:pr-1.5",
+        "origin-bottom-left transition-[opacity,scale,translate,visibility] max-lg:origin-bottom",
+        slim && "origin-top-right lg:flex lg:w-auto lg:items-center lg:gap-3 lg:py-1.5 lg:pr-1.5",
         tucked && "invisible -translate-y-3 scale-90 opacity-0 max-lg:translate-y-3",
         className,
       )}

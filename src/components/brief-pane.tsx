@@ -81,41 +81,42 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
       bodyClassName="@container"
     >
       <dl className="max-w-[60rem]">
-        {brief.map((row) => (
+        {brief.map((row) => {
+          const proofs = cited[row.id];
+          const lines = proofs.length > 0 ? row.text.split("\n") : undefined;
+          return (
           <div
             key={row.id}
             data-tether-row
             data-changed={look.changed.includes(row.id) || undefined}
-            className="just-changed -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b px-2 py-1.5 last:border-b-0 @lg:grid-cols-[9.5rem_minmax(0,1fr)_auto]"
+            className="just-changed -mx-2 grid items-start gap-x-3 border-b px-2 py-1.5 last:border-b-0 @lg:grid-cols-[9.5rem_minmax(0,1fr)]"
           >
-            <dt className="col-span-2 pt-1.5 text-muted-foreground @lg:col-span-1 @lg:py-2">{row.label}{look.changed.includes(row.id) && <span className="sr-only">, changed since you last looked</span>}</dt>
-            <dd className="-ml-2 flex min-w-0 flex-col">
+            <dt className="pt-1.5 text-muted-foreground @lg:py-2">{row.label}{look.changed.includes(row.id) && <span className="sr-only">, changed since you last looked</span>}</dt>
+            <dd className={cn("-ml-2 min-w-0", lines ? "-mr-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-2" : "flex flex-col")}>
               <EditableText
                 name={row.label}
                 value={row.text}
                 startWith={row.unresolved ? "" : row.text}
                 multiline
+                lines={lines}
                 onSave={(text) => dispatch({ type: "editBrief", id: row.id, text })}
                 className="w-full text-base leading-relaxed"
               >
                 {row.unresolved ? <ToBeConfirmedBadge /> : row.text}
               </EditableText>
+              {proofs.map((c) => (
+                <CitationLink key={c.itemId} citation={c} active={highlighted === c.itemId} onHover={onHover} onSelect={onSelect} />
+              ))}
               {(row.byUser || row.answers.length > 0) && (
-                <div className="flex flex-wrap gap-1.5 px-2 pb-1">
+                <div className={cn("flex flex-wrap gap-1.5 px-2 pb-1", lines && "col-span-2")}>
                   {row.answers.length > 0 && <ClientsAnswer question={row.answers.map((a) => a.question).join(" ")} />}
                   {row.byUser && <AddedByYou />}
                 </div>
               )}
             </dd>
-            {cited[row.id].length > 0 && (
-              <dd className="-mr-1 flex flex-col items-end pt-0.5">
-                {cited[row.id].map((c) => (
-                  <CitationLink key={c.itemId} citation={c} active={highlighted === c.itemId} onHover={onHover} onSelect={onSelect} />
-                ))}
-              </dd>
-            )}
           </div>
-        ))}
+          );
+        })}
       </dl>
       <p className="mt-4 max-w-[60ch] leading-relaxed text-muted-foreground">
         Select a line to edit it. The numbers are where its proof sits in the client’s message.
@@ -195,7 +196,7 @@ function ExportMenu({ state, getReport, onNotice }: { state: WorkspaceState; get
 }
 
 /** The characters that prove a line. Pointing at it lights the client's words. */
-function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelect }: {
+function CitationLink({ citation: { itemId, from, to, line }, active, onHover, onSelect }: {
   citation: Citation;
   active: boolean;
   onHover: (id: string | null) => void;
@@ -205,12 +206,13 @@ function CitationLink({ citation: { itemId, from, to }, active, onHover, onSelec
     <button
       type="button"
       data-citation={itemId}
+      style={{ gridRow: line + 1 }}
       onClick={() => onSelect(itemId)}
       onFocus={() => onHover(itemId)}
       onBlur={() => onHover(null)}
       onPointerEnter={(e) => e.pointerType === "mouse" && onHover(itemId)}
       onPointerLeave={(e) => e.pointerType === "mouse" && onHover(null)}
-      className={cn("flex h-8 items-center gap-1.5 rounded-md px-1.5 transition-colors hover:bg-selected hover:text-on-selected max-lg:h-11 max-lg:px-2.5", active ? "bg-selected text-on-selected" : "text-confirmed")}
+      className={cn("col-start-2 flex h-[1.625rem] items-center gap-1.5 self-start justify-self-end rounded-md px-1.5 transition-colors hover:bg-selected hover:text-on-selected max-lg:h-11 max-lg:px-2.5 max-lg:mt-0", line === 0 && "mt-1.5", active ? "bg-selected text-on-selected" : "text-confirmed")}
     >
       <Quote aria-hidden className="size-3.5" />
       <span className="sr-only">Proof: characters </span>

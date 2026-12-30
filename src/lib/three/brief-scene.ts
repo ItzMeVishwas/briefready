@@ -201,6 +201,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
         meshes[i].visible = risen > 0.01;
         engraved[i].position.copy(middle);
         engraved[i].visible = meshes[i].visible;
+        engraved[i].material.uniforms.uSure.value = bar.part.sure ? 1 : 0;
         // The nearest is drawn first, so what it hides costs nothing.
         meshes[i].renderOrder = -Math.round(bar.out * 10) / 10;
         light += (bar.solid * (0.4 + bar.swept * 0.6)) / BARS;

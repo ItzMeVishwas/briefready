@@ -48,6 +48,7 @@ const KINDS: Record<string, Kind> = {
   exclusions: { form: "choice", part: "features" },
   "left-out": { form: "choice", part: "features" },
   "left-out-plain": { form: "choice", part: "features" },
+  "not-ours": { form: "choice", part: "features" },
   wanted: { form: "choice", part: "features" },
   "moved-from": { form: "text", part: "content", explains: true, repeats: true, lead: (words) => `To bring over from ${curly(words)}` },
 };

@@ -30,6 +30,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec4 uState;
   uniform vec4 uMark;
   uniform float uSlide;
+  uniform float uSure;
   uniform vec3 uTone;
   uniform vec3 uInk;
   uniform vec3 uSoft;
@@ -48,7 +49,7 @@ const FRAGMENT = /* glsl */ `
     float gap = ink.b * (1.0 - shown) * uMark.w;
     float solid = max(ink.r, max(said, gap)) * uState.w;
     if (solid < 0.004) discard;
-    vec3 color = mix(uSoft, uInk, uState.x * 0.62) * ink.r + mix(uInk, uTone, (1.0 - uState.x) * 0.9) * said + uGap * gap;
+    vec3 color = mix(uSoft, uInk, uState.x * 0.62) * ink.r + mix(uInk, uTone, (1.0 - max(uState.x, uSure)) * 0.9) * said + uGap * gap;
     gl_FragColor = vec4(color * uState.w, solid);
   }
 `;
@@ -66,7 +67,9 @@ export class Engraving extends Mesh<PlaneGeometry, ShaderMaterial> {
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: false,
         uniforms: {
           uWords: { value: words }, uRow: { value: BARS - 1 - index }, uHalf: { value: half.x },
-          uState: { value: bar.state }, uMark: { value: bar.mark }, uSlide: { value: 1 }, uTone: { value: bar.tone },
+          uState: { value: bar.state }, uMark: { value: bar.mark }, uSlide: { value: 1 },
+          /** 1 when the words are settled though the bar is not. They keep the colour of ink then. */
+          uSure: { value: 0 }, uTone: { value: bar.tone },
           uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap },
         },
       }),

@@ -1,7 +1,7 @@
 import type { DimensionId } from "../dimensions";
 import { namesPages } from "../fallback/rulesOnly";
 import { FINISH_LINE } from "../filing";
-import { labelFromQuote, LEFT_OUT, MENTIONED, MOVED_FROM, NOT_YET, REPLACED, UNDECIDED } from "../gate/verifier";
+import { labelFromQuote, LEFT_ALONE, LEFT_OUT, MENTIONED, MOVED_FROM, NOT_YET, NOT_YOURS, REPLACED, UNDECIDED } from "../gate/verifier";
 import type { ReviewItem, VagueCategory, VagueTerm } from "../schema";
 import { AT_THE_EVENT, contentQuestion, EXACTLY, HAS_LENGTH, HAS_PAGES, headOf, JOB, PAGE_ALONE, REPAIR, questionOfUse, STARTS_WITH_A_VERB, USED, workOf } from "./work";
 
@@ -59,6 +59,8 @@ const AMOUNT = new RegExp(
 const SIGNS_OFF =
   /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e|es|ed|al)|final (?:say|call|word|decision|ok(?:ay)?)|last (?:say|word)|green[- ]?light(?:s|ed)?|gives? (?:us |you |me )?(?:the |a |an )?(?:final )?(?:ok(?:ay)?|go[- ]?ahead|nod|thumbs up))\b/i;
 const STARTS_WITH_NO = /^(?:please |pls )?(?:(?:we|i|you) (?:really )?)?(?:hate|dislike|don['\u2019]?t|do not|no|not|nothing|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
+
+const THINGS: DimensionId[] = ["deliverables", "features", "content"];
 
 /** "We have a Figma but it's outdated, please don't use it" */
 const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|add|want|need|copy) (?:it|them|that|this|those)\.?$|(?:isn['\u2019]?t|aren['\u2019]?t|not) (?:needed|required|necessary|wanted)\.?$/i;
@@ -132,7 +134,8 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
     unclear.filter((i) => vagueTerms.some((t) => t.category === category && only(t.term) && holds(i, t)));
 
   // "Skip the blog" and a list headed "What we don't need" are decisions. They get a sentence in writing, not a question.
-  const excluded = unclear.filter((i) => i.exclusionFlag);
+  const notOurs = unclear.filter((i) => i.reason === LEFT_ALONE || (i.reason === NOT_YOURS && THINGS.includes(i.dimension)));
+  const excluded = unclear.filter((i) => i.exclusionFlag && !notOurs.includes(i));
   const listed = excluded.filter((i) => i.reason === LEFT_OUT);
   const plain = excluded.filter((i) => !listed.includes(i) && i.reason !== MOVED_FROM && (NOT_REQUIRED.test(i.sourceQuote!) || STARTS_WITH_NO.test(i.sourceQuote!) || ENDS_WITH_NO.test(i.sourceQuote!)));
   const behind = excluded.filter((i) => i.reason === MOVED_FROM);
@@ -148,6 +151,10 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
       : `Please confirm whether ${things} is in or out of this project.`, open, things);
   }
   if (listed.length > 0) ask("left-out", "P1", `We will leave out ${quotes(listed)}, as you asked. Is that right?`, listed, quotes(listed));
+  if (notOurs.length > 0) {
+    const things = quotes(notOurs);
+    ask("not-ours", "P1", `We take it that ${things} ${things.includes('" and "') ? "are" : "is"} not part of our work. Is that right?`, notOurs, things);
+  }
   if (behind.length > 0) ask("moved-from", "P1", `You are moving away from ${quotes(behind)}. What has to come over from it?`, behind, quotes(behind));
   for (const day of daysRefused) ask(`unclear-${day.id}`, "P2", `You wrote ${quotes([day])} next to a no. Is that a date to avoid, or the date to plan for?`, [day], quotes([day]));
   if (plain.length > 0) ask("left-out-plain", "P1", `You wrote ${quotes(plain)}. We will plan it that way. Is that right?`, plain, quotes(plain));
@@ -218,7 +225,7 @@ export function askedAbout(items: AskedItem[], vagueTerms: VagueTerm[]): AskedAb
 
   // Anything the reviewer left Unclear that no other question already covers.
   for (const item of unclear) {
-    if (item.exclusionFlag || (item.dimension === "timeline" && !elsewhere(item)) || guessed.includes(item)) continue;
+    if (item.exclusionFlag || (item.dimension === "timeline" && !elsewhere(item)) || guessed.includes(item) || notOurs.includes(item)) continue;
     if (doubted.some((d) => d.span![0] <= item.span![0] && d.span![1] >= item.span![1])) continue;
     if (isVague(item, "style", "scope", "comparison", "budget")) continue;
     if (item.reason === NOT_YET) {

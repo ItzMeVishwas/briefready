@@ -744,7 +744,7 @@ export function Workspace() {
           onClear={clear}
           onGuide={beginGuide}
         />
-        {reviewed && !loading && step === "review" && walk === null && <GuideOffer onStart={beginGuide} className="lg:bottom-5 lg:left-5" />}
+        {reviewed && !loading && step === "review" && walk === null && <GuideOffer onStart={beginGuide} className="max-sm:bottom-32 max-lg:bottom-20 lg:bottom-5 lg:left-5" />}
         <p role="status" className="sr-only">
           {loading ? "Reviewing the message" : reviewed ? "Review ready" : ""}
         </p>

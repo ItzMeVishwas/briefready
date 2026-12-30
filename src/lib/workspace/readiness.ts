@@ -44,19 +44,21 @@ export interface Citation {
   itemId: string;
   from: number;
   to: number;
+  /** Which line of the brief it proves, counted from 0. */
+  line: number;
 }
 
 /** The proof behind each brief field. A line the user rewrote is theirs, so it cites nothing. */
 export function briefCitations(state: WorkspaceState): Record<DimensionId, Citation[]> {
-  const proven = effectiveItems(state).filter((i) => i.status === "Confirmed" && i.span);
+  const settled = effectiveItems(state).filter((i) => i.status === "Confirmed" && i.label);
   return Object.fromEntries(
     DIMENSION_IDS.map((id) => [
       id,
       state.briefEdits[id] !== undefined
         ? []
-        : proven
+        : settled
             .filter((i) => i.dimension === id)
-            .map((i) => ({ itemId: i.id, from: i.span![0] + 1, to: i.span![1] })),
+            .flatMap((i, line) => (i.span ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
     ]),
   ) as Record<DimensionId, Citation[]>;
 }
