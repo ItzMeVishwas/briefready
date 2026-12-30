@@ -4,16 +4,19 @@ import { MoveHorizontal } from "lucide-react";
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { Segmented } from "@/components/segmented";
+import { Deck } from "./deck";
 
 /** Screenshots of the salon sample in `public/tour`, one pair per step and theme, for a wide window and for a phone. */
 const STEPS = [
-  { id: "review", content: "Review", line: "Every item sits next to the words it came from.", alt: "The workspace. The client’s message is on the left, and a seven-part review with a status for each item is on the right." },
-  { id: "decide", content: "Decide", line: "Open points come one at a time: ask, answer, or take the words as written.", alt: "One open point on screen, with the client’s words lit in the message and three numbered choices." },
-  { id: "brief", content: "Brief", line: "Proven lines carry their place in the message. The rest reads “To be confirmed”.", alt: "The project brief, with the character positions of the proof beside each confirmed line." },
-  { id: "reply", content: "Reply", line: "Your questions become one message. You decide when to send it.", alt: "The questions for the client on the left, and the finished email on the right." },
-  { id: "answer", content: "Answer", line: "What your client sees: one question at a time, and a hint when an answer is too vague.", alt: "The page the client opens. One question with an answer box and a hint, beside the brief as seven slabs." },
+  { id: "review", content: "Review", line: "Every item sits next to the words it came from.", alt: "The workspace. The client’s message is on the left, and a seven-part review with a status for each item is on the right.", look: [24, 24] },
+  { id: "decide", content: "Decide", line: "Open points come one at a time: ask, answer, or take the words as written.", alt: "One open point on screen, with the client’s words lit in the message and three numbered choices.", look: [74, 26] },
+  { id: "brief", content: "Brief", line: "Proven lines carry their place in the message. The rest reads “To be confirmed”.", alt: "The project brief, with the character positions of the proof beside each confirmed line.", look: [66, 30] },
+  { id: "reply", content: "Reply", line: "Your questions become one message. You decide when to send it.", alt: "The questions for the client on the left, and the finished email on the right.", look: [84, 40] },
+  { id: "answer", content: "Answer", line: "What your client sees: one question at a time, and a hint when an answer is too vague.", alt: "The page the client opens. One question with an answer box and a hint, beside the brief as seven slabs.", look: [22, 46] },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
+
+const TITLE = "The whole job on one screen.";
 
 const SIZES = [
   { name: "wide", width: 1440, height: 900, className: "max-sm:hidden", sizes: "(max-width: 80rem) 94vw, 76rem" },
@@ -27,11 +30,10 @@ export function Tour() {
   const step = STEPS.find((s) => s.id === id)!;
 
   return (
-    <section aria-labelledby="tour-title" className="overflow-x-clip border-t py-24 lg:py-32">
-      <div className="page-grid items-end">
-        <h2 data-rise id="tour-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">
-          The whole job on one screen.
-        </h2>
+    <section aria-label={TITLE} className="relative">
+      <Deck shots={STEPS} title={TITLE} className="hidden pinned:block" />
+      <div className="page-grid items-end overflow-x-clip border-t py-24 lg:py-32 pinned:hidden">
+        <h2 data-rise className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-9">{TITLE}</h2>
         <div className="col-span-12 mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Segmented name="tour" label="Step" options={STEPS} value={id} onChange={setId} className="max-sm:w-full" />
           <p aria-live="polite" className="max-w-[60ch] text-base leading-relaxed text-body">{step.line}</p>

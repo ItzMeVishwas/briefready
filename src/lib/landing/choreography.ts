@@ -15,6 +15,8 @@ export function choreograph(root: HTMLElement): () => void {
 
     // The scroll itself strikes out each guess and shears it loose, while the real quotes lock into the brief.
     for (const row of all<HTMLElement>("[data-diff-row]")) {
+      // Where the guesses break on the glass instead, the table is not on the page.
+      if (!row.offsetParent) continue;
       const marks = all<HTMLElement>(`[data-row="${row.dataset.diffRow}"]`);
       const inRow = gsap.utils.selector(row);
       const story = gsap.timeline({

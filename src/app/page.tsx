@@ -1,10 +1,9 @@
-import { Hero } from "@/components/landing/hero";
-import { ClientFills } from "@/components/landing/client-fills";
 import { Check } from "@/components/landing/check";
-import { Footer, Limits, Start } from "@/components/landing/closing";
+import { Footer, Limits } from "@/components/landing/closing";
+import { Hero } from "@/components/landing/hero";
 import { ScrollStory } from "@/components/landing/scroll-story";
-import { SplitDiff } from "@/components/landing/split-diff";
 import { SiteNav } from "@/components/landing/site-nav";
+import { Start } from "@/components/landing/start";
 import { Tour } from "@/components/landing/tour";
 import { PageGate } from "@/components/page-gate";
 import { answerStory } from "@/lib/landing/answer-story";
@@ -16,12 +15,10 @@ export default function LandingPage() {
         <SiteNav />
         <main id="content">
           <Hero />
-          <SplitDiff />
-          <ClientFills beats={answerStory()} />
           <Tour />
           <Check />
           <Limits />
-          <Start />
+          <Start beats={answerStory()} />
         </main>
         <Footer />
       </ScrollStory>

@@ -5,7 +5,7 @@ import { findQuoteSpans } from "@/lib/gate/verifier";
 import { FIGURES, LINKS } from "@/lib/landing/figures";
 import { rulerPath } from "@/lib/landing/ruler";
 import {
-  GATE_SAMPLE, HERO_INVENTED, messagePieces, PII_LINE, piiStory, readClaim, rewriteLine, sharedStory, STORY_SAMPLE, storyRows, topQuestions,
+  GATE_SAMPLE, HERO_INVENTED, heroPhrases, messagePieces, PII_LINE, piiStory, railOf, readClaim, rewriteLine, sharedStory, STORY_SAMPLE, storyRows, topQuestions,
 } from "@/lib/landing/story";
 import { inventedFor } from "@/lib/redteam/invented";
 import { checkShared } from "@/lib/share/shared-brief";
@@ -64,6 +64,29 @@ describe("message pieces in the hero", () => {
     const quoted = pieces.filter((p) => p.quoted).map((p) => p.text);
     expect(quoted).toContain("next week if possible");
     expect(quoted).toHaveLength(rows.flatMap((r) => [...r.confirmed, ...r.unclear]).length);
+  });
+});
+
+describe("where a claim flies in the hero", () => {
+  const rail = (claim: string) => railOf(rows, readClaim(text, claim), claim);
+
+  it("goes to the part that quotes those words", () => {
+    expect(rail("booking form")).toBe(1);
+    expect(rail("next week")).toBe(3);
+  });
+
+  it("goes to a part that is still open when the client never wrote it", () => {
+    for (const claim of ["Online payments", "Budget of $9,000", "x"]) {
+      const { confirmed, unclear } = rows[rail(claim)];
+      expect([...confirmed, ...unclear], claim).toEqual([]);
+    }
+  });
+
+  it("sends each of our own guesses to the part it is about", () => {
+    const guesses = heroPhrases(rows, HERO_INVENTED).filter((p) => p.kind === "invented");
+    expect(guesses.map((g) => [g.text, DIMENSION_IDS[g.rail]])).toEqual([
+      ["Five pages", "deliverables"], ["Online payments", "features"], ["Budget of $2,500", "constraints"],
+    ]);
   });
 });
 

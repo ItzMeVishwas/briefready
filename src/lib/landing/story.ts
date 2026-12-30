@@ -100,6 +100,9 @@ export interface HeroPhrase {
   from: number;
 }
 
+/** The part of the brief each of those guesses would land in, 0 to 6. */
+const GUESS_RAILS = [0, 1, 5, 3];
+
 /** The phrases that travel in the hero, in reading order, with a guess after every second one. */
 export function heroPhrases(rows: StoryRow[], invented: string[]): HeroPhrase[] {
   const real = rows
@@ -110,7 +113,7 @@ export function heroPhrases(rows: StoryRow[], invented: string[]): HeroPhrase[] 
     .sort((a, b) => a.from - b.from);
   return real.flatMap((entry, i): HeroPhrase[] => {
     const guess = i % 2 === 1 ? invented[(i - 1) / 2] : undefined;
-    return guess ? [entry, { text: guess, from: 0, kind: "invented", rail: (i * 3 + 1) % 7 }] : [entry];
+    return guess ? [entry, { text: guess, from: 0, kind: "invented", rail: GUESS_RAILS[(i - 1) / 2] ?? 0 }] : [entry];
   });
 }
 
@@ -142,6 +145,14 @@ export interface GateReading {
   mentioned: boolean;
   /** Nothing but words such as "with a", which any message contains. */
   common: boolean;
+}
+
+/** The part of the brief a thrown claim flies at: the one that quotes those words, or else one that is still open. */
+export function railOf(rows: StoryRow[], { span }: Pick<GateReading, "span">, claim: string): number {
+  const quoted = span ? rows.findIndex((row) => [...row.confirmed, ...row.unclear].some((q) => q.from - 1 < span[1] && span[0] < q.to)) : -1;
+  if (quoted >= 0) return quoted;
+  const open = rows.flatMap((row, i) => (row.confirmed.length + row.unclear.length === 0 ? [i] : []));
+  return open.length > 0 ? open[claim.length % open.length] : 0;
 }
 
 /** Puts one typed claim through the gate that every review uses. */

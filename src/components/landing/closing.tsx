@@ -1,6 +1,5 @@
 import { FIGURES, LINKS } from "@/lib/landing/figures";
 import { cn } from "@/lib/utils";
-import { Actions } from "./cta";
 
 const { total, confirmed, held, skipped } = FIGURES.refusals;
 const OUTCOMES = [
@@ -26,7 +25,7 @@ const FACTS: Array<[string, string]> = [
 /** What was measured, what it still gets wrong, and what stands behind it. */
 export function Limits() {
   return (
-    <section id="limits" aria-labelledby="limits-title" className="scroll-mt-15 border-t py-24 lg:py-36">
+    <section id="limits" aria-labelledby="limits-title" className="scroll-mt-15 border-t py-24 lg:py-32">
       <div className="page-grid">
         <h2 data-rise id="limits-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-8">
           We tried to fool it. {confirmed} of {total} got through.
@@ -64,19 +63,6 @@ export function Limits() {
             ))}
           </dl>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export function Start() {
-  return (
-    <section aria-labelledby="start-title" className="border-t py-24 lg:py-36">
-      <div className="page-grid items-end gap-y-10">
-        <h2 data-rise id="start-title" className="display col-span-12 text-[clamp(2.25rem,5.6vw,5rem)] lg:col-span-8">
-          Bring the message you’re not sure how to quote.
-        </h2>
-        <Actions className="col-span-12 lg:col-span-4 lg:flex-col" />
       </div>
     </section>
   );

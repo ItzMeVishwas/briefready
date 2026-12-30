@@ -3,9 +3,10 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 /* A laptop window: wide, but with little height left under the browser's own bars. */
 @custom-variant short (@media (width >= 80rem) and (height < 50rem));
-/* Room for a scene that stays in place while the page scrolls, and a reader who does not mind it. `client-fills.tsx` asks the same. */
+/* Room for a scene that stays in place while the page scrolls, and a reader who does not mind it. `story.tsx` asks the same. */
 @custom-variant pinned (@media (width >= 64rem) and (height >= 36rem) and (prefers-reduced-motion: no-preference));
 
 @theme inline {
@@ -382,6 +383,12 @@
   }
 }
 
+/* A picture of the glass, which runs out into the page instead of ending at an edge. */
+@utility fade-out {
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 93%, transparent), linear-gradient(transparent, #000 5%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+
 /* A line of a headline that rises from behind its own baseline. The space for it is there from the start. */
 @utility line-mask {
   display: block;
@@ -452,7 +459,15 @@
   box-decoration-break: clone;
   transition:
     background-color 150ms ease-out,
+    text-decoration-color 150ms ease-out,
     box-shadow 150ms ease-out;
+}
+/* A quoted phrase whose copy has not left for the glass yet. */
+@utility evidence-waits {
+  &[data-waiting] {
+    background: transparent;
+    text-decoration-color: transparent;
+  }
 }
 @utility evidence-confirmed {
   --mark-bg: var(--confirmed-surface);

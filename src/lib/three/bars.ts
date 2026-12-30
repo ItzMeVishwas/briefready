@@ -1,11 +1,20 @@
-import { CanvasTexture, LinearMipmapLinearFilter, ShaderMaterial, Vector2, Vector3 } from "three";
+import { CanvasTexture, LinearMipmapLinearFilter, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import type { Palette } from "./palette";
 import { STUDIO, studioUniforms } from "./studio";
 import { inTwo } from "./words";
 
 export const BARS = 7;
-/** Half of a bar's width, height and depth. */
-export const HALF = new Vector3(3.25, 0.29, 1.15);
+/** What a bar measures, and where its words stand in it. Places are in pixels of a row that is 160 high. */
+export interface Shape {
+  /** Half of a bar's width, height and depth. */
+  half: Vector3;
+  gap: number;
+  name: { size: number; x: number; y: number };
+  line: { size: number; x: number; y: number };
+}
+export const WIDE: Shape = { half: new Vector3(3.25, 0.29, 1.15), gap: 0.2, name: { size: 44, x: 62, y: 96 }, line: { size: 84, x: 540, y: 80 } };
+/** For a phone: shorter bars, with the name of the part above what the client said. */
+export const TALL: Shape = { half: new Vector3(1.72, 0.36, 0.8), gap: 0.14, name: { size: 34, x: 34, y: 48 }, line: { size: 66, x: 34, y: 106 } };
 const EDGE = 0.05;
 /** How deep behind the front face the words are engraved. */
 const DEEP = 0.16;
@@ -28,8 +37,13 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   uniform vec3 uMiddle[${BARS}];
   uniform vec3 uTone[${BARS}];
-  /** x: how much of it is glass. y: how far light has come from its left end. z: how brightly its edges are lit. */
-  uniform vec3 uState[${BARS}];
+  /** x: how much of it is glass. y: how far light has come from its left end. z: how brightly its edges are lit. w: how much of it is there. */
+  uniform vec4 uState[${BARS}];
+  /** Where something struck its front face. x: the place along it. y: seconds since. z: how strongly. w: whether its gap is named. */
+  uniform vec4 uMark[${BARS}];
+  uniform vec3 uStruck[${BARS}];
+  /** The colour of all the light in the glass. */
+  uniform vec3 uSum;
   uniform vec3 uHalf;
   uniform float uFloor;
   uniform float uPixel;
@@ -43,6 +57,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uPool;
   uniform float uDark;
   uniform float uLamp;
+  uniform float uDrift;
   uniform vec3 uPale;
   varying vec3 vPlace;
   ${STUDIO}
@@ -69,7 +84,23 @@ const FRAGMENT = /* glsl */ `
   /** The room, with one wide lamp behind the bars. Their tops mirror it, which is what shows them to be polished. */
   vec3 room(vec3 dir) {
     vec2 at = vec2(atan(dir.x, -dir.z) - uLight.x * 0.12, asin(clamp(dir.y, -1.0, 1.0)));
-    return studio(dir) + uKey * lamp(at, vec2(0.12, 0.42), vec2(0.62, 0.13), 0.2) * uLamp;
+    // Glass spreads the colours a little, which shows at the ends of a highlight.
+    vec2 spread = vec2(0.05, 0.022);
+    vec3 wide = vec3(lamp(at + spread, vec2(0.12, 0.42), vec2(0.62, 0.13), 0.16), lamp(at, vec2(0.12, 0.42), vec2(0.62, 0.13), 0.16), lamp(at - spread, vec2(0.12, 0.42), vec2(0.62, 0.13), 0.16));
+    return studio(dir) + uKey * wide * uLamp;
+  }
+  /** Light gathered by the glass, as it lies on the floor in front of it. */
+  float caustic(vec2 at) {
+    vec2 p = mod(at * 1.45, 6.28318) - 250.0;
+    vec2 i = p;
+    float c = 1.0;
+    for (int n = 0; n < 4; n++) {
+      float t = uDrift * (1.0 - 3.5 / float(n + 1));
+      i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+      c += 1.0 / length(vec2(p.x / (sin(i.x + t) * 200.0), p.y / (cos(i.y + t) * 200.0)));
+    }
+    c = 1.17 - pow(c / 4.0, 1.4);
+    return clamp(pow(abs(c), 8.0), 0.0, 1.0);
   }
   /** The outward direction of the surface, rounded where two faces meet. */
   vec3 surface(vec3 at) {
@@ -87,7 +118,7 @@ const FRAGMENT = /* glsl */ `
     // The client's words slide in from the end where the light enters.
     float slid = uv.x + (1.0 - uState[bar].y) * 0.16;
     float said = textureLod(uWords, vec2(slid, uv.y), uWordsLod + blur).g * step(slid, 1.0);
-    return vec3(ink.r, said * shown, ink.b * (1.0 - shown));
+    return vec3(ink.r, said * shown, ink.b * (1.0 - shown) * uMark[bar].w) * uState[bar].w;
   }
 
   void main() {
@@ -111,8 +142,13 @@ const FRAGMENT = /* glsl */ `
           vec2 under = max(abs(from.xz) - uHalf.xz * 0.9, 0.0);
           float beneath = exp(-dot(under, under) * 5.0) * uShine;
           // Light through glass brightens a dark floor, and tints a pale one.
-          vec3 dim = uDesk + uPool * lit * uShine * 0.45 + uTone[0] * beneath * uShine * 0.16;
-          vec3 pale = uDesk * mix(vec3(1.0), mix(uTone[0], vec3(1.0), 0.72), beneath * 0.55 + lit * uShine * 0.1);
+          vec3 dim = uDesk + uPool * lit * uShine * 0.45 + uSum * beneath * uShine * 0.2;
+          vec3 pale = uDesk * mix(vec3(1.0), mix(uSum, vec3(1.0), 0.72), beneath * 0.55 + lit * uShine * 0.1);
+          // The lamp stands behind the bars, so what they gather falls towards the reader.
+          vec2 fall = vec2(from.x * 0.24, (from.z - uHalf.z - 0.9) * 0.62);
+          float web = uShine > 0.12 ? caustic(from.xz * vec2(1.0, 1.5)) * exp(-dot(fall, fall) * 1.5) * uShine : 0.0;
+          dim += mix(uSum, uPale, 0.45) * web * 0.55;
+          pale = mix(pale, mix(uSum, vec3(1.0), 0.35), web * 0.5);
           color += left * mix(pale, dim, uDark);
           // What the floor gives back is fainter the straighter one looks at it, and fades towards its far end.
           left *= mix(0.2, 0.7, pow(1.0 + dir.y, 3.0)) * lit;
@@ -131,7 +167,7 @@ const FRAGMENT = /* glsl */ `
         if (mirrored) left *= exp(-(from.y - uFloor) * 0.5);
         bar = next;
         vec3 at = from - uMiddle[bar];
-        vec3 state = uState[bar];
+        vec4 state = uState[bar];
         vec3 normal = surface(at);
         float facing = clamp(-dot(normal, dir), 0.0, 1.0);
         float shine = (0.05 + 0.95 * pow(1.0 - facing, 5.0)) * state.x;
@@ -139,7 +175,15 @@ const FRAGMENT = /* glsl */ `
         // The cut edge: a fine line, dashed while the bar is open.
         float line = 1.0 - smoothstep(uPixel * 0.7, uPixel * 1.9, toEdge(at));
         float dash = step(fract((at.x + at.z + at.y) * 3.2), 0.56);
-        float drawn = line * mix(dash * mix(0.5, 0.95, state.z), 0.62, state.x);
+        float drawn = line * mix(dash * mix(0.5, 0.95, state.z), 0.62, state.x) * state.w;
+        vec4 mark = uMark[bar];
+        if (mark.z > 0.001 && normal.z > 0.5) {
+          // A ring runs along the face from where it was struck.
+          vec2 off = at.xy - vec2(mark.x, 0.0);
+          float away = length(off);
+          float ring = exp(-pow((away - mark.y * 5.0) * 2.6, 2.0)) * 0.7 + exp(-away * away * 1.4 - mark.y * 5.0);
+          color += left * uStruck[bar] * ring * mark.z;
+        }
         color += left * mix(uTone[bar], uPale, state.x * 0.55) * drawn;
         left *= (1.0 - shine) * (1.0 - drawn);
         dir = normalize(mix(dir, refract(dir, normal, 1.0 / 1.46), state.x));
@@ -147,7 +191,7 @@ const FRAGMENT = /* glsl */ `
       }
 
       vec3 at = from - uMiddle[bar];
-      vec3 state = uState[bar];
+      vec4 state = uState[bar];
       vec3 tone = uTone[bar];
       vec3 reach = (sign(dir) * uHalf - at) / (dir + sign(dir) * 1e-5);
       float path = max(0.0, min(reach.x, min(reach.y, reach.z)));
@@ -169,7 +213,7 @@ const FRAGMENT = /* glsl */ `
       vec3 glow = (mix(tone, uPale, 0.22) * rim * 0.24 + tone * (path * 0.016 + 0.012)) * swept * glass * (1.0 + state.z * 0.8) * mix(0.35, 1.0, uDark);
       color += left * glow;
       left *= mix(vec3(1.0), exp(-(1.0 - tone) * path * mix(0.13, 0.42, uDark) * swept) * 0.985, glass);
-      color += left * tone * (0.02 + state.z * 0.03) * (1.0 - glass);
+      color += left * tone * (0.02 + state.z * 0.03) * (1.0 - glass) * state.w;
 
       vec3 wall = surface(end);
       vec3 out_ = refract(dir, -wall, 1.46);
@@ -181,7 +225,7 @@ const FRAGMENT = /* glsl */ `
       }
       float line = 1.0 - smoothstep(uPixel * 0.7, uPixel * 1.9, toEdge(end));
       float dash = step(fract((end.x + end.z + end.y) * 3.2), 0.56);
-      float drawn = line * mix(dash * 0.22, 0.2, glass);
+      float drawn = line * mix(dash * 0.22, 0.2, glass) * state.w;
       color += left * mix(tone, uPale, glass * 0.4) * drawn;
       left *= 1.0 - drawn;
       dir = normalize(mix(dir, out_, glass));
@@ -198,24 +242,27 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
+/** One bar as the shader sees it. What the parts of `state` and `mark` mean stands beside their uniforms. */
 export interface Bar {
   middle: Vector3;
   tone: Vector3;
-  /** x: how much of it is glass. y: how far light has come from its left end. z: how brightly its edges are lit. */
-  state: Vector3;
+  state: Vector4;
+  mark: Vector4;
+  struck: Vector3;
 }
 
 export class Glass extends ShaderMaterial {
   readonly bars: Bar[];
 
-  constructor(palette: Palette, words: Words, light: Vector2, dark: { value: number }, lamp: { value: number }) {
-    const bars = Array.from({ length: BARS }, () => ({ middle: new Vector3(), tone: new Vector3(), state: new Vector3() }));
+  constructor(palette: Palette, shape: Shape, words: Words, light: Vector2, dark: { value: number }, lamp: { value: number }) {
+    const bars = Array.from({ length: BARS }, () => ({ middle: new Vector3(), tone: new Vector3(), state: new Vector4(), mark: new Vector4(), struck: new Vector3() }));
     super({
       vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true,
       uniforms: {
         ...studioUniforms(palette, light),
         uMiddle: { value: bars.map((b) => b.middle) }, uTone: { value: bars.map((b) => b.tone) }, uState: { value: bars.map((b) => b.state) },
-        uHalf: { value: HALF }, uFloor: { value: 0 }, uPixel: { value: 0.01 }, uShine: { value: 0 },
+        uMark: { value: bars.map((b) => b.mark) }, uStruck: { value: bars.map((b) => b.struck) }, uSum: { value: new Vector3() }, uDrift: { value: 0 },
+        uHalf: { value: shape.half }, uFloor: { value: 0 }, uPixel: { value: 0.01 }, uShine: { value: 0 },
         uWords: { value: words }, uWordsLod: { value: 0 },
         uDesk: { value: palette.desk }, uInk: { value: palette.ink }, uSoft: { value: palette.softInk }, uGap: { value: palette.gap }, uPool: { value: palette.pool }, uDark: dark, uLamp: lamp, uPale: { value: palette.strip },
       },
@@ -225,25 +272,33 @@ export class Glass extends ShaderMaterial {
 }
 
 const ROW = 160;
-const PER_UNIT = ROW / (HALF.y * 2);
 
 /** What is engraved in each bar. Its name is drawn in red, the client's words in green and the gap in blue, so the glass can tell them apart. */
 export class Words extends CanvasTexture {
-  readonly perUnit = PER_UNIT;
+  /** Pixels for one unit of the scene. */
+  readonly perUnit: number;
   private readonly pen: CanvasRenderingContext2D;
 
-  constructor(private readonly fonts: { client: string; ui: string }) {
+  constructor(private readonly shape: Shape, private readonly fonts: { client: string; ui: string }) {
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(HALF.x * 2 * PER_UNIT);
+    const perUnit = ROW / (shape.half.y * 2);
+    canvas.width = Math.round(shape.half.x * 2 * perUnit);
     canvas.height = ROW * BARS;
     super(canvas);
     this.minFilter = LinearMipmapLinearFilter;
     this.anisotropy = 8;
+    this.perUnit = perUnit;
     this.pen = canvas.getContext("2d")!;
   }
 
+  /** Where the client's words start in a bar, how high their line stands and how large they are, in units of the scene. */
+  get start() {
+    const { line, half } = this.shape;
+    return { x: line.x / this.perUnit - half.x, y: half.y - line.y / this.perUnit, size: line.size / this.perUnit };
+  }
+
   write(bar: number, name: string, line: string | null, gap: string) {
-    const { pen, fonts } = this;
+    const { pen, fonts, shape } = this;
     const { width } = pen.canvas;
     const top = bar * ROW;
     pen.save();
@@ -253,13 +308,13 @@ export class Words extends CanvasTexture {
     pen.globalCompositeOperation = "lighter";
     pen.textBaseline = "alphabetic";
     pen.fillStyle = "#f00";
-    pen.font = `500 44px ${fonts.ui}`;
-    pen.fillText(name, 62, top + 96);
-    const start = 540;
-    const room = width - start - 62;
+    pen.font = `500 ${shape.name.size}px ${fonts.ui}`;
+    pen.fillText(name, shape.name.x, top + shape.name.y);
+    const { x: start, y: middle, size: full } = shape.line;
+    const room = width - start - shape.name.x;
     pen.fillStyle = "#00f";
-    pen.font = `500 56px ${fonts.ui}`;
-    pen.fillText(gap, start, top + 99);
+    pen.font = `500 ${Math.round(full * 0.66)}px ${fonts.ui}`;
+    pen.fillText(gap, start, top + middle + full * 0.23);
     if (line) {
       pen.fillStyle = "#0f0";
       const wide = (size: number) => (text: string) => {
@@ -267,11 +322,11 @@ export class Words extends CanvasTexture {
         return pen.measureText(text).width;
       };
       // One row if it fits in letters that are still easy to read, and otherwise two.
-      const alone = Math.min(84, (84 * room) / wide(84)(line));
-      const rows = alone < 62 ? inTwo(line, wide(84)) : [line];
-      const size = rows.length === 1 ? alone : Math.min(52, (84 * room) / Math.max(...rows.map(wide(84))));
+      const alone = Math.min(full, (full * room) / wide(full)(line));
+      const rows = alone < full * 0.74 ? inTwo(line, wide(full)) : [line];
+      const size = rows.length === 1 ? alone : Math.min(full * 0.62, (full * room) / Math.max(...rows.map(wide(full))));
       pen.font = `400 ${size}px ${fonts.client}`;
-      rows.forEach((row, i) => pen.fillText(row, start, top + 80 + size * (0.28 + (i - (rows.length - 1) / 2) * 1.06)));
+      rows.forEach((row, i) => pen.fillText(row, start, top + middle + size * (0.28 + (i - (rows.length - 1) / 2) * 1.06)));
     }
     pen.restore();
     this.needsUpdate = true;

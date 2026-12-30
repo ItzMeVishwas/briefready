@@ -39,6 +39,10 @@ interface StageOptions {
   onProgress?: (at: number) => void;
   /** The mouse has come to rest on another part of the scene, or a finger has tapped one. */
   onPick?: (part: number) => void;
+  /** How much of the stage has to be on screen before the scene starts to play, 0 to 1. */
+  startAt?: number;
+  /** How many pixels further the canvas reaches than the stage, behind the text there, so nothing is cut off at its edge. */
+  room: { above: number; below: number };
 }
 
 export interface Stage {
@@ -52,8 +56,6 @@ export interface Stage {
 }
 
 const MAX_PIXEL_RATIO = 2;
-/** The canvas goes on for this many pixels around the stage, behind the text there, so nothing is cut off at its edge. */
-const ROOM = { above: 56, below: 88 };
 /** Slower than about 30 frames a second, so draw fewer pixels. */
 const SLOW_FRAME_MS = 34;
 
@@ -64,10 +66,10 @@ const SLOW_FRAME_MS = 34;
  * Next.js hides a page rather than unmounting it, and runs effects again when it returns. A canvas
  * whose context was released can never draw again, so each run makes a new one.
  */
-export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress, onPick }: StageOptions): Stage {
+export function mountStage(host: HTMLElement, build: () => StageScene, { onStatus, onMotion, onProgress, onPick, startAt = 0, room }: StageOptions): Stage {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = `position:absolute;left:0;top:-${ROOM.above}px;width:100%;height:calc(100% + ${ROOM.above + ROOM.below}px);display:block;pointer-events:none`;
+  canvas.style.cssText = `position:absolute;left:0;top:-${room.above}px;width:100%;height:calc(100% + ${room.above + room.below}px);display:block;pointer-events:none`;
 
   let renderer: WebGLRenderer;
   try {
@@ -94,6 +96,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   let glideTo: number | null = null;
   let motion: Motion = "playing";
   let onScreen = true;
+  let started = startAt === 0;
   let drawn = false;
   let compiled = false;
   /** A graphics driver turned down one of the scene's programs, so part of it would be missing. */
@@ -121,7 +124,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
         time = glideTo;
         glideTo = null;
       }
-    } else if (motion === "playing") time = Math.min(time + step, stage.duration);
+    } else if (motion === "playing" && started) time = Math.min(time + step, stage.duration);
     const follow = 1 - Math.exp(-Math.min(gap, 50) / 220);
     pointer.x += (goal.x - pointer.x) * follow;
     pointer.y += (goal.y - pointer.y) * follow;
@@ -140,7 +143,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     if (over) point(over);
     if (motion === "playing" || busy) easeOff(gap);
     const settling = Math.abs(goal.x - pointer.x) + Math.abs(goal.y - pointer.y) > 0.004;
-    if (motion === "playing" || glideTo !== null || busy || settling) schedule();
+    if ((motion === "playing" && started) || glideTo !== null || busy || settling) schedule();
     else last = 0;
   };
   const point = ({ x, y }: Pointer) => {
@@ -198,16 +201,17 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   const resized = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    renderer.setSize(width, height + ROOM.above + ROOM.below, false);
-    stage.resize(width, height, ROOM);
+    renderer.setSize(width, height + room.above + room.below, false);
+    stage.resize(width, height, room);
     schedule();
   });
   resized.observe(host);
   const seen = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
+    if (entry.intersectionRatio >= startAt) started = true;
     if (onScreen) schedule();
     else pause();
-  });
+  }, { threshold: [0, startAt] });
   seen.observe(host);
 
   const onVisibility = () => (document.hidden ? pause() : schedule());

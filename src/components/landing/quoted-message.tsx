@@ -1,7 +1,7 @@
 import type { StoryRow } from "@/lib/landing/story";
 import { cn } from "@/lib/utils";
 
-/** The client's message with every quoted phrase marked. `data-row` ties a mark to its row in the diff. */
+/** The client's message with every quoted phrase marked. `data-row` ties a mark to its row in the diff, and `data-from` to its phrase in the 3D scene. */
 export function QuotedMessage({ text, rows, chosen, className }: {
   text: string;
   rows: StoryRow[];
@@ -20,7 +20,7 @@ export function QuotedMessage({ text, rows, chosen, className }: {
       {marks.map((m, i) => (
         <span key={m.from}>
           {text.slice(marks[i - 1]?.to ?? 0, m.from - 1)}
-          <mark data-row={m.row} className={cn("evidence text-inherit", m.kind, chosen === m.from && "evidence-active")}>{m.text}</mark>
+          <mark data-row={m.row} data-from={m.from} className={cn("evidence evidence-waits text-inherit", m.kind, chosen === m.from && "evidence-active")}>{m.text}</mark>
         </span>
       ))}
       {text.slice(marks.at(-1)?.to ?? 0)}
