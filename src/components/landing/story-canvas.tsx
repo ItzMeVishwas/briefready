@@ -42,7 +42,7 @@ interface Props {
   onControls?: (controls: StoryControls | null) => void;
 }
 
-/** Past this much of the opening the reader is on to the answers, so the message is finished at once. */
+/** Where one scene stays for the whole story: past this much of the opening the reader is on to the answers, so the message is finished at once. */
 const HURRY = 0.3;
 
 export function StoryCanvas({ phrases, beats, beat, guesses, gone, tried, seen, wide, opening, onStatus, onMotion, onProgress, onPick, onControls }: Props) {
@@ -103,7 +103,7 @@ export function StoryCanvas({ phrases, beats, beat, guesses, gone, tried, seen, 
       let started = false;
       let hurried = false;
       const follow = () => {
-        const on = gone.get() > HURRY;
+        const on = wide && gone.get() > HURRY;
         turn({ gone: gone.get(), tried: tried.get(), seen: seen.get() });
         if (on && !hurried) stage.seek(1, started);
         hurried = on;

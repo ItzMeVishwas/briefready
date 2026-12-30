@@ -183,6 +183,7 @@ These features run in the browser. None of them calls an AI model.
 | Copy as Markdown | Confirmed scope, open points, exclusions, exact quotes with their positions, and ranked questions, ready for a document or a ticket. |
 | Copy JSON Receipt | The same as structured data, with the engine and the message fingerprint, for other software to read. |
 | Recent reviews | The last five reviews and your edits to them, in this browser only. **Clear Session** removes them, and you have 20 seconds to undo that. |
+| Guide | **Show Me Around** lights up one part of the page at a time and says what to press: four short steps on the first page, five in the workspace. It asks once, never blocks the page, and starts again from the compass at the top. Your browser keeps only that it has asked, as it keeps your theme and column width, and Clear Session leaves those three alone. |
 
 Code: `src/lib/redteam/`, `src/lib/workspace/`, `src/components/evidence-tether.tsx`.
 

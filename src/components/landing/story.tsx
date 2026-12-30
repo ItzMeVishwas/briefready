@@ -2,7 +2,7 @@
 
 import { motion as move, useInView, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { useCalm, useGraphics, useMedia } from "@/lib/client/media";
 import { useTurn } from "@/lib/client/turns";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
@@ -44,6 +44,9 @@ export function Story({ message, rows, invented, beats, children }: {
   const calm = useCalm();
   const able = useGraphics();
   const wide = useMedia(PINNED);
+  const place = useRef<HTMLDivElement>(null);
+  /** On a phone the scene lies under the first screen. It is built when the reader gets there, and plays from the start. */
+  const reached = useInView(place, { once: true, margin: "0px 0px -14% 0px" });
   const turn = useTurn("gate", useInView(track, { initial: true, margin: "50% 0px" }));
   const [status, setStatus] = useState<StageStatus>("loading");
   const [motion, setMotion] = useState<Motion>("playing");
@@ -85,17 +88,28 @@ export function Story({ message, rows, invented, beats, children }: {
     // A scene that is built again starts from the message, with nothing chosen in it.
     if (!next) setSubject(null);
   }, []);
-  /** The words of the message light up as their copies leave for the glass. Sixty renders a second would be wasted on that. */
+  /** How far the scene is. The slider is moved by hand, because sixty renders a second would be wasted on it. */
+  const reachedAt = useRef(0);
+  const showPlace = useCallback(() => {
+    const input = slider.current;
+    if (!input || input.matches(":active")) return;
+    const place = reachedAt.current;
+    input.value = String(place);
+    input.style.setProperty("--at", String(place));
+    if (input.getAttribute("aria-valuetext") !== placeName(place)) input.setAttribute("aria-valuetext", placeName(place));
+  }, []);
+  /** The words of the message light up as their copies leave for the glass. */
   const follow = useCallback((place: number, leaves: number[]) => {
     phrases.forEach(({ from }, i) => {
       if (from) opening.current?.querySelector(`[data-from="${from}"]`)?.toggleAttribute("data-waiting", place < leaves[i]);
     });
-    const input = slider.current;
-    if (!input || input.matches(":active")) return;
-    input.value = String(place);
-    input.style.setProperty("--at", String(place));
-    if (input.getAttribute("aria-valuetext") !== placeName(place)) input.setAttribute("aria-valuetext", placeName(place));
-  }, [phrases]);
+    reachedAt.current = place;
+    showPlace();
+  }, [phrases, showPlace]);
+  // The slider comes with the scene, which may have been moved on before that.
+  useEffect(() => {
+    if (live) showPlace();
+  }, [live, showPlace]);
   const choose = useCallback((phrase: number) => {
     setSubject({ phrase });
     controls.current?.focus(phrase);
@@ -107,7 +121,7 @@ export function Story({ message, rows, invented, beats, children }: {
     controls.current?.throwClaim(sent, reading.verdict, railOf(rows, reading, sent));
   };
 
-  const canvas = calm === false && able && turn && wide !== null && (
+  const canvas = calm === false && able && turn && (wide || (wide === false && reached)) && (
     <div className={cn("absolute inset-0 transition-opacity duration-500", !live && "opacity-0")}>
       <StoryCanvas
         phrases={phrases}
@@ -154,7 +168,7 @@ export function Story({ message, rows, invented, beats, children }: {
               </blockquote>
             </figure>
           </div>
-          <div data-guide="scene" className="relative col-span-12 h-[29rem] self-stretch max-lg:-mx-[clamp(1.25rem,4vw,3rem)] lg:col-span-7 lg:h-auto pinned:pointer-events-none">
+          <div ref={place} data-guide="scene" className="relative col-span-12 h-[29rem] self-stretch max-lg:-mx-[clamp(1.25rem,4vw,3rem)] lg:col-span-7 lg:h-auto pinned:pointer-events-none">
             {!wide && canvas}
             {(shown === "static" || shown === "unavailable") && <Still of="brief" className="absolute inset-0 size-full" />}
           </div>

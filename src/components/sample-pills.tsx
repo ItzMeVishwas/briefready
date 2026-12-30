@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import { cn } from "@/lib/utils";
 import { ActivePill } from "./segmented";
@@ -12,8 +13,10 @@ interface Props {
 
 /** The four sample messages. One click fills the box and reviews it. */
 export function SamplePills({ draft, onSample, className }: Props) {
+  const id = useId();
   return (
-    <div role="group" aria-label="Samples" className={cn("flex shrink-0 flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2", className)}>
+    <div role="group" aria-labelledby={id} className={cn("flex shrink-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2", className)}>
+      <span id={id} className="mr-1 text-body max-sm:col-span-2">Try a sample</span>
       {SAMPLES.map((s) => (
         <button
           key={s.id}
