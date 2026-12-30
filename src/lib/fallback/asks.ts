@@ -50,8 +50,8 @@ const OPENING = /^(?:(?:an?|the|some|any|also|to|you to|someone to|new|be|have|g
 /** The start of another sentence, a person or a judgement. None of these is a thing to build. */
 const NOT_A_THING = /^(?:i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/i;
 
-/** "The old one looks dated" and "it has to be easy" are remarks. */
-const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$)/i;
+/** "The old one looks dated" and "it has to be easy" are remarks, and "comments should be switched off" names nothing to build. */
+const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$|(?:(?:switched|turned) off|disabled)(?: (?:please|entirely|completely|everywhere|for now|for good))?$)/i;
 
 const THINGS: DimensionId[] = ["deliverables", "features", "content"];
 const MATERIAL = /^(?:logo|photos?|pictures?|images?|text|copy|content)$/i;

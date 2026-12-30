@@ -80,6 +80,18 @@ const NOT_SURE_AFTER = /^[^.!?\n]{0,35}?(?<![\p{L}])(?:i'?m|we'?re|i am|we are|h
 const NOT_SURE_BEFORE = after("not (?:so |really |entirely |quite |100% |too )?sure (?:about|of|on)", "but|please|then|so|also|definitely|is|are");
 /** "I don't know if we need a blog" */
 const NOT_KNOWN_BEFORE = after("(?:don'?t|do not) (?:really |even |actually )?know (?:if|whether|about)", "but|please|then|so|also|definitely");
+/** "Google Play is off the table", "a wishlist would be overkill", "the guest book idea got rejected": named first, then dismissed. */
+const SOFTENED = "(?: (?:just|really|honestly|probably|totally|completely|simply|frankly|also|now|kind of|sort of|a bit))*";
+const DISMISSED =
+  `(?:(?:is|are|was|were|feels?|seems?|sounds?|looks?|(?:would|will|'d|'ll)${SOFTENED} (?:be|feel|seem))${SOFTENED} ` +
+  "(?:pointless|unnecessary|needless|superfluous|overkill|excessive|off the (?:table|cards)|out of the question|an? (?:(?:total|complete|big|huge) )?(?:waste of (?:money|time|space|effort)|no[- ]go|non[- ]starter)|more (?:trouble|hassle|effort|work) than it'?s worth)" +
+  "|(?:got|was|were|has been|have been) (?:rejected|refused|declined|turned down|voted down|(?:the |a )?thumbs down))(?![\\p{L}])";
+const DISMISSED_AFTER = new RegExp(`^(?: (?:idea|plan|page|section|feature|option|suggestion|thing))? ${DISMISSED}`, "u");
+const DISMISSED_INSIDE = new RegExp(`(?<![\\p{L}])${DISMISSED}`, "u");
+/** "Tell us when a payment was rejected" speaks of what happens on the site. */
+const HAPPENS_THERE = /(?<![\p{L}])(?:when(?:ever)?|if|once|until|after|in case|which|that|why)(?![\p{L}])/u;
+/** "Comments should be switched off". Switched off at night, or on phones, is something to build. */
+const OFF_FOR_GOOD = /^ (?:should|must|can|needs? to|has to|have to) (?:be|stay|remain) (?:(?:switched|turned) off|disabled)(?=\s*(?:$|[,;]| (?:please|entirely|completely|everywhere|for now|for good)(?![\p{L}])))/u;
 const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
 
 /**
@@ -105,6 +117,7 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
     const question = normalizeText(text.slice(from, to)).norm;
     if (!ASKS_FOR_WORK.test(question) && !STATES_A_NEED.test(question)) return "undecided";
   }
+  if (OFF_FOR_GOOD.test(rest) || (!HAPPENS_THERE.test(before) && (DISMISSED_AFTER.test(rest) || DISMISSED_INSIDE.test(quoted)))) return "mentioned";
   if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
   if (MENTIONED.test(before) || TURNED_DOWN.test(normalizeText(text.slice(start, end)).norm) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
