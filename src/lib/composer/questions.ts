@@ -46,13 +46,14 @@ const AMOUNT = new RegExp(
   "i",
 );
 const SIGNS_OFF = /\b(?:sign(?:s|ed|ing)?[- ]?(?:it |this |them )?off|approv(?:e|es|ed|al)|final say)\b/i;
-const STARTS_WITH_NO = /^(?:please |pls )?(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
+const STARTS_WITH_NO = /^(?:please |pls )?(?:(?:we|i|you) (?:really )?)?(?:hate|dislike|don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never|leave out|drop|remove|live without)\b/i;
 
 /** "We have a Figma but it's outdated, please don't use it" */
 const ENDS_WITH_NO = /\b(?:don['\u2019]?t|do not) (?:use|touch|change|include|add|want|need|copy) (?:it|them|that|this|those)\.?$|(?:isn['\u2019]?t|aren['\u2019]?t|not) (?:needed|required|necessary|wanted)\.?$/i;
 /** "Salesforce but it's too expensive" */
 const TOO_MUCH = /\b(?:too (?:expensive|pricey|costly|much|complicated|big|slow)|overpriced)\b/i;
 const EASY = /^easy/i;
+const UNMEASURED = /^(?:seo|speed|performance|quality|good seo|great seo|strong seo)\b/i;
 const NAMES_A_DESIGN = /^(?:just |exactly |something )?(?:like|similar to) /i;
 const SUPPLIED_BY = /\b(?:provided|supplied|written|sent) by\b/i;
 
@@ -71,7 +72,7 @@ const REPAIR = /\b(?:fix(?:ed|es|ing)?|repair|slow|slowly|broken|bugs?|errors?|c
 
 const LAUNCHES = /\b(?:launch|live|ready|deadline|finish|done|complete|publish|release|deliver|due)/i;
 
-const NOT_DUE = /^(?:(?:the|our|my|we|i|you|he|she|they|it|getting)\b|we['\u2019]re|i['\u2019]m).*\b(?:until|busy|away|on leave|married|wedding|conference|festival|meets?|meeting|birthday|anniversary|will provide|will send)\b/i;
+const NOT_DUE = /^(?:(?:the|our|my|we|i|you|he|she|they|it|getting)\b|we['\u2019]re|i['\u2019]m).*\b(?:until|busy|away|on leave|married|wedding|conference|festival|meets?|meeting|birthday|anniversary|arrives?|will provide|will send)\b/i;
 
 const quoteList = (values: string[]) => {
   const unique = [...new Set(values.map((v) => `"${v.replace(/\s+/g, " ")}"`))];
@@ -122,7 +123,8 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   const deliverables = items.filter((i) => i.dimension === "deliverables" && i.status === "Confirmed");
   if (!has("deliverables")) ask("deliverables-missing", "P1", WHEN_MISSING.deliverables);
   const isIn = (kind: RegExp, i: ReviewItem) => kind.test(`${i.label ?? ""} ${i.sourceQuote ?? ""}`);
-  const repair = deliverables.length > 0 && deliverables.every((i) => isIn(REPAIR, i) || JOB.test(i.sourceQuote ?? ""));
+  const repair = deliverables.some((i) => isIn(REPAIR, i) || JOB.test(i.sourceQuote ?? "")) &&
+    deliverables.every((i) => isIn(REPAIR, i) || JOB.test(i.sourceQuote ?? "") || !isIn(USED, i));
   const used = deliverables.some((i) => isIn(USED, i)) && !repair;
   const withPages = deliverables.filter((i) => isIn(HAS_PAGES, i) && !isIn(REPAIR, i) && !JOB.test(i.sourceQuote ?? ""));
   const pagesKnown = deliverables.filter((i) => PAGE_ALONE.test(i.sourceQuote ?? "")).length > 1 || deliverables.some((i) => /\bpages?\b/i.test(i.label ?? "") || (namesPages(i.sourceQuote ?? "") && /[,&/]/.test(i.sourceQuote ?? "")));
@@ -136,7 +138,7 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
 
   // A repair or an automation has no text and photos to collect, and only things people use have features.
   const beside = (d: DimensionId) =>
-    deliverables.length > 0 && !used && (d === "features" || (d === "content" && !deliverables.some((i) => isIn(PRINTED, i) && !JOB.test(i.sourceQuote ?? ""))));
+    deliverables.length > 0 && !used && (d === "features" || (d === "content" && (repair || !deliverables.some((i) => isIn(PRINTED, i) && !JOB.test(i.sourceQuote ?? "")))));
   const approver = items.find((i) => i.status === "Confirmed" && i.sourceQuote && !i.exclusionFlag && SIGNS_OFF.test(i.sourceQuote));
   const supplier = items.some((i) => i.status === "Confirmed" && SUPPLIED_BY.test(i.sourceQuote ?? ""));
   for (const d of ["features", "content", "responsibilities"] as const) {
@@ -191,7 +193,9 @@ export function composeQuestions(items: Array<ReviewItem & { byUser?: boolean }>
   if (alike) ask("style-alike", "P3", `You want it to feel ${alike}. What do you like most about that design?`);
   const easy = vagueWords("style", (t) => EASY.test(t));
   if (easy) ask("style-easy", "P3", `You asked for ${easy}. Which tasks should people be able to do without help?`);
-  const styleWords = vagueWords("style", (t) => !NAMES_A_DESIGN.test(t) && !EASY.test(t));
+  const unmeasured = vagueWords("style", (t) => UNMEASURED.test(t));
+  if (unmeasured) ask("style-unmeasured", "P3", `You wrote ${unmeasured}. How will you measure that?`);
+  const styleWords = vagueWords("style", (t) => !NAMES_A_DESIGN.test(t) && !EASY.test(t) && !UNMEASURED.test(t));
   if (styleWords) ask("style-vague", "P3", `You asked for ${styleWords}. Can you share two or three examples that get this right?`);
   if (!items.some((i) => i.dimension === "done" && i.status === "Confirmed" && i.sourceQuote && !i.byUser) && !answered("done", FINISH_LINE)) {
     ask("done-missing", "P3", approver ? `You wrote ${quotes([approver])}. What will they check before the work counts as finished?` : WHEN_MISSING.done);

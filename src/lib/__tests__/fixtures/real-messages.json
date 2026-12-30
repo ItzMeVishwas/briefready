@@ -1208,5 +1208,276 @@
     "budget 8k"
    ]
   ]
+ },
+ "bakery": {
+  "text": "Hey, I own a small bakery in Leeds. Can you build me something where people order birthday cakes online, choose size and flavour, upload a picture and pay a 20% deposit? I need it before Mother's Day. We already use Square for payments so please keep that. Budget is roughly 1500 pounds. I'm rubbish with computers so it has to be easy to run.",
+  "quotes": [
+   [
+    "deliverables",
+    "build me something where people order birthday cakes online"
+   ],
+   [
+    "features",
+    "choose size"
+   ],
+   [
+    "features",
+    "upload a picture"
+   ],
+   [
+    "features",
+    "pay a 20% deposit"
+   ],
+   [
+    "timeline",
+    "before Mother's Day"
+   ],
+   [
+    "constraints",
+    "We already use Square for payments"
+   ],
+   [
+    "constraints",
+    "Budget is roughly 1500 pounds"
+   ],
+   [
+    "constraints",
+    "it has to be easy to run"
+   ]
+  ]
+ },
+ "gym": {
+  "text": "Our gym app keeps crashing when people book classes on Android. iPhone is fine. We need it fixed this week because January is our busiest month. Also the push notifications come twice. The old developer has left but I have the code on GitHub. Not looking for a redesign.",
+  "quotes": [
+   [
+    "deliverables",
+    "keeps crashing when people book classes on Android"
+   ],
+   [
+    "deliverables",
+    "push notifications come twice"
+   ],
+   [
+    "timeline",
+    "fixed this week"
+   ],
+   [
+    "timeline",
+    "January is our busiest month"
+   ],
+   [
+    "responsibilities",
+    "The old developer has left"
+   ],
+   [
+    "responsibilities",
+    "I have the code on GitHub"
+   ],
+   [
+    "constraints",
+    "Android"
+   ],
+   [
+    "constraints",
+    "iPhone is fine"
+   ],
+   [
+    "constraints",
+    "Not looking for a redesign"
+   ]
+  ]
+ },
+ "ngo2": {
+  "text": "We'd love a short film about our tree planting project, 2-3 minutes, with interviews and drone shots if the budget allows. Filming has to happen in the second week of July because that's when volunteers are there. English subtitles. The board will watch a rough cut before the final. We can cover travel but the fee needs to stay under $4,000.",
+  "quotes": [
+   [
+    "deliverables",
+    "short film"
+   ],
+   [
+    "features",
+    "interviews"
+   ],
+   [
+    "features",
+    "drone shots"
+   ],
+   [
+    "features",
+    "English subtitles"
+   ],
+   [
+    "timeline",
+    "second week of July"
+   ],
+   [
+    "responsibilities",
+    "board will watch a rough cut"
+   ],
+   [
+    "constraints",
+    "cover travel"
+   ],
+   [
+    "constraints",
+    "under $4,000"
+   ]
+  ]
+ },
+ "realestate": {
+  "text": "Need website for property listing. search by area price and bedrooms, agent login to add property, whatsapp button on every listing. like magicbricks but only for Kochi. seo should be good. start asap finish in 1 month. how many people in your team?",
+  "quotes": [
+   [
+    "deliverables",
+    "Need website for property listing."
+   ],
+   [
+    "features",
+    "search by area"
+   ],
+   [
+    "features",
+    "agent login to add property"
+   ],
+   [
+    "features",
+    "whatsapp button on every listing"
+   ],
+   [
+    "timeline",
+    "start asap finish in 1 month"
+   ],
+   [
+    "constraints",
+    "seo should be good"
+   ]
+  ]
+ },
+ "app2": {
+  "text": "Hi team, we want to replace our paper attendance registers. Teachers should mark attendance on a tablet, parents get an SMS if a child is absent, and the principal sees a weekly report. 1,200 students, 48 teachers. No parent app for now. Data privacy is very important to us. Could you do a pilot with two classes in April?",
+  "quotes": [
+   [
+    "deliverables",
+    "replace our paper attendance registers"
+   ],
+   [
+    "features",
+    "Teachers should mark attendance on a tablet"
+   ],
+   [
+    "features",
+    "parents get an SMS if a child is absent"
+   ],
+   [
+    "features",
+    "principal sees a weekly report"
+   ],
+   [
+    "timeline",
+    "pilot with two classes in April"
+   ],
+   [
+    "constraints",
+    "1,200 students"
+   ],
+   [
+    "constraints",
+    "48 teachers"
+   ],
+   [
+    "constraints",
+    "No parent app for now"
+   ],
+   [
+    "constraints",
+    "Data privacy is very important to us"
+   ]
+  ]
+ },
+ "brand": {
+  "text": "I'm launching a skincare line and need branding: name ideas, logo, packaging for 5 products and Instagram templates. I hate pink. Think calm and natural, not clinical. I have a moodboard I can share. My co-founder and I both need to approve. Timeline is flexible but the products arrive from the factory at the end of May.",
+  "quotes": [
+   [
+    "deliverables",
+    "name ideas"
+   ],
+   [
+    "deliverables",
+    "logo"
+   ],
+   [
+    "deliverables",
+    "packaging for 5 products"
+   ],
+   [
+    "deliverables",
+    "Instagram templates"
+   ],
+   [
+    "content",
+    "moodboard"
+   ],
+   [
+    "timeline",
+    "end of May"
+   ],
+   [
+    "responsibilities",
+    "co-founder"
+   ],
+   [
+    "responsibilities",
+    "I both need to approve"
+   ],
+   [
+    "constraints",
+    "hate pink"
+   ],
+   [
+    "constraints",
+    "calm and natural"
+   ],
+   [
+    "constraints",
+    "not clinical"
+   ],
+   [
+    "constraints",
+    "flexible"
+   ]
+  ]
+ },
+ "migrate": {
+  "text": "We want to move our blog from Medium to our own site, around 140 posts, and keep the old links working. Same author pages. You don't need to touch the images. Hosting on Vercel please. Could be done in stages. Ideally finished before our funding announcement on 18 February but that date might move.",
+  "quotes": [
+   [
+    "deliverables",
+    "move our blog from Medium to our own site"
+   ],
+   [
+    "features",
+    "keep the old links working"
+   ],
+   [
+    "features",
+    "Same author pages"
+   ],
+   [
+    "content",
+    "around 140 posts"
+   ],
+   [
+    "timeline",
+    "before our funding announcement on 18 February"
+   ],
+   [
+    "constraints",
+    "You don't need to touch the images"
+   ],
+   [
+    "constraints",
+    "Hosting on Vercel"
+   ]
+  ]
  }
 }

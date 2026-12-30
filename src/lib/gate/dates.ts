@@ -33,7 +33,7 @@ function monthDay(month: string, day: string) {
 }
 
 const MILESTONE =
-  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|meets?|call|event|conference|festival|wedding|exhibition|expo|fair|workshop|webinar|anniversary|party|married|birthday|files?|assets?|figma|send|suppl(?:y|ies)|provides?)\b/i;
+  /\b(?:design|draft|mock-?ups?|wireframes?|content|copy|photos?|start|kick-?off|begin|beta|review|first|phase|test(?:ing)?|meeting|meets?|call|event|conference|festival|wedding|exhibition|expo|fair|workshop|webinar|anniversary|party|married|birthday|files?|assets?|figma|arrives?|send|suppl(?:y|ies)|provides?)\b/i;
 
 /** True when the words around a date describe an interim step, not the launch. */
 export function isMilestone(text: string, [start, end]: Span): boolean {

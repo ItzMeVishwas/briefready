@@ -21,7 +21,9 @@ const CLAUSE = /[,;\n]|\s(?:and|but|so|because|when|where)\s/gi;
 const STATEMENT = /^\s*(?:the|our|my|we|i|you|he|she|they|it|getting)(?:\b|['\u2019])/i;
 const LIST_MARK = /^\s*(?:(?:[-*\u2022\u2013]|\d+[.)])\s+)?(?:(?:and|but|also|so),?\s+)?/i;
 /** "By next week" beside "my sister will send the pics" is the day the pics arrive. */
-const LOOSE_DATE = /^(?:by |before |in |around )?(?:(?:next|this) (?:week|weekend|month)|tomorrow|soon)$/i;
+const LOOSE_DATE = /^(?:by |before |in |around )?(?:(?:next|this) (?:week|weekend|month)|tomorrow|soon|(?:the )?(?:end|start|beginning|middle) of (?:the )?[\p{L}]+)$/iu;
+/** "I both need to approve" out of "My co-founder and I both need to approve". */
+const HALF_A_PAIR = /\band\s+$/i;
 
 const trim = (text: string, [start, end]: Span): Span => {
   const words = text.slice(start, end);
@@ -47,6 +49,7 @@ export function inContext(text: string, span: Span): Span {
   const breaks = Array.from(text.slice(...sentence).matchAll(CLAUSE), (m) => [sentence[0] + m.index, sentence[0] + m.index + m[0].length]);
   const clauseStart = breaks.filter(([, e]) => e <= start).at(-1)?.[1] ?? sentence[0];
   const clauseEnd = breaks.find(([s]) => s >= end)?.[0] ?? sentence[1];
+  if (/^(?:i|me|we)\b/i.test(quote) && HALF_A_PAIR.test(text.slice(sentence[0], start)) && /\b(?:both|together)\b/i.test(quote)) return fits(sentence);
   if (ONLY_A_FAULT.test(quote) || NAMES_NOTHING.test(quote)) return fits([clauseStart, clauseEnd]);
   if (BY_WHOM.test(quote) && /^\s+by\s/i.test(text.slice(end))) return fits([start, clauseEnd]);
   if (/^until\b/i.test(quote)) return fits([clauseStart, end]);

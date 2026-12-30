@@ -22,6 +22,7 @@ const LEXICON: Entry[] = [
       "beautiful", "attractive", "eye-catching", "premium", "professional(?:-looking)?", "minimal(?:ist)?",
       "unique", "engaging", "good-looking", "high[- ]quality",
       "something (?:more |less )?(?:warmer|cooler|bolder|brighter|darker|lighter|softer|fresher|cleaner|simpler|nicer|better|fun|modern|elegant|exciting|professional|unique|special|different)",
+      "calm(?:ing)?(?: and [\\p{L}]+)?", "(?:seo|speed|performance|quality) (?:should|must|has to|needs to) be (?:very |really )?(?:good|great|excellent|strong|top)", "(?:good|great|strong) seo",
       "cute", "trendy", "catchy", "vibrant", "luxurious", "funky", "badhiya", "shan+daar", "ach?chh?[aei]",
       "not like (?:those|these|the|other|some|your)(?: [\\p{L}-]+){1,3}",
       "(?:nothing|not) too (?!much|many|long|big|large|compl|expensive|pricey|costly|urgent|soon|late|sure|far|hard|worried|fussed)[\\p{L}-]+",
@@ -30,7 +31,7 @@ const LEXICON: Entry[] = [
   {
     category: "style",
     risk: "No measure of ease is given. Risk: the client can reject finished work as \u201cnot easy enough\u201d.",
-    patterns: ["user[- ]friendly", "easy to use", "easy-to-use", "easy (?:for [\\p{L} ]{2,30} )?to (?:use|update|manage|edit|maintain|navigate|understand)", "intuitive", "seamless", "smooth"],
+    patterns: ["user[- ]friendly", "easy to use", "easy-to-use", "easy (?:for [\\p{L} ]{2,30} )?to (?:use|update|manage|edit|maintain|navigate|understand|run|operate|handle|learn|set up|change|work with)", "intuitive", "seamless", "smooth"],
   },
   {
     category: "scope",
@@ -59,6 +60,7 @@ const LEXICON: Entry[] = [
       "(?:early|mid|late|end of|start of|beginning of)[- ](?:the |this |next )?(?:spring|summer|autumn|winter|month|year)",
       "(?:in |within )?(?:a|the next) (?:few|couple of) (?:days|weeks|months)",
       "before (?:the |our |my |your )?(?:[\\p{L}-]+ ){1,2}(?:opens?|starts?|begins?|launch(?:es)?|season)",
+      "(?:timeline|deadline|date|schedule|timing)(?: is|'s)? (?:very |quite |pretty |fairly )?flexible", "flexible (?:timeline|deadline|dates?|schedule)",
       "before (?:the )?(?:spring|summer|autumn|winter|monsoon)(?! \\d)",
       "(?:if|when|whenever) possible", "sometime", "at some point", "eventually", "whenever",
     ],
@@ -111,6 +113,8 @@ const COMPARISONS = [
   new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:[Jj]ust|[Ee]xactly|[Ss]omething) )?(?:[Ll]ike|[Ss]imilar to|[Aa] clone of|[Cc]lone of) (?:an? )?${PRODUCT}(?: (?:or|and) ${PRODUCT})?`, "gu"),
   new RegExp(`(?<![\\p{L}\\p{N}]|[Ll]ike )${PRODUCT}(?: clone|-like| for (?=dog|pet|home|farm|student|doctor|local)[\\p{L}]+)(?![\\p{L}\\p{N}])`, "gu"),
 ];
+/** "Like magicbricks but only for Kochi": the "but" shows that a product is meant, even without its capital letter. */
+const LIKE_BUT = /(?<![\p{L}\p{N}])(?:like|similar to) (?!(?:this|that|it|these|those|them|to|the|a|an|your|you|we|i)\b)[\p{L}\p{N}][\p{L}\p{N}.]+(?= but (?:only|just|for|with|without|in|smaller|simpler|cheaper)(?![\p{L}]))/gu;
 /** "We'd like Priya to check it" and "tools like Slack" compare nothing. */
 const NOT_A_COMPARISON = /(?:['\u2019]d|\b(?:would|we|i|you|they|people|users?|customers?|clients?|partner|also|both|really|tools|platforms|software|services|channels|cities|days|holidays|not))\s+$/i;
 const COMPARISON: Pick<Entry, "category" | "risk"> = {
@@ -128,7 +132,7 @@ const LOOKS_LIKE: Pick<Entry, "category" | "risk"> = {
 /** Finds vague wording with exact offsets. When matches overlap, the longest phrase wins. */
 export function scanAmbiguity(text: string): VagueTerm[] {
   const normalized = normalizeText(text);
-  const comparisons = COMPARISONS.flatMap((pattern) =>
+  const comparisons = [...COMPARISONS, LIKE_BUT].flatMap((pattern) =>
     Array.from(text.matchAll(pattern), (m) => ({ start: m.index, end: m.index + m[0].length, ...COMPARISON })),
   )
     .filter(({ start }) => !NOT_A_COMPARISON.test(text.slice(0, start)))

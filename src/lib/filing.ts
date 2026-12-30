@@ -34,6 +34,7 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
     const isFinish = !isLimit(quote) && (FINISH_LINE.test(quote) || FINISH_BEFORE.test(text.slice(sentenceStart(text, span[0]), span[0])));
     return isFinish ? "done" : "constraints";
   }
+  if (dimension === "constraints" && /^(?:timeline|deadline|date|schedule|timing)\b.*\bflexible$/i.test(quote)) return "timeline";
   if (PRICE.test(quote) || ROUNDS.test(quote)) return "constraints";
   if (dimension === "content" && PROMISE.test(quote)) return "responsibilities";
   // "Easy for our staff to update" asks something of the site, not of the staff.

@@ -75,6 +75,8 @@ const OWN_SUBJECT = /[,;]\s*(?!(?:but|and|or|which|that|it|this|these|those|they
 const NOT_NEEDED = /^not (?:required|needed|necessary|wanted|important)\b/i;
 /** "Dark theme, no stock photos": a look cannot be left out the way a page can, so "no" cannot mean it. */
 const NO_THING = /^(?:no|without) (?!(?:thanks?|need|way|longer|more|really|please|not|if|for|now|problem)\b)[\p{L}]/iu;
+/** "Calm and natural, not clinical" */
+const NOT_THAT_LOOK = /^not (?!(?:needed|required|necessary|wanted|now|yet|sure|really|important|ideal|allowed|possible|included|interested|today|ever|anymore)\b)[\p{L}-]+\s*(?:[.,;!?\n]|$)/iu;
 const NAMES_A_THING = new RegExp(`(?<![\\p{L}])${THING}(?![\\p{L}])`, "iu");
 /** Hindi puts "nahi" after the thing it refuses, and "chahiye" closes the thought before it. */
 const HINDI = /^(?:nah|nai|mat |bina)/;
@@ -124,7 +126,7 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const gap = text.slice(end, cueStart);
     if (hindi) return /[,;]|chahiye/i.test(gap);
     if (OTHER_WAY.test(rest) || (NOT_NEEDED.test(rest) && OWN_SUBJECT.test(gap))) return true;
-    if (/[,;]\s*$/.test(gap) && NO_THING.test(rest) && !NAMES_A_THING.test(text.slice(start, end))) return true;
+    if (/[,;]\s*$/.test(gap) && (NO_THING.test(rest) || NOT_THAT_LOOK.test(rest)) && !NAMES_A_THING.test(text.slice(start, end))) return true;
     const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;
     const between = normalizeText(text.slice(end, cueStart)).norm;
     const turns = cue === "without" || (/^(?:no|not)$/.test(cue) && /\bbut\s+$/.test(between));

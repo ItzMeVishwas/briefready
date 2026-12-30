@@ -8,7 +8,7 @@ import type { Proposal } from "@/lib/schema";
 import messages from "./fixtures/real-messages.json";
 
 /**
- * Thirty-two everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
+ * Thirty-nine everyday requests, made up for this test, with the quotes the live model picked from them on 30 December 2026.
  * Every quote is passed in as Confirmed, the most a careless model could claim.
  */
 type Name = keyof typeof messages;
@@ -275,6 +275,38 @@ describe("jobs that are not a website", () => {
     expect(read("ca").find("share portfolio")).toEqual([]);
     expect(clientQuestions(messages.ca.text).map((q) => messages.ca.text.slice(...q.span))).toEqual(["pls share portfolio and price"]);
   });
+});
+
+describe("wishes nobody can measure", () => {
+  it("does not promise \u201ceasy to run\u201d", () => {
+    expect(read("bakery").find("easy to run")[0].status).toBe("Unclear");
+    expect(read("bakery").asked).toMatch(/"easy to run"\. Which tasks should people be able to do without help\?/);
+  });
+  it("does not promise good SEO", () => {
+    expect(read("realestate").find("seo should be good")[0].status).toBe("Unclear");
+    expect(read("realestate").asked).toMatch(/"seo should be good"\. How will you measure that\?/);
+  });
+  it("sees a comparison with a name in small letters", () => expect(read("realestate").asked).toMatch(/You want something "like magicbricks"/));
+  it("takes \u201ctimeline is flexible\u201d as a date, not as scope", () => {
+    const { asked } = read("brand");
+    expect(asked).not.toMatch(/What should we leave out/);
+    expect(asked).toMatch(/"Timeline is flexible"\. What exact launch date/);
+  });
+});
+
+describe("taste, dislikes and permission", () => {
+  it("keeps the look that is wanted beside the one that is not", () => {
+    const { find, excluded, asked } = read("brand");
+    expect(find("calm and natural")[0]).toMatchObject({ status: "Unclear", exclusionFlag: false });
+    expect(excluded).toEqual(["hate pink", "not clinical"]);
+    expect(asked).not.toMatch(/in or out/);
+  });
+  it("does not question \u201cyou don't need to touch the images\u201d", () => expect(read("migrate").asked).not.toMatch(/in or out/));
+  it("quotes both people who approve", () => {
+    expect(read("brand").lines("responsibilities")).toEqual(["My co-founder and I both need to approve"]);
+  });
+  it("says what happens at the end of May", () => expect(read("brand").lines("timeline")).toEqual(["the products arrive from the factory at the end of May"]));
+  it("does not ask for photos and a logo to stop a crash", () => expect(read("gym").asked).not.toMatch(/photos and logo/));
 });
 
 describe("what the samples leave out", () => {
