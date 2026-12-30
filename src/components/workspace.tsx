@@ -148,13 +148,14 @@ export function Workspace() {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const key = event.key.toLowerCase();
     const command = (event.ctrlKey || event.metaKey) && !event.altKey;
+    const typing = (event.target as HTMLElement).matches("input:not([type=checkbox]):not([type=radio]), textarea");
     if (command && !event.shiftKey && key === "k") {
       setOverlay((current) => (current === "palette" ? null : "palette"));
     } else if (command && (key === "z" || (key === "y" && !event.shiftKey))) {
       // A text field has an undo of its own, and so does an open window.
-      if (overlay || !reviewed || (event.target as HTMLElement).matches("input:not([type=checkbox]):not([type=radio]), textarea")) return;
+      if (overlay || !reviewed || typing) return;
       takeBack(key === "y" || event.shiftKey ? "redo" : "undo");
-    } else if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !overlay && reviewed && !loading && /^Digit[1-3]$/.test(event.code)) {
+    } else if (event.altKey && !typing && !event.ctrlKey && !event.metaKey && !event.shiftKey && !overlay && reviewed && !loading && /^Digit[1-3]$/.test(event.code)) {
       showStep(STEP_ORDER[Number(event.code.at(-1)) - 1]);
     } else return;
     event.preventDefault();
@@ -614,6 +615,7 @@ export function Workspace() {
             {!wide && <Steps steps={[{ id: "message", label: "Message" }, ...steps]} active={view} className="sticky top-0 z-10 border-b bg-background px-2 py-1" />}
             <Bench
               stage={panes}
+              reading={view === "message"}
               hidden={hidden}
               busy={loading}
               message={wide ? <section aria-label={MESSAGE_TITLE} className="h-full min-h-0">{message}</section> : (

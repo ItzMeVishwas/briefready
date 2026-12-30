@@ -19,10 +19,12 @@ function savedSplit(): number {
  * The client's message on the left and the work on the right, with a divider the user can move. On a phone the two
  * lie on top of each other and the tabs choose between them.
  */
-export function Bench({ stage, message, work, hidden, busy, children }: {
+export function Bench({ stage, message, work, reading, hidden, busy, children }: {
   stage: RefObject<HTMLDivElement | null>;
   message: ReactNode;
   work: ReactNode;
+  /** On a phone, whether the message is the side on screen. The other is taken out, so nothing moves when they swap. */
+  reading: boolean;
   /** The message has been put away, so the work has the whole width. */
   hidden: boolean;
   busy: boolean;
@@ -74,7 +76,7 @@ export function Bench({ stage, message, work, hidden, busy, children }: {
       className="bench relative isolate flex-1 px-3 pb-3 outline-none lg:pl-2"
     >
       {children}
-      <div inert={hidden} className={cn("min-h-0 min-w-0", hidden && "lg:invisible")}>{message}</div>
+      <div inert={hidden} className={cn("min-h-0 min-w-0", hidden && "lg:invisible", !reading && "max-lg:hidden")}>{message}</div>
       <div
         role="separator"
         aria-orientation="vertical"
@@ -97,7 +99,7 @@ export function Bench({ stage, message, work, hidden, busy, children }: {
       >
         <span aria-hidden className={cn("h-12 w-1 rounded-full transition-[height,background-color] duration-200 group-hover/divider:h-20 group-hover/divider:bg-primary group-focus-visible/divider:h-20 group-focus-visible/divider:bg-primary", dragging ? "h-20 bg-primary" : "bg-edge-lit")} />
       </div>
-      <div className="min-h-0 min-w-0">{work}</div>
+      <div className={cn("min-h-0 min-w-0", reading && "max-lg:hidden")}>{work}</div>
     </div>
   );
 }
