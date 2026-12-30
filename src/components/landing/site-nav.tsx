@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { Brand } from "@/components/brand";
+import { TO_WORKSPACE } from "@/components/page-gate";
+import { ThemeSwitch } from "@/components/theme-switch";
+import { LINKS } from "@/lib/landing/figures";
+
+const LINK = "rounded-sm py-2 font-medium text-body underline-offset-4 hover:text-foreground hover:underline max-md:hidden";
+
+/** Stays at the top of the page. It is the colour of the page, and gets its lower edge once something scrolls under it. */
+export function SiteNav() {
+  return (
+    <div className="nav-edge sticky top-0 z-40 bg-background">
+      <div className="page-grid h-15 items-center">
+        <div className="col-span-5 md:col-span-3"><Brand /></div>
+        <nav aria-label="Main" className="col-span-7 flex items-center justify-end gap-6 md:col-span-9">
+          <a href="#check" className={LINK}>How it checks</a>
+          <a href="#limits" className={LINK}>Limits</a>
+          <a href={LINKS.code} className={LINK}>Code</a>
+          <Link href="/workspace" transitionTypes={TO_WORKSPACE} className="inline-flex h-9 items-center rounded-lg border border-input px-3.5 font-semibold text-foreground transition-colors hover:border-primary hover:bg-selected max-lg:h-11">
+            Workspace
+          </Link>
+          <ThemeSwitch className="-mr-2 -ml-3" />
+        </nav>
+      </div>
+    </div>
+  );
+}

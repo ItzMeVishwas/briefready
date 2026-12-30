@@ -1,4 +1,4 @@
-import { Texture, WebGLRenderer, type Camera, type Material, type Object3D, type Scene } from "three";
+import { Texture, WebGLRenderer, type Camera, type Material, type Object3D, type Scene, type WebGLRenderTarget } from "three";
 
 /** What a stage element reports in `data-webgl`. Only "ready" means the 3D scene is on screen. */
 export type StageStatus = "loading" | "ready" | "static" | "unavailable";
@@ -25,6 +25,8 @@ export interface StageScene {
   pick?: (x: number, y: number) => number | null;
   /** Runs before each frame is drawn, for a scene that needs a picture of itself first. */
   beforeFrame?: (renderer: WebGLRenderer) => void;
+  /** Where that picture is drawn. What is drawn there needs programs of its own. */
+  picture?: WebGLRenderTarget;
   dispose?: () => void;
 }
 
@@ -93,6 +95,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   let motion: Motion = "playing";
   let onScreen = true;
   let drawn = false;
+  let compiled = false;
   let slow = 0;
   let sampled = 0;
   /** Where the mouse is over the canvas, and what lay under it in the last frame. */
@@ -178,7 +181,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     sampled = slow = 0;
   };
   const schedule = () => {
-    if (!frame && onScreen && !document.hidden) frame = requestAnimationFrame(draw);
+    if (!frame && compiled && onScreen && !document.hidden) frame = requestAnimationFrame(draw);
   };
   const pause = () => {
     cancelAnimationFrame(frame);
@@ -237,6 +240,18 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   host.addEventListener("click", onTap);
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
+
+  // Drawing at once would stop the whole page until the graphics driver has built every program. This waits beside it.
+  const programs = [renderer.compileAsync(stage.scene, stage.camera)];
+  if (stage.picture) {
+    renderer.setRenderTarget(stage.picture);
+    programs.push(renderer.compileAsync(stage.scene, stage.camera));
+    renderer.setRenderTarget(null);
+  }
+  void Promise.allSettled(programs).then(() => {
+    compiled = true;
+    schedule();
+  });
 
   const dispose = () => {
     pause();

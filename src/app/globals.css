@@ -45,6 +45,9 @@
   --color-missing: var(--missing);
   --color-missing-surface: var(--missing-surface);
   --color-missing-border: var(--missing-border);
+  --color-confirmed-tone: var(--confirmed-tone);
+  --color-unclear-tone: var(--unclear-tone);
+  --color-missing-tone: var(--missing-tone);
   --color-selected: var(--selected);
   --color-edge-lit: var(--edge-lit);
   --color-sheet-edge: var(--sheet-edge);
@@ -360,6 +363,21 @@
   from {
     opacity: 0.01;
     transform: translate3d(0, 18px, 0);
+  }
+}
+
+/* The lower edge of the navigation, drawn as soon as the page has moved. Without scroll timelines it is always there. */
+@utility nav-edge {
+  border-bottom: 1px solid var(--border);
+  @supports (animation-timeline: scroll()) {
+    animation: nav-edge linear backwards;
+    animation-timeline: scroll();
+    animation-range: 0 3rem;
+  }
+}
+@keyframes nav-edge {
+  from {
+    border-color: transparent;
   }
 }
 

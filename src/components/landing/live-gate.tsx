@@ -41,7 +41,8 @@ export function LiveGate({ start }: { start: string }) {
   ));
 
   return (
-    <div data-sandbox={sample}>
+    <div data-sandbox={sample} className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:gap-x-20">
+      <div className="min-w-0">
       {/* Both messages share one cell, so changing between them moves nothing below. */}
       <div className="grid">
         {messages.map((s) => {
@@ -49,33 +50,34 @@ export function LiveGate({ start }: { start: string }) {
           return (
             <div key={s.id} className={cn("col-start-1 row-start-1 transition-opacity duration-300", !shown && "invisible opacity-0")}>
               <p className="mb-3 text-body">{s.title}</p>
-              <p className="font-client text-[1.625rem] leading-[1.5] text-foreground">
+              <p className="font-client text-[1.625rem] leading-[1.5] lg:text-[clamp(1.75rem,2.5vw,2.25rem)] text-foreground">
                 {shown && reading ? <Marked text={text} reading={reading} /> : s.text}
               </p>
             </div>
           );
         })}
       </div>
-      <Ruler
-        text={text}
-        className="mt-6 h-9"
-        window={reading?.verdict === "negated" ? reading.window : null}
-        spans={span && reading ? [{ from: span[0] + 1, to: span[1], tone: TICKS[reading.verdict] }] : []}
-      />
-      <p role="status" data-live-verdict={reading?.verdict} className="mt-4 min-h-14 text-base leading-relaxed">
-        {reading ? <GateReadout reading={reading} length={text.length} /> : <span className="text-body">Type a claim, or pick one.</span>}
-      </p>
+        <Ruler
+          text={text}
+          className="mt-6 h-9"
+          window={reading?.verdict === "negated" ? reading.window : null}
+          spans={span && reading ? [{ from: span[0] + 1, to: span[1], tone: TICKS[reading.verdict] }] : []}
+        />
+        <p role="status" data-live-verdict={reading?.verdict} className="mt-4 min-h-14 text-base leading-relaxed">
+          {reading ? <GateReadout reading={reading} length={text.length} /> : <span className="text-body">Type a claim, or pick one.</span>}
+        </p>
 
-      <div className="mt-6 grid grid-cols-8 gap-x-6 gap-y-6 border-t pt-6">
-        <div className="col-span-8 md:col-span-4">
-          <h4 className="mb-2.5 font-medium text-foreground">Words the client wrote</h4>
+      </div>
+      <div className="space-y-7 max-lg:border-t max-lg:pt-6">
+        <div>
+          <h3 className="mb-2.5 font-medium text-foreground">Words the client wrote</h3>
           <div className="flex flex-wrap gap-2">{pick(false)}</div>
         </div>
-        <div className="col-span-8 md:col-span-4">
-          <h4 className="mb-2.5 font-medium text-foreground">Claims an AI might make up</h4>
+        <div>
+          <h3 className="mb-2.5 font-medium text-foreground">Claims an AI might make up</h3>
           <div className="flex flex-wrap gap-2">{pick(true)}</div>
         </div>
-        <div className="col-span-8 md:col-span-4">
+        <div>
           <label htmlFor={id} className="mb-2.5 block font-medium text-foreground">Or type your own claim</label>
           <Input
             id={id}

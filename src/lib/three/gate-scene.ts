@@ -360,6 +360,7 @@ export function createGateScene(
     camera,
     duration: end,
     paint,
+    picture,
     beforeFrame(renderer) {
       renderer.getDrawingBufferSize(pixels);
       picture.setSize(pixels.x, pixels.y);

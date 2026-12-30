@@ -5,13 +5,12 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DIMENSIONS } from "@/lib/dimensions";
-import { rewriteLine, sharedStory } from "@/lib/landing/story";
-import { checkShared } from "@/lib/share/shared-brief";
+import { rewriteLine } from "@/lib/landing/story";
+import { checkShared, type SharedBrief } from "@/lib/share/shared-brief";
 import { cn } from "@/lib/utils";
 
 /** The check a client's browser makes when it opens a brief link, on a brief the visitor may change. */
-export function Tamper() {
-  const [original] = useState(sharedStory);
+export function Tamper({ original }: { original: SharedBrief }) {
   const [brief, setBrief] = useState(original);
   const { parts, claimed, found } = useMemo(() => checkShared(brief), [brief]);
   const lines = parts.flatMap(({ id, lines }) => lines.map((line) => ({ ...line, part: DIMENSIONS.find((d) => d.id === id)!.label })));

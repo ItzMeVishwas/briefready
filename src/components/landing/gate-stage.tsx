@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react"
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { GateReadout } from "@/components/gate-readout";
-import { useCalm } from "@/lib/client/media";
+import { useCalm, useGraphics } from "@/lib/client/media";
 import { heroPhrases, readClaim, type StoryRow } from "@/lib/landing/story";
 import type { Motion, StageStatus } from "@/lib/three/stage";
 import { cn } from "@/lib/utils";
@@ -22,9 +22,9 @@ const CONTROL = {
 
 /** The three states of the scene, and where each sits on the timeline. */
 const MODES = [
-  { name: "Raw Message", at: 0 },
-  { name: "Deterministic Gate", at: 0.37 },
-  { name: "Verified Scope", at: 1 },
+  { name: "The Message", at: 0 },
+  { name: "The Check", at: 0.37 },
+  { name: "The Brief", at: 1 },
 ];
 const modeAt = (at: number) => (at < 0.2 ? 0 : at < 0.9 ? 1 : 2);
 
@@ -40,6 +40,7 @@ type Subject = { phrase: number } | { thrown: string };
 /** The 3D gate over its still picture. The picture shows until the first frame is drawn, or for good without WebGL. */
 export function GateStage({ message, rows, invented }: { message: string; rows: StoryRow[]; invented: string[] }) {
   const calm = useCalm();
+  const able = useGraphics();
   const [status, setStatus] = useState<StageStatus>("loading");
   const [motion, setMotion] = useState<Motion>("playing");
   const [mode, setMode] = useState(0);
@@ -47,7 +48,7 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
   const controls = useRef<GateControls | null>(null);
   const slider = useRef<HTMLInputElement>(null);
   const phrases = useMemo(() => heroPhrases(rows, invented), [rows, invented]);
-  const shown = calm ? "static" : status;
+  const shown = calm ? "static" : able === false ? "unavailable" : status;
   const live = shown === "ready";
 
   const takeControls = useCallback((next: GateControls | null) => {
@@ -82,7 +83,7 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
     <div className="flex flex-1 flex-col">
       {/* The scene runs from edge to edge of the window. Everything that steers it is in the strip below. */}
       <div data-webgl={shown} className="relative min-h-[34rem] flex-1 max-sm:min-h-[30rem] lg:mt-2 lg:min-h-[17.5rem]">
-        {calm === false && (
+        {calm === false && able && (
           <div className={cn("absolute inset-0 transition-opacity duration-700", live ? "opacity-100" : "invisible opacity-0")}>
             <GateScene
               message={message}
@@ -109,7 +110,7 @@ export function GateStage({ message, rows, invented }: { message: string; rows: 
               <GateReadout inline claim={claim} reading={readClaim(message, claim)} length={message.length} />
             ) : (
               <span className="text-body">
-                {live ? "Point at any phrase to see what the gate found, or step through them all." : "Step through the phrases to see what the gate found."}
+                {live ? "Point at a phrase, or step through them, to see what the check found." : "Step through the phrases to see what the check found."}
               </span>
             )}
           </p>

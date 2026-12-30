@@ -1,7 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DIMENSION_IDS } from "@/lib/dimensions";
 import { findQuoteSpans } from "@/lib/gate/verifier";
-import { FIGURES } from "@/lib/landing/figures";
+import { FIGURES, LINKS } from "@/lib/landing/figures";
 import { rulerPath } from "@/lib/landing/ruler";
 import {
   GATE_SAMPLE, HERO_INVENTED, messagePieces, PII_LINE, piiStory, readClaim, rewriteLine, sharedStory, STORY_SAMPLE, storyRows, topQuestions,
@@ -103,5 +104,22 @@ describe("the brief a visitor may tamper with", () => {
     const changed = rewriteLine(shared, 1, "Online payments");
     expect(lines(changed).map((l) => l.proof)).toEqual(lines(shared).map((_, i) => (i === 1 ? "not found" : "found")));
     expect(rewriteLine(changed, 1, lines(shared)[1].text)).toEqual(shared);
+  });
+});
+
+describe("the figures on the landing page", () => {
+  const readme = readFileSync("README.md", "utf8");
+
+  it("quotes the same test of refusals as the README", () => {
+    const { total, confirmed, held, skipped } = FIGURES.refusals;
+    expect(confirmed + held + skipped).toBe(total);
+    expect(readme).toContain(`${confirmed} of the ${total} came out \`Confirmed\`, ${held} were held at \`Unclear\`, and ${skipped} were not proposed at all`);
+  });
+
+  it("links to places that exist", () => {
+    expect(readme).toContain("## Known limits");
+    for (const path of ["AI_DISCLOSURE.md", "README.md", "src/lib/__tests__"]) expect(existsSync(path)).toBe(true);
+    expect(LINKS.limits).toMatch(/README\.md#known-limits$/);
+    expect(LINKS.disclosure).toMatch(/AI_DISCLOSURE\.md$/);
   });
 });
