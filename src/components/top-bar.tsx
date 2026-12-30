@@ -10,6 +10,7 @@ import { describeEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { useHistory } from "@/lib/workspace/store";
 import { Brand } from "./brand";
 import { PiiGuard } from "./pii-guard";
+import { ThemeSwitch } from "./theme-switch";
 
 interface Props {
   piiOn: boolean;
@@ -33,6 +34,7 @@ export function TopBar({ piiOn, names, samples, onScreen, onAttack, onPalette, o
       <div className="max-sm:order-1 max-sm:-ml-2 max-sm:basis-full">
         <PiiGuard on={piiOn} names={names} />
       </div>
+      <ThemeSwitch />
       <ToolsMenu piiOn={piiOn} names={names} onScreen={onScreen} onAttack={onAttack} onPalette={onPalette} onOpen={onOpen} onClear={onClear} />
     </header>
   );

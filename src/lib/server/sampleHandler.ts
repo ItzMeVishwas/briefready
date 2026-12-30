@@ -1,4 +1,5 @@
-import { RULES_ONLY_ENGINE, rulesOnly } from "../fallback/rulesOnly";
+import { withoutModel } from "../fallback/asks";
+import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import { type ExtractionResult, type Extractor, MODEL_CHAIN } from "../llm/groq";
 import { SAMPLES } from "../samples";
 import { toResponse } from "./reviewHandler";
@@ -31,7 +32,7 @@ export function createSampleHandler(extract: Extractor, now: () => number = Date
 
   const ask = async (text: string): Promise<Saved> => {
     const started = now();
-    const result = await extract(text).catch(() => ({ engine: RULES_ONLY_ENGINE, proposals: rulesOnly(text) }));
+    const result = await extract(text).catch(() => ({ engine: RULES_ONLY_ENGINE, proposals: withoutModel(text) }));
     return { ...result, at: now(), latencyMs: now() - started };
   };
 

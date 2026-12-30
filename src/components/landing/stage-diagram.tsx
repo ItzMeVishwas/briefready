@@ -22,6 +22,11 @@ const DIAGRAMS = {
     ["M1 13H21V33H1Z", LINE], ["M1 50H21V70H1Z", LINE], ["M1 87H21V107H1Z", LINE],
     ["M33 23H319", SKY, 3], ["M33 60H219", SKY, 3], ["M33 97H129", SKY, 3],
   ],
+  /** The brief goes out whole, and is checked again where it arrives. */
+  link: [
+    ["M1 9H101V111H1Z", LINE], ["M21 37H81", LINE], ["M21 60H61", SKY, 3], ["M21 83H81", LINE],
+    ["M101 60H219", SKY], ["M219 9H319V111H219Z", LINE], ["M243 62 261 78 297 42", SKY, 3],
+  ],
 } satisfies Record<string, Array<[string, string, number?]>>;
 
 export type StageDiagramName = keyof typeof DIAGRAMS;

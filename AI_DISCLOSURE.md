@@ -26,11 +26,15 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Final audit:** Vishwas Cheedalla wrote the audit checklist and asked for the gate decision trace, the exclusion trigger, the impact tags, the self-test steps and Undo Remove. Claude Code tested the running app against it, fixed what failed and wrote the tests.
 
-- **Round 2 polish:** Vishwas Cheedalla asked for a research memo and an upgrade within set limits. Claude Code chose and built the paper and glass design, the hero that visitors can scrub and throw claims at, the proof report, the saved or live label with Re-run Live, the shared sample answers, and the second look by the built-in rules. A separate Claude review agent scored the result five times: 30/40 for design and 15/20 technical, then 31 and 16, 32 and 16, 34 and 17, and last 34 and 18. The first four scores came before the fixes that followed them. The reviewer is an AI, and these are its opinions. It also wrote the test messages behind the gate figures in the README.
+- **Round 2 polish:** Vishwas Cheedalla asked for a research memo and an upgrade within set limits. Claude Code chose and built the paper and glass design, the hero that visitors can scrub and throw claims at, the proof report, the saved or live label with Re-run Live, the shared sample answers, and the second look by the built-in rules. A separate Claude review agent scored the result five times: 30/40 for design and 15/20 technical, then 31 and 16, 32 and 16, 34 and 17, and last 34 and 18. The first four scores came before the fixes that followed them. The reviewer is an AI, and these are its opinions. It also wrote the first set of 15 hard phrases mentioned in the README.
 
 - **Overnight work, 29 to 30 December 2026:** Vishwas Cheedalla wrote the list of features and limits. Claude Code worked through it alone and built the phrases you can point at in the 3D scene, the proof trace, the claim field in the attack lab, the message tones, the Markdown and JSON copies, the list of recent reviews and the messy-input tests.
 
 - **Second polish, 30 December 2026:** Vishwas Cheedalla asked for a full test, a stronger first view, a transition between the landing page and the workspace, and a cleaner workspace. Claude Code tested the app, chose the design and built it: the glass that wipes one page into the other, the single top bar, the frameless review, the empty brief on the first screen and the full-width 3D scene.
+
+- **Revamp, 30 December 2026:** Vishwas Cheedalla asked for a light and a dark theme, an end to the white panel and to the cramped three columns, and stronger features throughout. Claude Code researched comparable tools, chose the design and the feature list, and built them: the two themes, the wide panel with steps, the open points, words added by hand, undo, name suggestions, the brief link and its check, the landing page tour and the tamper demo. The screenshots in the tour replay one real answer from `openai/gpt-oss-120b`.
+
+- **Judging round, 30 December 2026:** Vishwas Cheedalla asked for a strict review from a judge's point of view, online research into what people need, and fixes without waiting for approval. Claude Code wrote 43 made-up client messages, sent them to the live models, judged the answers itself, and rewrote the parts of the gate and the question writer that failed. It also chose and built "They asked you", "Often left out of a brief", the scope stack and the automatic checks on GitHub. No real users were asked.
 
 ## Example content
 
@@ -38,4 +42,4 @@ The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were
 
 ## Test data
 
-The four samples and all adversarial messages are made up. `src/lib/__tests__/fixtures/adversarial.ts` holds hand-written bad model output. `src/lib/__tests__/fixtures/recorded-groq.json` holds real responses to the four samples, recorded on 29 December 2026.
+The four samples and all adversarial messages are made up. `src/lib/__tests__/fixtures/adversarial.ts` holds hand-written bad model output. `src/lib/__tests__/fixtures/recorded-groq.json` holds real responses to the four samples, recorded on 29 December 2026. `src/lib/__tests__/fixtures/real-messages.json` holds 39 made-up requests, written by Claude Code, with the quotes the live models picked from them on 30 December 2026.

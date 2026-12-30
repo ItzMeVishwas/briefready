@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { TO_WORKSPACE } from "@/components/page-gate";
 import { HERO_INVENTED, storyRows, STORY_SAMPLE } from "@/lib/landing/story";
 import { Actions } from "./cta";
@@ -11,10 +12,11 @@ export function Hero() {
     <header className="relative flex min-h-svh flex-col overflow-clip">
       <div className="page-grid items-center py-3">
         <div className="col-span-6"><Brand /></div>
-        <nav aria-label="Main" className="col-span-6 flex justify-end">
+        <nav aria-label="Main" className="col-span-6 flex items-center justify-end gap-2">
           <Link href="/workspace" transitionTypes={TO_WORKSPACE} className="rounded-sm py-2 font-medium text-body underline-offset-4 hover:text-foreground hover:underline">
             Workspace
           </Link>
+          <ThemeSwitch className="-mr-2" />
         </nav>
       </div>
 

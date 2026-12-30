@@ -31,10 +31,10 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
     <>
       <div className="relative">
         {/* One sheet behind the right-hand column. On a phone each answer gets its own. */}
-        <span aria-hidden className="paper sheet absolute inset-y-0 right-0 left-1/2 rounded-[3px] max-sm:hidden" />
+        <span aria-hidden className="sheet absolute inset-y-0 right-0 left-1/2 rounded-xl max-sm:hidden" />
         <div className="relative grid grid-cols-2 py-3 text-base font-semibold max-sm:hidden">
           <h3>A generic AI brief</h3>
-          <h3 className="paper pl-5 text-foreground!">BriefReady</h3>
+          <h3 className="pl-5">BriefReady</h3>
         </div>
         <dl className="relative">
           {rows.map((row, i) => (
@@ -60,7 +60,7 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
                   </span>
                 )}
               </dd>
-              <dd className="paper flex min-w-0 flex-col items-start gap-1.5 border-border px-5 py-3 max-sm:rounded-[3px] max-sm:sheet sm:border-t">
+              <dd className="flex min-w-0 flex-col items-start gap-1.5 px-5 py-3 max-sm:rounded-xl max-sm:sheet sm:border-t">
                 <span aria-hidden className="-mb-0.5 text-muted-foreground max-sm:hidden">{row.label}</span>
                 <span className="text-[0.8125rem] text-body sm:sr-only max-sm:-mb-1.5">BriefReady<span className="sr-only">: </span></span>
                 {row.unresolved ? (

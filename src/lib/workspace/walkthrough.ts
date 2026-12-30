@@ -1,0 +1,73 @@
+import type { Question } from "../composer/questions";
+import { DIMENSIONS, type DimensionId } from "../dimensions";
+import type { Span } from "../schema";
+import { foundItems, questionFor, type Action, type WorkspaceState } from "./state";
+
+export interface OpenPoint {
+  /** The review item it is about. */
+  id: string;
+  dimension: DimensionId;
+  part: string;
+  kind: "unclear" | "exclusion" | "missing";
+  quote: string | null;
+  span: Span | null;
+  why: string;
+  /** What the client would be asked, or null when there is nothing to ask. */
+  question: Question | null;
+  decision: "open" | "asked" | "settled";
+}
+
+/**
+ * Everything the gate could not confirm, in the order of the review. A point stays on the list once it is decided,
+ * so the user can see how far they have come and go back to change an answer.
+ */
+export function openPoints(state: WorkspaceState): OpenPoint[] {
+  if (!state.reviewed) return [];
+  const { vagueTerms } = state.reviewed.response;
+  const found = foundItems(state);
+  return DIMENSIONS.flatMap(({ id: dimension, label: part }) => {
+    const own = found.filter((i) => i.dimension === dimension);
+    const unclear = own.filter((i) => i.status === "Unclear");
+    const nothing = own.every((i) => i.status === "Missing");
+    return (nothing ? own.slice(0, 1) : unclear).map((item): OpenPoint => {
+      const { id, span, sourceQuote: quote, blockedClaim } = item;
+      const vague = span && vagueTerms.find((t) => span[0] < t.end && span[1] > t.start);
+      const settled = state.overrides[id] ? state.overrides[id].status !== "Unclear" : state.briefEdits[dimension] !== undefined;
+      return {
+        id, dimension, part, quote, span,
+        kind: nothing ? "missing" : item.exclusionFlag ? "exclusion" : "unclear",
+        why: blockedClaim
+          ? `The AI claimed \u201c${blockedClaim}\u201d. The message does not say that.`
+          : item.exclusionFlag ? item.reason! : (vague?.risk ?? item.reason ?? "Mentioned, but not specific enough to build from."),
+        question: questionFor({ ...state, overrides: {} }, id),
+        decision: settled ? "settled" : state.asked.includes(id) ? "asked" : "open",
+      };
+    });
+  });
+}
+
+export interface Choice {
+  id: "ask" | "write" | "take" | "out" | "in";
+  label: string;
+  means: string;
+  /** Null when the user has to write something first. */
+  action: Action | null;
+}
+
+/** The ways to decide a point. The first is the one that promises least. */
+export function choicesFor({ id, kind, question }: OpenPoint): Choice[] {
+  const ask: Choice[] = question ? [{ id: "ask", label: "Ask the client", means: question.text, action: { type: "ask", id } }] : [];
+  const confirm = (excluded?: boolean): Action => ({ type: "override", id, status: "Confirmed", ...(excluded !== undefined && { excluded }) });
+  if (kind === "exclusion") {
+    return [
+      { id: "out", label: "Leave it out", means: "The brief will say it is not included.", action: confirm(true) },
+      { id: "in", label: "Include it", means: "It goes into the brief as something to build.", action: confirm(false) },
+      ...ask,
+    ];
+  }
+  return [
+    ...ask,
+    { id: "write", label: kind === "missing" ? "I know the answer" : "I know what they mean", means: "Write it yourself. It is marked as added by you.", action: null },
+    ...(kind === "missing" ? [] : [{ id: "take", label: "Take it as written", means: "The client\u2019s own words go into the brief.", action: confirm() } as const]),
+  ];
+}

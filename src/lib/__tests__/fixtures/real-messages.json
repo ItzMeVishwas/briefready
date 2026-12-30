@@ -1,0 +1,1483 @@
+{
+ "shopify": {
+  "text": "Hi! I run a small candle business and currently sell on Etsy. I want to move to my own Shopify store. I have about 40 products with photos already. I need the store to have product pages, a blog for SEO, and Instagram feed on the homepage. Payments should go through Stripe and PayPal. My budget is around $1,500 and I'd love to be live before Black Friday. I'll write all the product descriptions myself. Can you also set up abandoned cart emails? Thanks, Lauren",
+  "quotes": [
+   [
+    "deliverables",
+    "Shopify store"
+   ],
+   [
+    "features",
+    "product pages"
+   ],
+   [
+    "features",
+    "blog for SEO"
+   ],
+   [
+    "features",
+    "Instagram feed on the homepage"
+   ],
+   [
+    "features",
+    "Payments should go through Stripe and PayPal"
+   ],
+   [
+    "features",
+    "set up abandoned cart emails"
+   ],
+   [
+    "content",
+    "photos already"
+   ],
+   [
+    "content",
+    "I'll write all the product descriptions myself"
+   ],
+   [
+    "timeline",
+    "live before Black Friday"
+   ],
+   [
+    "constraints",
+    "budget is around $1,500"
+   ]
+  ]
+ },
+ "restaurant": {
+  "text": "bro need website for my restaurant, menu + online table booking + google map. photos i will send by monday. budget 25k max. pls make it premium looking not like those cheap ones. should open fast on mobile. launch before 15 jan",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "features",
+    "menu"
+   ],
+   [
+    "features",
+    "online table booking"
+   ],
+   [
+    "features",
+    "google map"
+   ],
+   [
+    "content",
+    "photos i will send"
+   ],
+   [
+    "timeline",
+    "launch before 15 jan"
+   ],
+   [
+    "constraints",
+    "budget 25k max"
+   ],
+   [
+    "constraints",
+    "cheap"
+   ],
+   [
+    "constraints",
+    "open fast on mobile"
+   ],
+   [
+    "done",
+    "premium looking"
+   ]
+  ]
+ },
+ "logo": {
+  "text": "Hello, we're a fintech startup and need a new logo plus a brand guide. We'd want 3 initial concepts and 2 rounds of revisions. Deliver final files as SVG and PNG. We like blue but nothing too corporate. The board meets on March 3rd so we need it a week before that. Our CMO Priya will approve the final design.",
+  "quotes": [
+   [
+    "deliverables",
+    "new logo"
+   ],
+   [
+    "deliverables",
+    "brand guide"
+   ],
+   [
+    "deliverables",
+    "3 initial concepts"
+   ],
+   [
+    "deliverables",
+    "2 rounds of revisions"
+   ],
+   [
+    "deliverables",
+    "final files as SVG and PNG"
+   ],
+   [
+    "timeline",
+    "a week before that"
+   ],
+   [
+    "responsibilities",
+    "CMO Priya will approve the final design"
+   ],
+   [
+    "constraints",
+    "nothing too corporate"
+   ],
+   [
+    "done",
+    "We like blue"
+   ]
+  ]
+ },
+ "app": {
+  "text": "I want an app like Uber but for dog walkers. Users should be able to book a walker, track them live on a map and pay in the app. iOS first, Android later. We don't have designs yet, was hoping you could do those. No admin panel for now, we'll manage in a spreadsheet. How much would this cost and how long would it take?",
+  "quotes": [
+   [
+    "deliverables",
+    "app like Uber"
+   ],
+   [
+    "deliverables",
+    "was hoping you could do those"
+   ],
+   [
+    "features",
+    "book a walker"
+   ],
+   [
+    "features",
+    "track them live on a map"
+   ],
+   [
+    "features",
+    "pay in the app"
+   ],
+   [
+    "constraints",
+    "iOS first, Android later"
+   ]
+  ]
+ },
+ "bugfix": {
+  "text": "Our WordPress site has been super slow since the last update and the contact form stopped sending emails. Please fix both. The site is on GoDaddy hosting and we can't move it. I consider this done when the homepage loads in under 3 seconds and a test enquiry reaches sales@brightleaf.example. Need it by end of this week.",
+  "quotes": [
+   [
+    "deliverables",
+    "super slow"
+   ],
+   [
+    "deliverables",
+    "contact form stopped sending emails"
+   ],
+   [
+    "timeline",
+    "end of this week"
+   ],
+   [
+    "constraints",
+    "WordPress"
+   ],
+   [
+    "constraints",
+    "GoDaddy hosting"
+   ],
+   [
+    "constraints",
+    "can't move it"
+   ],
+   [
+    "done",
+    "homepage loads in under 3 seconds"
+   ],
+   [
+    "done",
+    "test enquiry reaches sales@brightleaf.example"
+   ]
+  ]
+ },
+ "greeting": {
+  "text": "Hi, are you available for a project? Got your contact from Rahul.",
+  "quotes": []
+ },
+ "event": {
+  "text": "We're organising a 2-day design conference in Pune on 12-13 June. We need a website with speaker profiles, schedule, and ticket sales. Our designer will provide Figma files by April 1. You'd handle development and hosting. It has to be built in WordPress because our team already knows it. Please skip the sponsor page this year, and we can live without a newsletter signup. Site must go live by 1 May.",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "deliverables",
+    "hosting"
+   ],
+   [
+    "features",
+    "speaker profiles"
+   ],
+   [
+    "features",
+    "schedule"
+   ],
+   [
+    "features",
+    "ticket sales"
+   ],
+   [
+    "content",
+    "Figma files"
+   ],
+   [
+    "timeline",
+    "12-13 June"
+   ],
+   [
+    "timeline",
+    "by April 1"
+   ],
+   [
+    "timeline",
+    "this year"
+   ],
+   [
+    "timeline",
+    "go live by 1 May"
+   ],
+   [
+    "responsibilities",
+    "designer will provide Figma files"
+   ],
+   [
+    "responsibilities",
+    "You'd handle development and hosting"
+   ],
+   [
+    "constraints",
+    "built in WordPress"
+   ],
+   [
+    "constraints",
+    "skip the sponsor page"
+   ],
+   [
+    "constraints",
+    "live without a newsletter signup"
+   ]
+  ]
+ },
+ "changed": {
+  "text": "Originally we wanted a blog but we've dropped that idea. The chatbot can go too. What we do want is a pricing calculator and a careers page. Maybe a testimonials slider down the line. My partner thinks we should have dark mode, I'm not convinced.",
+  "quotes": [
+   [
+    "deliverables",
+    "blog"
+   ],
+   [
+    "deliverables",
+    "chatbot"
+   ],
+   [
+    "deliverables",
+    "pricing calculator"
+   ],
+   [
+    "deliverables",
+    "careers page"
+   ],
+   [
+    "deliverables",
+    "testimonials slider"
+   ],
+   [
+    "features",
+    "dark mode"
+   ]
+  ]
+ },
+ "automation": {
+  "text": "Can you automate our lead process? When someone fills our Typeform, it should create a deal in HubSpot, send a Slack message to #sales and email the lead a PDF. We get about 200 leads a month. I need this running by the 20th. Our HubSpot admin is Tom, he'll give you access.",
+  "quotes": [
+   [
+    "deliverables",
+    "automate our lead process"
+   ],
+   [
+    "features",
+    "create a deal in HubSpot"
+   ],
+   [
+    "features",
+    "send a Slack message to #sales"
+   ],
+   [
+    "features",
+    "email the lead a PDF"
+   ],
+   [
+    "timeline",
+    "by the 20th"
+   ],
+   [
+    "responsibilities",
+    "Our HubSpot admin is Tom, he'll give you access"
+   ]
+  ]
+ },
+ "video": {
+  "text": "Looking for someone to edit 8 YouTube videos a month, each around 10 minutes. Raw footage will be on Google Drive every Monday. Need captions, intro animation and a thumbnail for each. Turnaround is 48 hours. $60 per video.",
+  "quotes": [
+   [
+    "deliverables",
+    "edit 8 YouTube videos"
+   ],
+   [
+    "deliverables",
+    "Need captions"
+   ],
+   [
+    "deliverables",
+    "intro animation"
+   ],
+   [
+    "deliverables",
+    "thumbnail for each"
+   ],
+   [
+    "content",
+    "Raw footage will be on Google Drive"
+   ],
+   [
+    "timeline",
+    "every Monday"
+   ],
+   [
+    "timeline",
+    "Turnaround is 48 hours"
+   ],
+   [
+    "responsibilities",
+    "$60 per video"
+   ],
+   [
+    "constraints",
+    "8 YouTube videos a month"
+   ]
+  ]
+ },
+ "long": {
+  "text": "Subject: Website redesign for Green Valley Dental\n\nHi team,\n\nThank you for the call yesterday. As discussed, we'd like to redesign our clinic website. The current one was built in 2016 and looks dated.\n\nWhat we need:\n- Home, About, Services (6 services), Team, Contact\n- Online appointment request form\n- Patient reviews pulled from Google\n- Spanish version of all pages\n\nWhat we don't need:\n- E-commerce\n- Patient login\n\nOur receptionist Maria will supply staff photos and bios. We will need you to write the service descriptions, about 150 words each. The site must meet WCAG accessibility standards because we had a complaint last year.\n\nBudget is $6,000 to $8,000. We would like to launch by the end of September, ideally sooner. Dr. Chen signs off on everything.\n\nBest regards,\nKaren Whitfield\nPractice Manager\n(555) 010-4477",
+  "quotes": [
+   [
+    "deliverables",
+    "redesign our clinic website"
+   ],
+   [
+    "features",
+    "Online appointment request form"
+   ],
+   [
+    "features",
+    "Patient reviews pulled from Google"
+   ],
+   [
+    "features",
+    "Spanish version of all pages"
+   ],
+   [
+    "features",
+    "login"
+   ],
+   [
+    "content",
+    "Maria will supply staff photos and bios"
+   ],
+   [
+    "content",
+    "write the service descriptions, about 150 words each"
+   ],
+   [
+    "timeline",
+    "launch by the end of September"
+   ],
+   [
+    "timeline",
+    "sooner"
+   ],
+   [
+    "responsibilities",
+    "Our receptionist Maria will supply staff photos and bios"
+   ],
+   [
+    "responsibilities",
+    "Dr. Chen signs off on everything"
+   ],
+   [
+    "constraints",
+    "must meet WCAG accessibility standards"
+   ],
+   [
+    "constraints",
+    "Budget is $6,000 to $8,000"
+   ]
+  ]
+ },
+ "dash": {
+  "text": "need a dashboard that shows sales by region, top products and refunds. data is in Postgres. only 5 people will use it, all internal, so doesn't need to be pretty. login with google. ideally next.js since thats what we use",
+  "quotes": [
+   [
+    "deliverables",
+    "dashboard"
+   ],
+   [
+    "features",
+    "sales by region"
+   ],
+   [
+    "features",
+    "top products"
+   ],
+   [
+    "features",
+    "refunds"
+   ],
+   [
+    "features",
+    "login with google"
+   ],
+   [
+    "responsibilities",
+    "data is in Postgres"
+   ],
+   [
+    "constraints",
+    "only 5 people"
+   ],
+   [
+    "constraints",
+    "all internal"
+   ],
+   [
+    "constraints",
+    "doesn't need to be pretty"
+   ],
+   [
+    "constraints",
+    "ideally next.js"
+   ]
+  ]
+ },
+ "plumber": {
+  "text": "Hi there, I'm a plumber in Leeds and I need a simple website so people can find me online. Just want my phone number big at the top, a list of services, some photos of past jobs and a contact form. I don't have a logo. My nephew said he could take photos. Budget about £600. No rush but would be good before spring.",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "deliverables",
+    "logo"
+   ],
+   [
+    "features",
+    "contact form"
+   ],
+   [
+    "content",
+    "phone number big at the top"
+   ],
+   [
+    "content",
+    "photos of past jobs"
+   ],
+   [
+    "timeline",
+    "before spring"
+   ],
+   [
+    "responsibilities",
+    "nephew said he could take photos"
+   ],
+   [
+    "constraints",
+    "simple"
+   ],
+   [
+    "constraints",
+    "Budget about £600"
+   ]
+  ]
+ },
+ "saas": {
+  "text": "We're building a B2B SaaS for invoice tracking. Need a marketing site: home, pricing, about, blog. Also need sign up and login pages that connect to our existing API. Design should feel like Linear or Stripe. We have a Figma but it's outdated, please don't use it. Our dev team is busy until the end of Q1 so you'll own the frontend.",
+  "quotes": [
+   [
+    "deliverables",
+    "marketing site"
+   ],
+   [
+    "deliverables",
+    "home"
+   ],
+   [
+    "deliverables",
+    "pricing"
+   ],
+   [
+    "deliverables",
+    "about"
+   ],
+   [
+    "deliverables",
+    "blog"
+   ],
+   [
+    "deliverables",
+    "sign up"
+   ],
+   [
+    "deliverables",
+    "login"
+   ],
+   [
+    "deliverables",
+    "frontend"
+   ],
+   [
+    "features",
+    "connect to our existing API"
+   ],
+   [
+    "timeline",
+    "until the end of Q1"
+   ],
+   [
+    "responsibilities",
+    "you'll own the frontend"
+   ],
+   [
+    "constraints",
+    "Linear or Stripe"
+   ],
+   [
+    "constraints",
+    "We have a Figma but it's outdated, please don't use it"
+   ]
+  ]
+ },
+ "wedding": {
+  "text": "hey!! getting married 14 Feb next year and want a cute wedding website w/ RSVP form, our story, venue map and photo gallery. can u do it for 5000 rupees? also can guests upload pics? my sister will send all the pics by next week",
+  "quotes": [
+   [
+    "deliverables",
+    "wedding website"
+   ],
+   [
+    "features",
+    "RSVP form"
+   ],
+   [
+    "features",
+    "venue map"
+   ],
+   [
+    "features",
+    "photo gallery"
+   ],
+   [
+    "features",
+    "upload pics"
+   ],
+   [
+    "content",
+    "our story"
+   ],
+   [
+    "content",
+    "pics"
+   ],
+   [
+    "timeline",
+    "14 Feb"
+   ],
+   [
+    "timeline",
+    "next year"
+   ],
+   [
+    "timeline",
+    "next week"
+   ],
+   [
+    "responsibilities",
+    "my sister will send all the pics"
+   ],
+   [
+    "constraints",
+    "5000 rupees"
+   ],
+   [
+    "done",
+    "cute"
+   ]
+  ]
+ },
+ "ngo": {
+  "text": "We are a small NGO working on girls' education in Bihar. We need our website redone because the old one is broken on phones. It must be in Hindi and English. We cannot afford much, maybe 20,000 INR. Donations should go directly to our bank account, not through a third party. The trustees must approve the final version at their meeting on 5 April.",
+  "quotes": [
+   [
+    "deliverables",
+    "website redone"
+   ],
+   [
+    "features",
+    "broken on phones"
+   ],
+   [
+    "features",
+    "in Hindi and English"
+   ],
+   [
+    "features",
+    "Donations should go directly to our bank account"
+   ],
+   [
+    "timeline",
+    "meeting on 5 April"
+   ],
+   [
+    "responsibilities",
+    "trustees must approve the final version"
+   ],
+   [
+    "constraints",
+    "maybe 20,000 INR"
+   ],
+   [
+    "constraints",
+    "not through a third party"
+   ]
+  ]
+ },
+ "changeorder": {
+  "text": "Thanks for the homepage draft! Looks great. Can we also add a testimonials section and change the green to something warmer? And the client logos, can you make them scroll? Don't touch the footer please. Hoping to sign this off by Thursday.",
+  "quotes": [
+   [
+    "deliverables",
+    "testimonials section"
+   ],
+   [
+    "features",
+    "make them scroll"
+   ],
+   [
+    "content",
+    "client logos"
+   ],
+   [
+    "timeline",
+    "by Thursday"
+   ],
+   [
+    "constraints",
+    "something warmer"
+   ],
+   [
+    "constraints",
+    "Don't touch the footer"
+   ]
+  ]
+ },
+ "bot": {
+  "text": "Need a telegram bot that sends me crypto price alerts for BTC and ETH when they move more than 5%. Should run 24/7. I don't want to pay for a server. How much and how fast can you do it?",
+  "quotes": [
+   [
+    "deliverables",
+    "telegram bot"
+   ],
+   [
+    "features",
+    "crypto price alerts"
+   ],
+   [
+    "features",
+    "run 24/7"
+   ],
+   [
+    "timeline",
+    "fast"
+   ],
+   [
+    "constraints",
+    "don't want to pay for a server"
+   ]
+  ]
+ },
+ "ecom": {
+  "text": "Looking to launch an online saree store. 200+ products. Razorpay integration, COD option, size chart not required. Need invoice generation with GST. I'll provide product images but not descriptions. Someone quoted me 80k, looking for cheaper. Must be ready before Diwali.",
+  "quotes": [
+   [
+    "deliverables",
+    "online saree store"
+   ],
+   [
+    "features",
+    "Razorpay integration"
+   ],
+   [
+    "features",
+    "COD option"
+   ],
+   [
+    "features",
+    "invoice generation with GST"
+   ],
+   [
+    "content",
+    "product images"
+   ],
+   [
+    "timeline",
+    "before Diwali"
+   ],
+   [
+    "responsibilities",
+    "I'll provide product images"
+   ],
+   [
+    "constraints",
+    "80k"
+   ]
+  ]
+ },
+ "deck": {
+  "text": "I need a pitch deck for investors, 12 slides max. I have the content in a Google Doc. Please keep it minimal, dark theme, no stock photos. Two rounds of edits. Due Monday 10am.",
+  "quotes": [
+   [
+    "deliverables",
+    "pitch deck"
+   ],
+   [
+    "content",
+    "Google Doc"
+   ],
+   [
+    "timeline",
+    "Monday 10am"
+   ],
+   [
+    "constraints",
+    "12 slides max"
+   ],
+   [
+    "constraints",
+    "minimal"
+   ],
+   [
+    "constraints",
+    "dark theme"
+   ],
+   [
+    "constraints",
+    "no stock photos"
+   ],
+   [
+    "constraints",
+    "Two rounds of edits"
+   ]
+  ]
+ },
+ "hinglish": {
+  "text": "bhai ek website chahiye apne gym ke liye, membership plans aur trainer profiles dikhane hain. online payment abhi nahi chahiye. budget 15k. jaldi chahiye",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "features",
+    "membership plans"
+   ],
+   [
+    "features",
+    "trainer profiles"
+   ],
+   [
+    "timeline",
+    "jaldi"
+   ],
+   [
+    "constraints",
+    "online payment"
+   ],
+   [
+    "constraints",
+    "budget 15k"
+   ]
+  ]
+ },
+ "vagueapp": {
+  "text": "I have an idea for an app that will change how people shop. Can't share the details until you sign an NDA. What would you charge?",
+  "quotes": []
+ },
+ "crm": {
+  "text": "Our sales team of 12 needs a CRM. Nothing fancy, contacts, deals, reminders. We looked at Salesforce but it's too expensive. Must work offline because reps travel. Data has to stay in India. We'd like a demo version in 3 weeks and the full thing by end of June.",
+  "quotes": [
+   [
+    "deliverables",
+    "a CRM"
+   ],
+   [
+    "features",
+    "contacts"
+   ],
+   [
+    "features",
+    "deals"
+   ],
+   [
+    "features",
+    "reminders"
+   ],
+   [
+    "features",
+    "offline"
+   ],
+   [
+    "timeline",
+    "demo version in 3 weeks"
+   ],
+   [
+    "timeline",
+    "full thing by end of June"
+   ],
+   [
+    "constraints",
+    "Salesforce but it's too expensive"
+   ],
+   [
+    "constraints",
+    "Data has to stay in India"
+   ]
+  ]
+ },
+ "long2": {
+  "text": "Dear Sir/Madam,\n\nWe are inviting proposals for our school's new website.\n\nRequirements:\n1. Admissions enquiry form\n2. Fee payment (existing gateway)\n3. Staff directory\n4. Event calendar\n5. Photo gallery\n\nNot required at this stage:\n- Mobile app\n- Parent portal\n\nThe site should be easy for our office staff to update. Content will be provided by the school in Word files. Hosting is already arranged with our current provider. The project will be considered complete once the principal has approved it and two staff members have been trained.\n\nPlease submit your quote by 20 January. Work should start on 1 February and be finished before 15 March.\n\nRegards,\nOffice",
+  "quotes": [
+   [
+    "deliverables",
+    "new website"
+   ],
+   [
+    "deliverables",
+    "Mobile app"
+   ],
+   [
+    "features",
+    "Admissions enquiry form"
+   ],
+   [
+    "features",
+    "Fee payment"
+   ],
+   [
+    "features",
+    "Staff directory"
+   ],
+   [
+    "features",
+    "Event calendar"
+   ],
+   [
+    "features",
+    "Photo gallery"
+   ],
+   [
+    "features",
+    "Parent portal"
+   ],
+   [
+    "content",
+    "Content will be provided"
+   ],
+   [
+    "timeline",
+    "Work should start on 1 February"
+   ],
+   [
+    "responsibilities",
+    "easy for our office staff to update"
+   ],
+   [
+    "constraints",
+    "Hosting is already arranged"
+   ],
+   [
+    "done",
+    "principal has approved it and two staff members have been trained"
+   ]
+  ]
+ },
+ "physio": {
+  "text": "Hello, I run a physiotherapy clinic in Pune with two branches. We'd like a website where patients can book a slot at either branch and get an SMS reminder. We already have a domain. Colours should match our board outside, blue and white. Please don't put prices on the site. We open the second branch on 10 February and want it live by then. Dr. Kulkarni will check the text before it goes out.",
+  "quotes": [
+   [
+    "deliverables",
+    "website"
+   ],
+   [
+    "features",
+    "book a slot"
+   ],
+   [
+    "features",
+    "SMS reminder"
+   ],
+   [
+    "content",
+    "blue and white"
+   ],
+   [
+    "timeline",
+    "We open the second branch on 10 February and want it live by then"
+   ],
+   [
+    "responsibilities",
+    "We already have a domain"
+   ],
+   [
+    "responsibilities",
+    "Dr. Kulkarni will check the text"
+   ],
+   [
+    "constraints",
+    "match our board"
+   ],
+   [
+    "constraints",
+    "don't put prices"
+   ]
+  ]
+ },
+ "podcast": {
+  "text": "Need someone to edit my podcast, 4 episodes a month, about 45 min each. Remove ums and background noise, add intro music, and cut 3 short clips per episode for Instagram. I can pay $40 an episode. Turnaround 48 hours after I upload. No need for show notes.",
+  "quotes": [
+   [
+    "deliverables",
+    "edit my podcast"
+   ],
+   [
+    "deliverables",
+    "cut 3 short clips per episode for Instagram"
+   ],
+   [
+    "features",
+    "Remove ums"
+   ],
+   [
+    "features",
+    "background noise"
+   ],
+   [
+    "features",
+    "add intro music"
+   ],
+   [
+    "timeline",
+    "Turnaround 48 hours"
+   ],
+   [
+    "constraints",
+    "$40 an episode"
+   ],
+   [
+    "constraints",
+    "No need for show notes"
+   ]
+  ]
+ },
+ "ca": {
+  "text": "we are a CA firm. our site looks like its from 2005. want something modern n professional. same content is fine, just redesign. also a page to upload documents securely?? budget flexible for the right person. pls share portfolio and price",
+  "quotes": [
+   [
+    "deliverables",
+    "redesign"
+   ],
+   [
+    "deliverables",
+    "page to upload documents securely"
+   ],
+   [
+    "features",
+    "upload documents securely"
+   ],
+   [
+    "content",
+    "same content is fine"
+   ],
+   [
+    "responsibilities",
+    "share portfolio and price"
+   ],
+   [
+    "constraints",
+    "budget flexible"
+   ],
+   [
+    "done",
+    "modern n professional"
+   ]
+  ]
+ },
+ "excel": {
+  "text": "I have an Excel sheet with 4 years of sales data and I want a dashboard that shows monthly sales by region and salesperson. Should update when I replace the file. Power BI or Google Looker, whichever is cheaper. My boss wants to see it at the Monday review.",
+  "quotes": [
+   [
+    "deliverables",
+    "dashboard"
+   ],
+   [
+    "features",
+    "monthly sales by region"
+   ],
+   [
+    "features",
+    "salesperson"
+   ],
+   [
+    "features",
+    "update when I replace the file"
+   ],
+   [
+    "content",
+    "Excel sheet"
+   ],
+   [
+    "timeline",
+    "Monday review"
+   ],
+   [
+    "constraints",
+    "whichever is cheaper"
+   ],
+   [
+    "constraints",
+    "My boss wants to see it at the Monday review"
+   ]
+  ]
+ },
+ "tiffin": {
+  "text": "Hi! We do home tiffin in Hyderabad. Orders come on WhatsApp and I lose track. Want a simple app where customers choose veg/non veg, pick days and pay by UPI. Delivery boy should see the list each morning. Telugu + English. Can start small, maybe only orders first and payment later. What will it cost and how long?",
+  "quotes": [
+   [
+    "deliverables",
+    "app"
+   ],
+   [
+    "features",
+    "choose veg/non veg"
+   ],
+   [
+    "features",
+    "pick days"
+   ],
+   [
+    "features",
+    "pay by UPI"
+   ],
+   [
+    "features",
+    "Delivery boy should see the list"
+   ],
+   [
+    "features",
+    "maybe only orders first"
+   ],
+   [
+    "content",
+    "Telugu + English"
+   ],
+   [
+    "constraints",
+    "simple"
+   ],
+   [
+    "constraints",
+    "small"
+   ]
+  ]
+ },
+ "charity": {
+  "text": "Hi, following up on our call. We agreed on 5 pages, a donate button and a volunteer sign up form. Maria will send the logo and photos on Friday. The budget is 1,200 euros including hosting for the first year. Please do not use the photos from our old site, we don't have the rights. We want to go live before Giving Tuesday.",
+  "quotes": [
+   [
+    "deliverables",
+    "5 pages"
+   ],
+   [
+    "deliverables",
+    "donate button"
+   ],
+   [
+    "deliverables",
+    "volunteer sign up form"
+   ],
+   [
+    "content",
+    "logo"
+   ],
+   [
+    "content",
+    "photos"
+   ],
+   [
+    "timeline",
+    "go live before Giving Tuesday"
+   ],
+   [
+    "responsibilities",
+    "Maria will send the logo and photos on Friday"
+   ],
+   [
+    "constraints",
+    "budget is 1,200 euros including hosting for the first year"
+   ],
+   [
+    "constraints",
+    "do not use the photos from our old site"
+   ]
+  ]
+ },
+ "api": {
+  "text": "Looking for a dev to connect our Shopify store to Zoho Books. New orders should create invoices, refunds should create credit notes. Stock sync isn't needed. We tried Zapier but it kept missing orders. Must handle about 300 orders a day. Test on our staging store first. Would like it running by mid January.",
+  "quotes": [
+   [
+    "deliverables",
+    "connect our Shopify store to Zoho Books"
+   ],
+   [
+    "features",
+    "New orders should create invoices"
+   ],
+   [
+    "features",
+    "refunds should create credit notes"
+   ],
+   [
+    "timeline",
+    "Would like it running by mid January"
+   ],
+   [
+    "responsibilities",
+    "Test on our staging store first"
+   ],
+   [
+    "constraints",
+    "Stock sync isn't needed"
+   ],
+   [
+    "constraints",
+    "We tried Zapier but it kept missing orders"
+   ],
+   [
+    "constraints",
+    "Must handle about 300 orders a day"
+   ]
+  ]
+ },
+ "terse": {
+  "text": "logo + visiting card + letterhead for new law firm. classy, no scales of justice pls. 3 options. budget 8k. need by 20th",
+  "quotes": [
+   [
+    "deliverables",
+    "logo + visiting card + letterhead"
+   ],
+   [
+    "timeline",
+    "need by 20th"
+   ],
+   [
+    "constraints",
+    "classy, no scales of justice pls."
+   ],
+   [
+    "constraints",
+    "3 options"
+   ],
+   [
+    "constraints",
+    "budget 8k"
+   ]
+  ]
+ },
+ "bakery": {
+  "text": "Hey, I own a small bakery in Leeds. Can you build me something where people order birthday cakes online, choose size and flavour, upload a picture and pay a 20% deposit? I need it before Mother's Day. We already use Square for payments so please keep that. Budget is roughly 1500 pounds. I'm rubbish with computers so it has to be easy to run.",
+  "quotes": [
+   [
+    "deliverables",
+    "build me something where people order birthday cakes online"
+   ],
+   [
+    "features",
+    "choose size"
+   ],
+   [
+    "features",
+    "upload a picture"
+   ],
+   [
+    "features",
+    "pay a 20% deposit"
+   ],
+   [
+    "timeline",
+    "before Mother's Day"
+   ],
+   [
+    "constraints",
+    "We already use Square for payments"
+   ],
+   [
+    "constraints",
+    "Budget is roughly 1500 pounds"
+   ],
+   [
+    "constraints",
+    "it has to be easy to run"
+   ]
+  ]
+ },
+ "gym": {
+  "text": "Our gym app keeps crashing when people book classes on Android. iPhone is fine. We need it fixed this week because January is our busiest month. Also the push notifications come twice. The old developer has left but I have the code on GitHub. Not looking for a redesign.",
+  "quotes": [
+   [
+    "deliverables",
+    "keeps crashing when people book classes on Android"
+   ],
+   [
+    "deliverables",
+    "push notifications come twice"
+   ],
+   [
+    "timeline",
+    "fixed this week"
+   ],
+   [
+    "timeline",
+    "January is our busiest month"
+   ],
+   [
+    "responsibilities",
+    "The old developer has left"
+   ],
+   [
+    "responsibilities",
+    "I have the code on GitHub"
+   ],
+   [
+    "constraints",
+    "Android"
+   ],
+   [
+    "constraints",
+    "iPhone is fine"
+   ],
+   [
+    "constraints",
+    "Not looking for a redesign"
+   ]
+  ]
+ },
+ "ngo2": {
+  "text": "We'd love a short film about our tree planting project, 2-3 minutes, with interviews and drone shots if the budget allows. Filming has to happen in the second week of July because that's when volunteers are there. English subtitles. The board will watch a rough cut before the final. We can cover travel but the fee needs to stay under $4,000.",
+  "quotes": [
+   [
+    "deliverables",
+    "short film"
+   ],
+   [
+    "features",
+    "interviews"
+   ],
+   [
+    "features",
+    "drone shots"
+   ],
+   [
+    "features",
+    "English subtitles"
+   ],
+   [
+    "timeline",
+    "second week of July"
+   ],
+   [
+    "responsibilities",
+    "board will watch a rough cut"
+   ],
+   [
+    "constraints",
+    "cover travel"
+   ],
+   [
+    "constraints",
+    "under $4,000"
+   ]
+  ]
+ },
+ "realestate": {
+  "text": "Need website for property listing. search by area price and bedrooms, agent login to add property, whatsapp button on every listing. like magicbricks but only for Kochi. seo should be good. start asap finish in 1 month. how many people in your team?",
+  "quotes": [
+   [
+    "deliverables",
+    "Need website for property listing."
+   ],
+   [
+    "features",
+    "search by area"
+   ],
+   [
+    "features",
+    "agent login to add property"
+   ],
+   [
+    "features",
+    "whatsapp button on every listing"
+   ],
+   [
+    "timeline",
+    "start asap finish in 1 month"
+   ],
+   [
+    "constraints",
+    "seo should be good"
+   ]
+  ]
+ },
+ "app2": {
+  "text": "Hi team, we want to replace our paper attendance registers. Teachers should mark attendance on a tablet, parents get an SMS if a child is absent, and the principal sees a weekly report. 1,200 students, 48 teachers. No parent app for now. Data privacy is very important to us. Could you do a pilot with two classes in April?",
+  "quotes": [
+   [
+    "deliverables",
+    "replace our paper attendance registers"
+   ],
+   [
+    "features",
+    "Teachers should mark attendance on a tablet"
+   ],
+   [
+    "features",
+    "parents get an SMS if a child is absent"
+   ],
+   [
+    "features",
+    "principal sees a weekly report"
+   ],
+   [
+    "timeline",
+    "pilot with two classes in April"
+   ],
+   [
+    "constraints",
+    "1,200 students"
+   ],
+   [
+    "constraints",
+    "48 teachers"
+   ],
+   [
+    "constraints",
+    "No parent app for now"
+   ],
+   [
+    "constraints",
+    "Data privacy is very important to us"
+   ]
+  ]
+ },
+ "brand": {
+  "text": "I'm launching a skincare line and need branding: name ideas, logo, packaging for 5 products and Instagram templates. I hate pink. Think calm and natural, not clinical. I have a moodboard I can share. My co-founder and I both need to approve. Timeline is flexible but the products arrive from the factory at the end of May.",
+  "quotes": [
+   [
+    "deliverables",
+    "name ideas"
+   ],
+   [
+    "deliverables",
+    "logo"
+   ],
+   [
+    "deliverables",
+    "packaging for 5 products"
+   ],
+   [
+    "deliverables",
+    "Instagram templates"
+   ],
+   [
+    "content",
+    "moodboard"
+   ],
+   [
+    "timeline",
+    "end of May"
+   ],
+   [
+    "responsibilities",
+    "co-founder"
+   ],
+   [
+    "responsibilities",
+    "I both need to approve"
+   ],
+   [
+    "constraints",
+    "hate pink"
+   ],
+   [
+    "constraints",
+    "calm and natural"
+   ],
+   [
+    "constraints",
+    "not clinical"
+   ],
+   [
+    "constraints",
+    "flexible"
+   ]
+  ]
+ },
+ "migrate": {
+  "text": "We want to move our blog from Medium to our own site, around 140 posts, and keep the old links working. Same author pages. You don't need to touch the images. Hosting on Vercel please. Could be done in stages. Ideally finished before our funding announcement on 18 February but that date might move.",
+  "quotes": [
+   [
+    "deliverables",
+    "move our blog from Medium to our own site"
+   ],
+   [
+    "features",
+    "keep the old links working"
+   ],
+   [
+    "features",
+    "Same author pages"
+   ],
+   [
+    "content",
+    "around 140 posts"
+   ],
+   [
+    "timeline",
+    "before our funding announcement on 18 February"
+   ],
+   [
+    "constraints",
+    "You don't need to touch the images"
+   ],
+   [
+    "constraints",
+    "Hosting on Vercel"
+   ]
+  ]
+ }
+}

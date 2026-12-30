@@ -20,7 +20,7 @@ export const extractionSchema = z.strictObject({ items: z.array(proposalSchema) 
 export type Proposal = z.infer<typeof proposalSchema>;
 export type Extraction = z.infer<typeof extractionSchema>;
 
-const spanSchema = z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]);
+export const spanSchema = z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]);
 export type Span = z.infer<typeof spanSchema>;
 
 export const reviewItemSchema = z.object({
@@ -38,7 +38,7 @@ export const reviewItemSchema = z.object({
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
-export const VAGUE_CATEGORIES = ["style", "scope", "urgency", "soft-date", "budget"] as const;
+export const VAGUE_CATEGORIES = ["style", "scope", "comparison", "urgency", "soft-date", "budget"] as const;
 export type VagueCategory = (typeof VAGUE_CATEGORIES)[number];
 
 export const vagueTermSchema = z.object({

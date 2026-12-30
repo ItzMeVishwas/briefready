@@ -51,6 +51,11 @@ export function ScrollStory({ children }: { children: ReactNode }) {
           });
         }
 
+        // The screenshot lies back like a page on a desk, and stands up as the reader gets to it.
+        gsap.fromTo("[data-tilt-face]", { rotateX: 26, scale: 0.93 }, {
+          rotateX: 0, scale: 1, ease: "none", scrollTrigger: { trigger: "[data-tilt]", start: "top bottom", end: "top 34%", scrub: 0.4 },
+        });
+
         for (const title of all("[data-rise]")) {
           gsap.from(title, {
             clipPath: "inset(0% 0% 100% 0%)", y: 28, duration: 0.9, ease: "expo.out", clearProps: "clipPath,transform",

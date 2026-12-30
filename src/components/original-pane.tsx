@@ -1,19 +1,23 @@
 "use client";
 
-import { Check, PencilLine, ScanEye, X } from "lucide-react";
+import { Check, PanelLeftClose, PencilLine, ScanEye, X } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { maskPII, type Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
-import type { VagueTerm } from "@/lib/schema";
+import type { Span, VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
+import type { Clarity } from "@/lib/workspace/clarity";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { gateTrace } from "@/lib/workspace/trace";
+import type { DimensionId } from "@/lib/dimensions";
+import { SelectionBar } from "./add-words";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
+import { ScopeStack } from "./scope-stack";
 import { badgeClass, statusClass, StatusIcon } from "./status-badge";
 
 export const MESSAGE_TITLE = "Original message";
@@ -28,18 +32,25 @@ interface Props {
   /** Light the marks up one after another. Off when a saved session is restored. */
   fresh: boolean;
   highlighted: string | null;
+  clarity: Clarity;
   onXray: (on: boolean) => void;
   onEdit: () => void;
+  /** Gives the work the whole width. */
+  onHide: () => void;
   onHover: (id: string | null) => void;
   /** Select an item. `move` also takes the user to it in the review. */
   onSelect: (id: string, move: boolean) => void;
+  /** Files words the user selected in the message. */
+  onAdd: (dimension: DimensionId, span: Span) => void;
+  /** Takes the user to one part of the review. */
+  onJump: (dimension: DimensionId) => void;
 }
 
 /** A short message is set large, because it is the evidence everything else points at. */
 const messageClass = (text: string) =>
   cn(
     "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
-    text.length < 200 ? "text-[1.625rem] max-lg:text-xl lg:max-xl:text-xl" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+    text.length < 200 ? "text-[1.75rem] leading-[1.6] max-xl:text-[1.375rem] short:text-2xl" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
   );
 
 export const MARK_CLASS: Record<SegmentKind, string> = {
@@ -49,12 +60,13 @@ export const MARK_CLASS: Record<SegmentKind, string> = {
   excluded: "evidence-excluded",
 };
 
-export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHover, onSelect }: Props) {
+export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, clarity, onXray, onEdit, onHide, onHover, onSelect, onAdd, onJump }: Props) {
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
   const trace = active && gateTrace(text, active, vagueTerms);
   const marks = segments.filter(segmentKind);
+  const area = useRef<HTMLParagraphElement>(null);
 
   return (
     <Pane
@@ -69,12 +81,15 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
             title="Dim every word that no review item quotes"
             className="h-8 px-2 text-body aria-pressed:bg-selected aria-pressed:text-foreground max-lg:h-10 dark:aria-pressed:bg-selected"
           >
-            <ScanEye aria-hidden className={cn("lg:max-xl:hidden", xray && "text-primary")} />
+            <ScanEye aria-hidden className={cn(xray && "text-primary")} />
             X-Ray
           </Button>
-          <Button variant="ghost" data-edit onClick={onEdit} className="-mr-2 h-8 px-2 text-body max-lg:h-10">
-            <PencilLine aria-hidden className="lg:max-xl:hidden" />
-            <span>Change<span className="lg:max-xl:sr-only"> Message</span></span>
+          <Button variant="ghost" data-edit onClick={onEdit} aria-label="Change Message" className="h-8 px-2 text-body max-lg:h-10">
+            <PencilLine aria-hidden />
+            Change
+          </Button>
+          <Button variant="ghost" size="icon" data-hide onClick={onHide} aria-label="Hide the message" title="Hide the message" className="-mr-2 text-body max-lg:hidden">
+            <PanelLeftClose aria-hidden />
           </Button>
         </>
       }
@@ -83,7 +98,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
         // Tall enough for three checks, so the message above keeps its height while phrases are pointed at.
         <div className="min-h-[4.75rem] pt-1 text-body">
           {!match ? (
-            <p>Select any marked phrase to see the checks it went through.</p>
+            <p>Click a marked phrase to see its checks. Select any other words to add them to the review.</p>
           ) : trace ? (
             <ul data-readout className="space-y-1.5">
               {trace.checks.map(({ text: words, ok }) => (
@@ -100,13 +115,15 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
           )}
         </div>
       }
+      after={<ScopeStack clarity={clarity} current={active?.dimension ?? null} fresh={fresh} onJump={onJump} />}
     >
-      <p data-xray={xray || undefined} className={messageClass(text)}>
+      <SelectionBar text={text} details={details} area={area} onAdd={onAdd} />
+      <p ref={area} data-xray={xray || undefined} className={messageClass(text)}>
         {segments.map((segment) => {
           const words = segment.pii ? <PiiValue detail={segment.pii} hidden={piiOn} /> : segment.text;
           const kind = segmentKind(segment);
           return kind === null ? (
-            <span key={segment.start} className="filler">{words}</span>
+            <span key={segment.start} data-at={segment.start} data-whole={segment.pii ? segment.text.length : undefined} className="filler">{words}</span>
           ) : (
             <Mark
               key={segment.start}
@@ -138,7 +155,7 @@ const BAND_CLASS: Record<SegmentKind, string> = {
 function EvidenceMap({ segments, length, highlighted }: { segments: Segment[]; length: number; highlighted: string | null }) {
   const share = citedShare(segments);
   return (
-    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative mx-4 h-1 shrink-0 overflow-hidden rounded-full bg-border">
+    <div role="img" aria-label={`Evidence map: ${share}% of the message is quoted in the review`} title={`${share}% of the message is quoted in the review`} className="relative mx-4 h-1 shrink-0 max-lg:mx-1 overflow-hidden rounded-full bg-border">
         {segments.map((segment) => {
           const kind = segmentKind(segment);
           if (!kind) return null;
@@ -223,6 +240,8 @@ function Mark({ segment, kind, words, impact, hidden, order, active, onHover, on
       ref={anchor}
       role="button"
       tabIndex={0}
+      data-at={segment.start}
+      data-whole={segment.pii ? segment.text.length : undefined}
       data-items={items.map((i) => i.id).join(" ")}
       aria-label={`${spoken}, ${state}${vague ? `. ${impact}. ${vague.risk}` : ""}`}
       aria-haspopup={vague ? "dialog" : undefined}

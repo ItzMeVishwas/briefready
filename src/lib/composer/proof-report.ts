@@ -21,7 +21,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
     if (item.blockedClaim) return `- Blocked claim: “${hide(item.blockedClaim)}”.${checks}`;
     if (item.span) {
       const [start, end] = item.span;
-      return `- “${hide(text.slice(start, end))}”, characters ${start + 1} to ${end}.${checks || ` ${item.status}, decided by you.`}`;
+      return `- “${hide(text.slice(start, end))}”, characters ${start + 1} to ${end}.${item.picked ? " Picked by you." : ""}${checks || ` ${item.status}, decided by you.`}`;
     }
     if (item.byUser && item.label) return `- ${hide(item.label)}. Added by you, so there is no quote.`;
     return "- Not in the message";

@@ -1,5 +1,6 @@
 import { MAX_INPUT_CHARS } from "../dimensions";
-import { RULES_ONLY_ENGINE, rulesOnly } from "../fallback/rulesOnly";
+import { withoutModel } from "../fallback/asks";
+import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import { maskPII, restoreReview } from "../pii/masker";
 import { buildReview } from "../review";
 import { SAMPLES } from "../samples";
@@ -56,7 +57,7 @@ export async function requestReview(
 }
 
 function reviewLocally(text: string, started: number): ReviewResponse {
-  const { items, vagueTerms, ...counts } = buildReview(text, rulesOnly(text));
+  const { items, vagueTerms, ...counts } = buildReview(text, withoutModel(text));
   return {
     items,
     vagueTerms,

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Glass } from "./glass";
 
 const BACKDROP =
-  "fixed inset-0 z-40 bg-[#050811]/75 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-120";
+  "fixed inset-0 z-40 bg-(--scrim) duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-120";
 const SURFACE = "fixed z-50 text-sm text-body outline-none ease-settle data-open:animate-in data-closed:animate-out data-closed:duration-120";
 
 const PLACEMENT = {

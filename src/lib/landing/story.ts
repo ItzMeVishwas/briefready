@@ -10,6 +10,7 @@ import { inventedFor } from "../redteam/invented";
 import { buildReview } from "../review";
 import { SAMPLES } from "../samples";
 import type { Span } from "../schema";
+import { sharedBrief, type SharedBrief } from "../share/shared-brief";
 import { initialState, questionRows, reduce, type QuestionRow, type WorkspaceState } from "../workspace/state";
 
 /**
@@ -57,6 +58,15 @@ export function storyRows(text: string): StoryRow[] {
 export function topQuestions(text: string): QuestionRow[] {
   const rows = questionRows(reviewOffline(text));
   return rows.filter((q, i) => rows.findIndex((o) => o.priority === q.priority) === i);
+}
+
+/** The brief as its reader gets it, with a place in the message behind every line. */
+export const sharedStory = () => sharedBrief(reviewOffline(STORY_SAMPLE.text))!;
+
+/** The same brief with one line reworded, as if somebody had changed the link. Lines are counted across all parts. */
+export function rewriteLine(brief: SharedBrief, index: number, text: string): SharedBrief {
+  let at = 0;
+  return { ...brief, parts: brief.parts.map((p) => ({ ...p, lines: p.lines.map((l) => (at++ === index ? { ...l, text } : l)) })) };
 }
 
 /** The message cut into its quoted phrases, each kept whole, and the single words between them. */

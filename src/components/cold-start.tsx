@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { BlankBrief } from "./blank-brief";
 
@@ -8,8 +8,8 @@ import { BlankBrief } from "./blank-brief";
  */
 export function ColdStart({ editor, onAttack }: { editor: ReactNode; onAttack: () => void }) {
   return (
-    <div className="bench flex-1 px-3 pb-3 max-lg:pt-2 lg:pl-5">
-      <div className="flex min-h-0 flex-col lg:col-span-2 lg:pr-8 lg:pt-[clamp(0.5rem,3.5svh,2.5rem)] lg:pb-3">
+    <div style={{ "--split": "58%" } as CSSProperties} className="bench flex-1 px-3 pb-3 max-lg:pt-2 lg:pl-5">
+      <div className="flex min-h-0 flex-col lg:pr-4 lg:pt-[clamp(0.5rem,3.5svh,2.5rem)] lg:pb-3">
         <h2 className="display mb-[clamp(0.875rem,2.4svh,1.5rem)] text-[clamp(1.75rem,min(3.4vw,6.4svh),3rem)]">
           What did your client send?
         </h2>
@@ -29,6 +29,7 @@ export function ColdStart({ editor, onAttack }: { editor: ReactNode; onAttack: (
           </ol>
         </section>
       </div>
+      <span aria-hidden className="max-lg:hidden" />
       <div className="min-h-0 max-lg:hidden"><BlankBrief /></div>
     </div>
   );

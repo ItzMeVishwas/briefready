@@ -1,16 +1,20 @@
-import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
+import { CanvasTexture, LinearMipmapLinearFilter, Mesh, PlaneGeometry, ShaderMaterial, type Texture, type Vector3 } from "three";
 
 const PX = 96;
-
-/** Colours are written to the screen as they are, so they match the CSS palette exactly. */
-export const rgb = (hex: string) =>
-  new Vector3(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
 
 interface LabelStyle {
   font: string;
   weight?: number;
   /** Height of the line of text, in scene units. */
   size: number;
+}
+
+/** Its colour before the glass and after it, the colour of its verdict, and the light inside the glass. */
+interface LabelTones {
+  raw: Vector3;
+  clear: Vector3;
+  tone: Vector3;
+  sky: Vector3;
 }
 
 const VERTEX = /* glsl */ `
@@ -44,6 +48,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uRaw;
   uniform vec3 uClear;
   uniform vec3 uTone;
+  uniform vec3 uSky;
   varying vec2 vUv;
   varying float vAlong;
 
@@ -61,7 +66,7 @@ const FRAGMENT = /* glsl */ `
     float letter = max(rays.r, max(rays.g, rays.b));
 
     vec3 color = mix(uRaw, uClear, through);
-    color = mix(color, vec3(0.22, 0.74, 0.97) * (0.55 + 0.45 * rays) + 0.18, inside);
+    color = mix(color, mix(uRaw, uSky, 0.35 + 0.65 * rays), inside);
     color = mix(color, uTone, uHeld);
     float alpha = letter * mix(0.94, 1.0, max(max(uHeld, uReject), max(through, inside)));
 
@@ -77,9 +82,8 @@ const FRAGMENT = /* glsl */ `
     // The chosen phrase gets a hairline frame, always one pixel wide, and a faint wash of the same blue.
     vec2 edge = min(vUv, 1.0 - vUv) / fwidth(vUv);
     float frame = 1.0 - smoothstep(1.0, 2.0, min(edge.x, edge.y));
-    vec3 rim = mix(vec3(0.22, 0.74, 0.97), vec3(0.03, 0.32, 0.49), through);
     float wash = max(frame, 0.12) * uRim * (1.0 - alpha);
-    color = mix(color, rim, wash / max(wash + alpha, 0.001));
+    color = mix(color, uSky, wash / max(wash + alpha, 0.001));
     alpha += wash;
 
     gl_FragColor = vec4(color, alpha * uOpacity);
@@ -91,7 +95,7 @@ const FRAGMENT = /* glsl */ `
 export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
   readonly width: number;
 
-  constructor(text: string, { font, weight = 400, size }: LabelStyle, raw: Vector3, clear: Vector3, tone: Vector3) {
+  constructor(text: string, { font, weight = 400, size }: LabelStyle, { raw, clear, tone, sky }: LabelTones) {
     const canvas = document.createElement("canvas");
     const pen = canvas.getContext("2d")!;
     const face = `${weight} ${PX}px ${font}`;
@@ -122,7 +126,7 @@ export class Label extends Mesh<PlaneGeometry, ShaderMaterial> {
           uMap: { value: map }, uX: { value: 0 }, uWidth: { value: width },
           uGateIn: { value: -0.6 }, uGateOut: { value: 0.6 }, uTime: { value: 0 }, uOpacity: { value: 1 },
           uDashes: { value: 0 }, uReject: { value: 0 }, uHeld: { value: 0 }, uUnderline: { value: 0 }, uRim: { value: 0 },
-          uRaw: { value: raw }, uClear: { value: clear }, uTone: { value: tone },
+          uRaw: { value: raw }, uClear: { value: clear }, uTone: { value: tone }, uSky: { value: sky },
         },
       }),
     );

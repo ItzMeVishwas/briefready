@@ -1,5 +1,5 @@
 import { DIMENSIONS } from "../dimensions";
-import { briefRows, effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
+import { briefRows, effectiveItems, fromUser, questionRows, type WorkspaceState } from "../workspace/state";
 import { itemText } from "./brief";
 import { hider, tidy } from "./proof-report";
 
@@ -22,7 +22,7 @@ function collect(state: WorkspaceState) {
     return {
       part: label,
       lines: (rewritten && !row.unresolved ? row.text.split("\n").filter((l) => l.trim()) : rewritten ? [] : proven.map(itemText)).map(hide),
-      addedByYou: rewritten || proven.some((i) => i.byUser),
+      addedByYou: rewritten || proven.some(fromUser),
       // A line the user rewrote settles its part, whatever the message left open.
       open: rewritten && !row.unresolved ? [] : own.filter((i) => i.status === "Unclear" && !i.exclusionFlag),
       excludes: own.some((i) => i.exclusionFlag),
@@ -54,7 +54,7 @@ function collect(state: WorkspaceState) {
         part: DIMENSIONS.find((d) => d.id === i.dimension)!.label,
         status: i.status,
         exclusionFlag: i.exclusionFlag,
-        setByYou: i.byUser,
+        setByYou: fromUser(i),
       })),
     blockedClaims: items.flatMap((i) => (i.blockedClaim ? [hide(i.blockedClaim)] : [])),
     questions: questionRows(state)

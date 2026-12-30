@@ -35,10 +35,10 @@ export function SplitDiff() {
         <div data-diff className="col-span-12 mt-14 lg:col-span-8 lg:mt-20 lg:pl-8">
           <div className="relative">
             {/* One sheet behind the right-hand column. On a phone each answer gets its own. */}
-            <span aria-hidden className="paper sheet absolute inset-y-0 right-0 left-1/2 rounded-[3px] max-md:hidden" />
+            <span aria-hidden className="sheet absolute inset-y-0 right-0 left-1/2 rounded-xl max-md:hidden" />
             <div aria-hidden className="relative grid grid-cols-2 pt-5 pb-3 text-base font-semibold text-foreground max-md:hidden">
               <span>What a general AI would assume</span>
-              <span className="paper pl-7 text-foreground!">What BriefReady writes</span>
+              <span className="pl-7">What BriefReady writes</span>
             </div>
             <dl className="relative">
               {rows.map((row, i) => <DiffRow key={row.id} row={row} extra={i > 3} />)}
@@ -77,7 +77,7 @@ function DiffRow({ row, extra }: { row: StoryRow; extra: boolean }) {
           Not in the message
         </span>
       </dd>
-      <dd className="paper space-y-2 border-border px-7 py-5 max-md:rounded-[3px] max-md:sheet max-md:px-5 md:border-t">
+      <dd className="space-y-2 px-7 py-5 max-md:rounded-xl max-md:sheet max-md:px-5 md:border-t">
         <span aria-hidden className="mb-1.5 block text-muted-foreground max-md:hidden">{row.label}</span>
         <span className="mb-1 block font-medium text-foreground md:sr-only">BriefReady writes</span>
         {row.confirmed.map((q) => (

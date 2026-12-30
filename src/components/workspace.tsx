@@ -1,15 +1,17 @@
 "use client";
 
 import {
-  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, RotateCw, ScanEye, ShieldAlert, ShieldCheck, ShieldOff,
+  Braces, ClipboardCopy, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
+  ShieldOff, Sun, Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
-import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Suspense, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { writeClipboard } from "@/lib/client/clipboard";
-import { useCalm } from "@/lib/client/media";
+import { useCalm, useWide } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
+import { switchTheme, useTheme } from "@/lib/client/theme";
 import { formatBrief } from "@/lib/composer/brief";
 import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint, proofReport } from "@/lib/composer/proof-report";
@@ -17,15 +19,19 @@ import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
 import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
-import type { Telemetry } from "@/lib/schema";
+import type { DimensionId } from "@/lib/dimensions";
+import type { Span, Telemetry } from "@/lib/schema";
+import { scopeClarity } from "@/lib/workspace/clarity";
 import { openEntry, type HistoryEntry } from "@/lib/workspace/history";
+import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
 import { hasUnsentDraft, leaveSampleLink } from "@/lib/workspace/sample-link";
 import { segmentKind } from "@/lib/workspace/segments";
-import { briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
-import { currentHistory, currentState, dispatch, setHistory, useWorkspace } from "@/lib/workspace/store";
-import { BlankBrief } from "./blank-brief";
-import { BriefPane } from "./brief-pane";
+import { askedLines, briefDocument, effectiveItems, hasEdits, questionRows, type WorkspaceState } from "@/lib/workspace/state";
+import { currentHistory, currentState, dispatch, setHistory, step as stepBack, useTimeline, useWorkspace } from "@/lib/workspace/store";
+import { openPoints } from "@/lib/workspace/walkthrough";
+import { Bench } from "./bench";
+import { BRIEF_TITLE, BriefPane } from "./brief-pane";
 import { ColdStart } from "./cold-start";
 import type { Command } from "./command-palette";
 import { EvidenceTether, type TetherKind } from "./evidence-tether";
@@ -34,25 +40,20 @@ import { Button } from "@/components/ui/button";
 import { MESSAGE_TITLE, OriginalPane, ScanningPane } from "./original-pane";
 import { Pane, PaneSkeleton } from "./pane";
 import type { PipelineProgress } from "./pipeline";
+import { ReplyPane } from "./reply-pane";
 import { REVIEW_TITLE, ReviewPane, type StatusFilter } from "./review-pane";
 import { SampleLink } from "./sample-link";
 import { SampleTabs } from "./sample-pills";
-import { ActivePill } from "./segmented";
 import { SlowNotice } from "./slow-notice";
+import { Steps, type Step, type StepInfo, type View } from "./steps";
 import { TopBar } from "./top-bar";
 import { UndoToast } from "./undo-toast";
+import { Walkthrough } from "./walkthrough";
 
 // Only needed after a click, so they load apart from the first view.
 const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette));
 const GateInspector = dynamic(() => import("./gate-inspector").then((m) => m.GateInspector));
 const InventedDrawer = dynamic(() => import("./invented-drawer").then((m) => m.InventedDrawer));
-
-type Tab = "message" | "review" | "brief";
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: "message", label: "Message" },
-  { id: "review", label: "Review" },
-  { id: "brief", label: "Brief" },
-];
 
 /** One at a time, so overlays can never stack. */
 type OverlayId = "palette" | "gate" | "invented";
@@ -65,6 +66,8 @@ const REPLACED = {
   clear: { text: "Session cleared.", button: "Bring It Back", seconds: 20 },
 };
 
+const STEP_ORDER: Step[] = ["review", "brief", "reply"];
+
 /** How long the last two stages stay lit in turn. The results are already on screen by then. */
 const SETTLE_MS = 420;
 
@@ -73,12 +76,20 @@ export function Workspace() {
   const calm = useCalm();
   const { reviewed } = state;
   const items = useMemo(() => effectiveItems(state), [state]);
+  const points = useMemo(() => openPoints(state), [state]);
+  const timeline = useTimeline();
 
-  const [tab, setTab] = useState<Tab>("review");
+  const wide = useWide() ?? true;
+  const theme = useTheme();
+  const [step, setStep] = useState<Step>("review");
+  /** On a phone the message has a tab of its own, and this is whether it is open. */
+  const [reading, setReading] = useState(false);
+  /** On a wide screen the message can be put away. Tracing a quote brings it back. */
+  const [folded, setFolded] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   /** A request to bring an item into view in one pane, handled after the tab has switched. */
-  const [reveal, setReveal] = useState<{ id: string; pane: "message" | "review" | "dimension"; focus: boolean } | null>(null);
+  const [reveal, setReveal] = useState<{ id: string; pane: "message" | "review" | "citation" | "dimension"; focus: boolean } | null>(null);
   /** What was sent for the review running now. The box and the PII switch can both change meanwhile. */
   const [pending, setPending] = useState<{ text: string; guarded: boolean } | null>(null);
   const loading = pending !== null;
@@ -86,6 +97,8 @@ export function Workspace() {
   /** Counts reviews made in this visit. 0 means the results came from a saved session, so nothing animates in. */
   const [run, setRun] = useState(0);
   const [filter, setFilter] = useState<StatusFilter>("all");
+  /** Which open point the walkthrough is on. Null while the whole review is on screen. */
+  const [walk, setWalk] = useState<number | null>(null);
   const [xray, setXray] = useState(false);
   const [attacksStopped, setAttacksStopped] = useState(0);
   const [overlay, setOverlay] = useState<OverlayId | null>(null);
@@ -120,12 +133,35 @@ export function Workspace() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
-      event.preventDefault();
+  const showStep = (next: Step) => {
+    setStep(next);
+    setReading(false);
+  };
+  const showMessage = () => {
+    setReading(true);
+    setFolded(false);
+  };
+
+  const takeBack = (way: "undo" | "redo") => {
+    if (loading || !stepBack(way)) return;
+    setNotice(way === "undo" ? "Change undone" : "Change made again");
+  };
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const key = event.key.toLowerCase();
+    const command = (event.ctrlKey || event.metaKey) && !event.altKey;
+    const typing = (event.target as HTMLElement).matches("input:not([type=checkbox]):not([type=radio]), textarea");
+    if (command && !event.shiftKey && key === "k") {
       setOverlay((current) => (current === "palette" ? null : "palette"));
-    };
+    } else if (command && (key === "z" || (key === "y" && !event.shiftKey))) {
+      // A text field has an undo of its own, and so does an open window.
+      if (overlay || !reviewed || typing) return;
+      takeBack(key === "y" || event.shiftKey ? "redo" : "undo");
+    } else if (event.altKey && !typing && !event.ctrlKey && !event.metaKey && !event.shiftKey && !overlay && reviewed && !loading && /^Digit[1-3]$/.test(event.code)) {
+      showStep(STEP_ORDER[Number(event.code.at(-1)) - 1]);
+    } else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -135,11 +171,12 @@ export function Workspace() {
     const selector = {
       message: `[data-items~="${reveal.id}"]`,
       review: `[data-review-item="${reveal.id}"]`,
+      citation: `[data-citation="${reveal.id}"]`,
       dimension: `[data-dimension="${reveal.id}"]`,
     }[reveal.pane];
     const target = panes.current?.querySelector<HTMLElement>(selector);
     target?.scrollIntoView({ block: reveal.pane === "dimension" ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
-    if (reveal.focus) target?.querySelector<HTMLElement>("[data-quote]")?.focus({ preventScroll: true });
+    if (reveal.focus) (target?.querySelector<HTMLElement>("[data-quote]") ?? target)?.focus({ preventScroll: true });
   }, [reveal, calm]);
 
   /** The control that started something is often gone the moment it starts, and must not take the focus with it. */
@@ -151,6 +188,7 @@ export function Workspace() {
     });
 
   const resetSelection = () => {
+    setWalk(null);
     setSelected(null);
     setHovered(null);
     setReveal(null);
@@ -173,7 +211,8 @@ export function Workspace() {
     setError(null);
     setReplaced(unsent ? { state: unsent, by: "sample" } : null);
     resetSelection();
-    setTab("message");
+    setStep("review");
+    showMessage();
     keepFocus();
     try {
       const response = await requestReview(text, { piiOn: guarded, names: state.names, live }, undefined, request.signal);
@@ -185,7 +224,7 @@ export function Workspace() {
       setFilter("all");
       setRun((n) => n + 1);
       setSettling(true);
-      setTab("review");
+      showStep("review");
     } catch (problem) {
       if (request.signal.aborted) return;
       setError(problem instanceof ReviewInputError ? problem.message : "The review did not finish. Try again.");
@@ -205,7 +244,7 @@ export function Workspace() {
 
   const edit = () => {
     resetSelection();
-    setTab("message");
+    showMessage();
     setEditing(true);
   };
   const closeEditor = () => {
@@ -218,7 +257,7 @@ export function Workspace() {
     inFlight.current?.abort();
     inFlight.current = null;
     setPending(null);
-    if (currentState().reviewed) setTab("review");
+    if (currentState().reviewed) showStep("review");
     // Before a first review the box is back again.
     keepFocus("textarea");
   };
@@ -233,7 +272,7 @@ export function Workspace() {
     setFilter("all");
     setSettling(false);
     setEditing(false);
-    setTab(replaced.state.reviewed ? "brief" : "message");
+    if (replaced.state.reviewed) showStep("brief");
   };
 
   const openPast = (entry: HistoryEntry) => {
@@ -247,7 +286,7 @@ export function Workspace() {
     setSettling(false);
     resetSelection();
     setFilter("all");
-    setTab("review");
+    showStep("review");
     leaveSampleLink(entry.reviewed.text);
   };
 
@@ -266,15 +305,45 @@ export function Workspace() {
     setAttacksStopped(0);
     setOverlay(null);
     resetSelection();
-    setTab("message");
+    setFolded(false);
+    showStep("review");
     dispatch({ type: "clear" });
     leaveSampleLink(null);
   };
 
   const jumpTo = (id: string) => {
+    setWalk(null);
     setFilter("all");
-    setTab("review");
+    showStep("review");
     setReveal({ id, pane: "dimension", focus: false });
+  };
+
+  const walkTo = (at: number) => {
+    setWalk(at);
+    setSelected(null);
+    setHovered(null);
+    const point = points[at];
+    if (point?.quote) setReveal({ id: point.id, pane: "message", focus: false });
+  };
+  const startWalk = () => {
+    showStep("review");
+    walkTo(Math.max(0, points.findIndex((p) => p.decision === "open")));
+  };
+  const closeWalk = () => {
+    setWalk(null);
+    keepFocus("[data-walk]");
+  };
+
+  /** Words the user picked. They are shown where they landed, because the gate may have marked them down. */
+  const addWords = (dimension: DimensionId, span: Span) => {
+    const id = `pick-${state.nextId}`;
+    dispatch({ type: "cite", dimension, span });
+    setWalk(null);
+    setFilter("all");
+    showStep("review");
+    if (!currentState().cited.some((c) => c.id === id)) return setNotice("These words are already there");
+    setSelected(id);
+    setReveal({ id, pane: "review", focus: true });
   };
 
   const hoverFromReview = (id: string | null) => {
@@ -283,18 +352,22 @@ export function Workspace() {
   };
   const selectFromReview = (id: string) => {
     setSelected(id);
-    setTab("message");
+    showMessage();
     setReveal({ id, pane: "message", focus: false });
   };
   const selectFromMessage = (id: string, move: boolean) => {
     setSelected(id);
     // The item may be hidden by the filter.
     if (filter !== "all" && items.find((i) => i.id === id)?.status !== filter) setFilter("all");
-    if (move) setTab("review");
-    setReveal({ id, pane: "review", focus: move });
+    if (move) setWalk(null);
+    // From the brief, words that prove a line lead to that line. Everything else is explained in the review.
+    const inBrief = step === "brief" && Object.values(briefCitations(state)).flat().some((c) => c.itemId === id);
+    if (move && !inBrief) showStep("review");
+    else if (move) setReading(false);
+    setReveal({ id, pane: inBrief ? "citation" : "review", focus: move });
   };
 
-  const highlighted = hovered ?? selected;
+  const highlighted = hovered ?? (walk !== null && step === "review" && points[walk]?.quote ? points[walk].id : selected);
   const tethered = loading ? undefined : items.find((i) => i.id === highlighted && i.span);
   const tetherKind = tethered && (segmentKind({ items: [tethered], vague: null }) as TetherKind);
 
@@ -343,7 +416,10 @@ export function Workspace() {
     },
     ...(reviewed && !loading
       ? [
-          { id: "xray", label: `Turn X-Ray ${xray ? "off" : "on"}`, keywords: "highlight risk heat map", icon: ScanEye, run: () => { setTab("message"); setXray(!xray); } },
+          ...(points.some((p) => p.decision === "open") ? [{ id: "walk", label: "Decide the open points", keywords: "walkthrough guide next one at a time missing unclear", icon: ListChecks, run: startWalk }] : []),
+          ...(timeline.past.length > 0 ? [{ id: "undo", label: "Undo the last change", keywords: "back revert ctrl z", icon: Undo2, run: () => takeBack("undo") }] : []),
+          ...(timeline.future.length > 0 ? [{ id: "redo", label: "Redo the change", keywords: "again forward ctrl y", icon: Redo2, run: () => takeBack("redo") }] : []),
+          { id: "xray", label: `Turn X-Ray ${xray ? "off" : "on"}`, keywords: "highlight risk heat map", icon: ScanEye, run: () => { showMessage(); setXray(!xray); } },
           { id: "invented", label: "Generic AI Diff", keywords: "see what generic ai would invent compare hallucination assumptions", icon: GitCompareArrows, run: () => setOverlay("invented") },
           { id: "rerun", label: "Re-run Live", keywords: "again fresh new answer bypass saved cache ai", icon: RotateCw, run: rerun },
           { id: "copy-report", label: "Copy Proof Report", keywords: "clipboard markdown audit evidence sha fingerprint verify", icon: FileCheck2, run: () => void copy("Proof report", report()) },
@@ -356,18 +432,162 @@ export function Workspace() {
             keywords: "clipboard follow-up client",
             icon: ClipboardCopy,
             run: () => {
-              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone);
+              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone, askedLines(state));
               if (text) void copy("Questions", text);
               else setNotice("Tick at least one question first");
             },
           },
         ]
       : []),
+    {
+      id: "theme",
+      label: `Switch to ${theme === "dark" ? "light" : "dark"} theme`,
+      keywords: "appearance colour color mode night day",
+      icon: theme === "dark" ? Sun : Moon,
+      run: () => switchTheme(theme === "dark" ? "light" : "dark"),
+    },
     { id: "clear", label: "Clear Session", keywords: "reset delete start over", icon: Eraser, run: clear },
   ];
 
+  const { open, total, questions } = readiness(state);
+  const unsettled = points.filter((p) => p.decision === "open").length;
+  const steps: StepInfo[] = [
+    { id: "review", label: "Review", ...(reviewed && !loading && unsettled > 0 && { count: String(unsettled), means: `${unsettled} open points` }) },
+    { id: "brief", label: "Brief", ...(reviewed && !loading && { count: `${total - open}/${total}`, means: `${total - open} of ${total} parts settled` }) },
+    { id: "reply", label: "Reply", ...(reviewed && !loading && questions > 0 && { count: String(questions), means: `${questions} questions` }) },
+  ];
+  const view: View = !wide && reading ? "message" : step;
+  const hidden = wide && folded;
   const panelClass =
-    "min-h-0 max-lg:data-[state=inactive]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
+    "min-h-0 data-[state=inactive]:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid lg:rounded-b-xl";
+
+  const message = loading ? (
+    <ScanningPane text={pending.text} names={state.names} piiOn={pending.guarded} done={done} />
+  ) : editing ? (
+    <Pane
+      title={MESSAGE_TITLE}
+      actions={<Button variant="ghost" onClick={closeEditor} className="h-8 px-2 text-body max-lg:h-10 lg:-mr-2 max-lg:ml-auto">Close</Button>}
+      bodyClassName="flex flex-col"
+    >
+      {editor}
+    </Pane>
+  ) : reviewed && (
+    <OriginalPane
+      key={run}
+      text={reviewed.text}
+      items={items}
+      vagueTerms={reviewed.response.vagueTerms}
+      details={details}
+      piiOn={state.piiOn}
+      xray={xray}
+      fresh={run > 0}
+      highlighted={highlighted}
+      clarity={scopeClarity(state)}
+      onXray={setXray}
+      onEdit={edit}
+      onHide={() => {
+        setFolded(true);
+        keepFocus("[data-show-message]");
+      }}
+      onHover={setHovered}
+      onSelect={selectFromMessage}
+      onAdd={addWords}
+      onJump={jumpTo}
+    />
+  );
+
+  const work = (
+    <div className="flex h-full min-h-0 flex-col lg:sheet lg:rounded-xl">
+      {wide && (
+        <Steps
+          steps={steps}
+          active={view}
+          className="border-b px-3 py-1.5"
+          actions={reviewed && !loading && (
+            <>
+              {hidden && (
+                <Button variant="ghost" data-show-message onClick={() => { setFolded(false); keepFocus("[data-hide]"); }} className="h-9 px-2 text-body">
+                  <PanelLeftOpen aria-hidden />
+                  Show Message
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" data-undo-edit aria-label="Undo" title="Undo (Ctrl+Z)" disabled={timeline.past.length === 0} onClick={() => takeBack("undo")} className="text-body"><Undo2 aria-hidden /></Button>
+              <Button variant="ghost" size="icon" data-redo-edit aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={timeline.future.length === 0} onClick={() => takeBack("redo")} className="text-body"><Redo2 aria-hidden /></Button>
+            </>
+          )}
+        />
+      )}
+      <TabsContent forceMount value="review" className={panelClass}>
+        {loading ? (
+          <Pane work title={REVIEW_TITLE} bodyClassName="py-1"><PaneSkeleton rows={7} /></Pane>
+        ) : reviewed && (
+          <ReviewPane
+            key={run}
+            text={reviewed.text}
+            items={items}
+            vagueTerms={reviewed.response.vagueTerms}
+            telemetry={reviewed.response.telemetry}
+            attacksStopped={attacksStopped}
+            note={
+              proof?.state === "same" ? <ResultNote telemetry={reviewed.response.telemetry} />
+              : proof && !editing && <ProofLine proof={proof} />
+            }
+            details={details}
+            piiOn={state.piiOn}
+            proof={proof?.results ?? NO_PROOF_CHANGES}
+            filter={filter}
+            fresh={run > 0}
+            highlighted={highlighted}
+            onFilter={setFilter}
+            onHover={hoverFromReview}
+            onSelect={selectFromReview}
+            onRetry={rerun}
+            onNext={() => showStep("brief")}
+            open={unsettled}
+            onWalk={startWalk}
+            onAdd={addWords}
+            walkthrough={walk !== null && (
+              <Walkthrough
+                points={points}
+                text={reviewed?.text ?? ""}
+                details={details}
+                piiOn={state.piiOn}
+                at={walk}
+                calm={calm !== false}
+                onAt={walkTo}
+                onClose={closeWalk}
+                onBrief={() => showStep("brief")}
+                onReply={() => showStep("reply")}
+              />
+            )}
+          />
+        )}
+      </TabsContent>
+      <TabsContent forceMount value="brief" className={panelClass}>
+        {loading ? (
+          <Pane work title={BRIEF_TITLE} bodyClassName="py-1"><PaneSkeleton rows={7} /></Pane>
+        ) : reviewed && (
+          <BriefPane
+            key={run}
+            state={state}
+            highlighted={highlighted}
+            getReport={report}
+            onCompare={() => setOverlay("invented")}
+            onJump={jumpTo}
+            onHover={hoverFromReview}
+            onSelect={selectFromReview}
+            onNext={() => showStep("reply")}
+            onNotice={setNotice}
+          />
+        )}
+      </TabsContent>
+      <TabsContent forceMount value="reply" className={panelClass}>
+        {loading ? (
+          <Pane work title="Reply to the client" bodyClassName="py-1"><PaneSkeleton rows={6} /></Pane>
+        ) : reviewed && <ReplyPane key={run} state={state} onHover={hoverFromReview} />}
+      </TabsContent>
+    </div>
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -390,99 +610,26 @@ export function Workspace() {
         </p>
 
         {!reviewed && !loading ? <ColdStart editor={editor} onAttack={() => setOverlay("gate")} /> : (
-          <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1 gap-0">
-            <TabsList variant="line" aria-label="Workspace panes" className="sticky top-0 z-10 w-full gap-1 border-b bg-background/95 px-3 py-1 lg:hidden group-data-horizontal/tabs:h-13">
-              {TABS.map((t) => (
-                <TabsTrigger key={t.id} value={t.id} className="after:hidden">
-                  {tab === t.id && <ActivePill id="tab-pill" />}
-                  <span className="relative">{t.label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <div
-              ref={panes}
-              tabIndex={-1}
-              role="group"
-              aria-label="Review"
-              aria-busy={loading}
-              className="bench relative isolate flex-1 px-3 pb-3 outline-none max-lg:pt-3 lg:pl-1"
+          <Tabs
+            value={view}
+            onValueChange={(value) => (value === "message" ? showMessage() : showStep(value as Step))}
+            className="min-h-0 flex-1 gap-0"
+          >
+            {!wide && <Steps steps={[{ id: "message", label: "Message" }, ...steps]} active={view} className="sticky top-0 z-10 border-b bg-background px-2 py-1" />}
+            <Bench
+              stage={panes}
+              reading={view === "message"}
+              hidden={hidden}
+              busy={loading}
+              message={wide ? <section aria-label={MESSAGE_TITLE} className="h-full min-h-0">{message}</section> : (
+                <TabsContent forceMount value="message" className={panelClass}>{message}</TabsContent>
+              )}
+              work={work}
             >
-              {tethered && tetherKind && <EvidenceTether key={`${run}-${tethered.id}-${tetherKind}`} itemId={tethered.id} kind={tetherKind} stage={panes} />}
-              <TabsContent forceMount value="message" className={panelClass}>
-                {loading ? (
-                  <ScanningPane text={pending.text} names={state.names} piiOn={pending.guarded} done={done} />
-                ) : editing ? (
-                  <Pane
-                    title={MESSAGE_TITLE}
-                    actions={<Button variant="ghost" onClick={closeEditor} className="h-8 px-2 text-body max-lg:h-10 lg:-mr-2 max-lg:ml-auto">Close</Button>}
-                    bodyClassName="flex flex-col"
-                  >
-                    {editor}
-                  </Pane>
-                ) : reviewed && (
-                  <OriginalPane
-                    key={run}
-                    text={reviewed.text}
-                    items={items}
-                    vagueTerms={reviewed.response.vagueTerms}
-                    details={details}
-                    piiOn={state.piiOn}
-                    xray={xray}
-                    fresh={run > 0}
-                    highlighted={highlighted}
-                    onXray={setXray}
-                    onEdit={edit}
-                    onHover={setHovered}
-                    onSelect={selectFromMessage}
-                  />
-                )}
-              </TabsContent>
-              <TabsContent forceMount value="review" className={panelClass}>
-                {loading ? (
-                  <Pane title={REVIEW_TITLE}><PaneSkeleton rows={7} /></Pane>
-                ) : reviewed && (
-                  <ReviewPane
-                    key={run}
-                    text={reviewed.text}
-                    items={items}
-                    vagueTerms={reviewed.response.vagueTerms}
-                    telemetry={reviewed.response.telemetry}
-                    attacksStopped={attacksStopped}
-                    note={
-                      proof?.state === "same" ? <ResultNote telemetry={reviewed.response.telemetry} />
-                      : proof && !editing && <ProofLine proof={proof} />
-                    }
-                    details={details}
-                    piiOn={state.piiOn}
-                    proof={proof?.results ?? NO_PROOF_CHANGES}
-                    filter={filter}
-                    fresh={run > 0}
-                    highlighted={highlighted}
-                    onFilter={setFilter}
-                    onHover={hoverFromReview}
-                    onSelect={selectFromReview}
-                    onRetry={rerun}
-                  />
-                )}
-              </TabsContent>
-              <TabsContent forceMount value="brief" className={panelClass}>
-                {loading ? (
-                  <BlankBrief busy />
-                ) : reviewed && (
-                  <BriefPane
-                    key={run}
-                    state={state}
-                    fresh={run > 0}
-                    highlighted={highlighted}
-                    getReport={report}
-                    onCompare={() => setOverlay("invented")}
-                    onJump={jumpTo}
-                    onHover={hoverFromReview}
-                    onSelect={selectFromReview}
-                  />
-                )}
-              </TabsContent>
-            </div>
+              {tethered && tetherKind && !hidden && (
+                <EvidenceTether key={`${run}-${step}-${tethered.id}-${tetherKind}`} itemId={tethered.id} kind={tetherKind} stage={panes} />
+              )}
+            </Bench>
           </Tabs>
         )}
         {loading && <SlowNotice onCancel={cancel} />}
@@ -498,7 +645,7 @@ export function Workspace() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-lg border border-input bg-popover px-4 py-2.5 font-medium text-foreground shadow-xl shadow-black/50"
+              className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-lg border border-input bg-popover px-4 py-2.5 font-medium text-foreground lift"
             >
               {notice}
             </motion.p>

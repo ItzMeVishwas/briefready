@@ -21,19 +21,25 @@ const LEXICON: Entry[] = [
       "modern", "contemporary", "clean", "fresh", "sleek", "nice", "cool", "elegant", "stylish", "classy",
       "beautiful", "attractive", "eye-catching", "premium", "professional(?:-looking)?", "minimal(?:ist)?",
       "unique", "engaging", "good-looking", "high[- ]quality",
+      "something (?:more |less )?(?:warmer|cooler|bolder|brighter|darker|lighter|softer|fresher|cleaner|simpler|nicer|better|fun|modern|elegant|exciting|professional|unique|special|different)",
+      "calm(?:ing)?(?: and [\\p{L}]+)?", "(?:seo|speed|performance|quality) (?:should|must|has to|needs to) be (?:very |really )?(?:good|great|excellent|strong|top)", "(?:good|great|strong) seo",
+      "cute", "trendy", "catchy", "vibrant", "luxurious", "funky", "badhiya", "shan+daar", "ach?chh?[aei]",
+      "not like (?:those|these|the|other|some|your)(?: [\\p{L}-]+){1,3}",
+      "(?:nothing|not) too (?!much|many|long|big|large|compl|expensive|pricey|costly|urgent|soon|late|sure|far|hard|worried|fussed)[\\p{L}-]+",
     ],
   },
   {
     category: "style",
     risk: "No measure of ease is given. Risk: the client can reject finished work as \u201cnot easy enough\u201d.",
-    patterns: ["user[- ]friendly", "easy to use", "easy-to-use", "intuitive", "seamless", "smooth"],
+    patterns: ["user[- ]friendly", "easy to use", "easy-to-use", "easy (?:for [\\p{L} ]{2,30} )?to (?:use|update|manage|edit|maintain|navigate|understand|run|operate|handle|learn|set up|change|work with)", "intuitive", "seamless", "smooth"],
   },
   {
     category: "scope",
     risk: "Size is undefined. Risk: features get added later because \u201csimple\u201d never said what is left out.",
     patterns: [
       "simple", "basic", "standard", "flexible", `small(?! (?:[\\p{L}-]+ )?${ORGANISATION})`, "a few", "a couple of", "some kind of",
-      "etc", "and so on", "and more", "something like",
+      "etc", "and so on", "and more", "something like", "nothing fancy", "nothing complicated",
+      "(?:nothing|not) too (?:much|long|big|large|complicated|complex)", "not too many(?: [\\p{L}-]+)?",
     ],
   },
   {
@@ -41,7 +47,7 @@ const LEXICON: Entry[] = [
     risk: "Urgent, but no date. Risk: the client expects it sooner than you planned, and quality checks get cut.",
     patterns: [
       "as soon as possible", "asap+", "quick(?:ly)?", "fast+(?![- ]food)", "urgent(?:ly)?", "immediately",
-      "right away", "in a hurry", "rush(?:ed)?", "soon(?:er|est)?",
+      "right away", "in a hurry", "rush(?:ed)?", "jald(?:i|se jald)(?! nah)", "turant", "(?:(?:ideally|preferably|or|even) )?soon(?:er|est)?",
     ],
   },
   {
@@ -54,6 +60,8 @@ const LEXICON: Entry[] = [
       "(?:early|mid|late|end of|start of|beginning of)[- ](?:the |this |next )?(?:spring|summer|autumn|winter|month|year)",
       "(?:in |within )?(?:a|the next) (?:few|couple of) (?:days|weeks|months)",
       "before (?:the |our |my |your )?(?:[\\p{L}-]+ ){1,2}(?:opens?|starts?|begins?|launch(?:es)?|season)",
+      "(?:timeline|deadline|date|schedule|timing)(?: is|'s)? (?:very |quite |pretty |fairly )?flexible", "flexible (?:timeline|deadline|dates?|schedule)",
+      "before (?:the )?(?:spring|summer|autumn|winter|monsoon)(?! \\d)",
       "(?:if|when|whenever) possible", "sometime", "at some point", "eventually", "whenever",
     ],
   },
@@ -66,9 +74,9 @@ const LEXICON: Entry[] = [
     category: "budget",
     risk: "No figure behind it. Risk: the quote lands far from what the client had in mind.",
     patterns: [
-      "cheap(?:ly)?", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
-      "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]",
-      "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited)",
+      "cheap(?:ly|er)?", "sast[aei]", "affordable", "low[- ]cost", "budget[- ]friendly", "inexpensive",
+      "(?:low|small|tight|limited|reasonable) (?:budget|price|cost)", "reasonabl[ey]", "(?:nothing|not) too (?:expensive|pricey|costly)",
+      "budget(?: is|'s)?(?: (?:very|really|quite|pretty|super|so|a bit|kinda))? (?:tight|low|small|limited|flexible|open|negotiable)", "flexible budget",
     ],
   },
 ];
@@ -79,16 +87,66 @@ const COMPILED = LEXICON.map((entry) => ({
 }));
 
 /** "No rush" and "not urgent" say the opposite of urgent, so they are no reason to ask for a sooner date. */
+const HOW_FAST = /\bhow\s+$/i;
+/** "14 Feb next year" is a date, so "next year" is not a soft one. */
+const DATE_BEFORE = new RegExp(`(?:\\d{1,2}(?:st|nd|rd|th)? (?:of )?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? \\d{1,2}(?:st|nd|rd|th)?,? )(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?,? )?$`, "i");
 const NOT_URGENT = /(?:\b(?:no|not|never|without)|n['\u2019]?t)\s+(?:(?:an?|any|in|need|to|really|super|very|that|so|too)\s+)*$/i;
+
+/** "Should open fast" is about the site, not about the deadline. */
+const SPEED_WORD = /^(?:fast+|quick(?:ly)?)$/i;
+const SPEED_BEFORE = /(?:\b(?:loads?|loading|opens?|opening|runs?|running|responds?)|\b(?:site|website|pages?|app|it) (?:should|must|has to|needs to|to) (?:be|feel))\s+(?:(?:very|really|super|so)\s+)?$/i;
+const SPEED_AFTER = /^[\s-](?:loading|load times?|website|site|pages?|checkout|search|on (?:mobile|phones?|slow))\b/i;
+const SPEED: Pick<Entry, "category" | "risk"> = {
+  category: "style",
+  risk: "No number behind it. Risk: the client can reject finished work as \u201cnot fast enough\u201d.",
+};
+
+/** "Skip the sponsor page this year": the time belongs to what is left out, so it is no date for the project. */
+const LEFT_OUT_THEN =
+  /\b(?:skip|drop|no|without|exclude|leave out|forget|(?:don['\u2019]?t|do not) (?:need|want|include|add|build))\s+(?:(?!(?:launch|live|deliver|finish|rush|later|less|more|fewer|longer|than|problem|it|before|by|until|till|to|but|and)\b)[\p{L}'\u2019-]+\s+){1,5}$/iu;
+export const isLeftOutMoment = (text: string, start: number) => LEFT_OUT_THEN.test(text.slice(0, start));
+
+const KNOWN = "uber|ola|airbnb|amazon|flipkart|netflix|instagram|facebook|tinder|zomato|swiggy|whatsapp|tiktok|youtube|linkedin|twitter|spotify|etsy|shopify|notion|slack|trello|apple|google|canva|duolingo|doordash|ebay|reddit|pinterest|myntra|paytm|craigslist|upwork|fiverr|booking\\.com";
+const PRODUCT = `(?:\\p{Lu}[\\p{L}\\p{N}&'\u2019.-]*[\\p{L}\\p{N}](?:[ ]\\p{Lu}[\\p{L}\\p{N}]+){0,2}|(?:${KNOWN})(?![\\p{L}\\p{N}]))`;
+/** "An app like Uber", "an Airbnb clone". Names need their capital here, so this reads the original text. */
+const COMPARISONS = [
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:[Jj]ust|[Ee]xactly|[Ss]omething) )?(?:[Ll]ike|[Ss]imilar to|[Aa] clone of|[Cc]lone of) (?:an? )?${PRODUCT}(?: (?:or|and) ${PRODUCT})?`, "gu"),
+  new RegExp(`(?<![\\p{L}\\p{N}]|[Ll]ike )${PRODUCT}(?: clone|-like| for (?=dog|pet|home|farm|student|doctor|local)[\\p{L}]+)(?![\\p{L}\\p{N}])`, "gu"),
+];
+/** "Like magicbricks but only for Kochi": the "but" shows that a product is meant, even without its capital letter. */
+const LIKE_BUT = /(?<![\p{L}\p{N}])(?:like|similar to) (?!(?:this|that|it|these|those|them|to|the|a|an|your|you|we|i)\b)[\p{L}\p{N}][\p{L}\p{N}.]+(?= but (?:only|just|for|with|without|in|smaller|simpler|cheaper)(?![\p{L}]))/gu;
+/** "We'd like Priya to check it" and "tools like Slack" compare nothing. */
+const NOT_A_COMPARISON = /(?:['\u2019]d|\b(?:would|we|i|you|they|people|users?|customers?|clients?|partner|also|both|really|tools|platforms|software|services|channels|cities|days|holidays|not))\s+$/i;
+const COMPARISON: Pick<Entry, "category" | "risk"> = {
+  category: "comparison",
+  risk: "Another product is not a list of features. Risk: the client expects all of it for the price of a first version.",
+};
+
+/** "The design should feel like Linear" is about taste, not about copying what Linear does. */
+const ABOUT_LOOKS = /\b(?:designs?|look|looks|looking|feels?|styled?|vibe)\b[^.!?\n]{0,14}$/i;
+const LOOKS_LIKE: Pick<Entry, "category" | "risk"> = {
+  category: "style",
+  risk: "Names a design, not what they like about it. Risk: repeated design rounds because \u201clike\u201d means something else to each side.",
+};
 
 /** Finds vague wording with exact offsets. When matches overlap, the longest phrase wins. */
 export function scanAmbiguity(text: string): VagueTerm[] {
   const normalized = normalizeText(text);
-  const found = COMPILED.flatMap(({ regex, category, risk }) =>
+  const comparisons = [...COMPARISONS, LIKE_BUT].flatMap((pattern) =>
+    Array.from(text.matchAll(pattern), (m) => ({ start: m.index, end: m.index + m[0].length, ...COMPARISON })),
+  )
+    .filter(({ start }) => !NOT_A_COMPARISON.test(text.slice(0, start)))
+    .map((term) => (ABOUT_LOOKS.test(text.slice(0, term.start)) ? { ...term, ...LOOKS_LIKE } : term));
+  const words = COMPILED.flatMap(({ regex, category, risk }) =>
     matchSpans(normalized, regex)
-      .filter(([start]) => category !== "urgency" || !NOT_URGENT.test(text.slice(0, start)))
-      .map(([start, end]) => ({ start, end, category, risk })),
-  ).sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+      .filter(([start]) => category !== "urgency" || (!NOT_URGENT.test(text.slice(0, start)) && !HOW_FAST.test(text.slice(0, start))))
+      .filter(([start]) => category !== "soft-date" || !(isLeftOutMoment(text, start) || DATE_BEFORE.test(text.slice(0, start))))
+      .map(([start, end]) => {
+        const isSpeed = SPEED_WORD.test(text.slice(start, end)) && (SPEED_BEFORE.test(text.slice(0, start)) || SPEED_AFTER.test(text.slice(end)));
+        return { start, end, category, risk, ...(isSpeed && SPEED) };
+      }),
+  );
+  const found = [...words, ...comparisons].sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
 
   const kept: typeof found = [];
   for (const candidate of found) {
@@ -114,6 +172,7 @@ export const vagueCause = (term: VagueTerm) => term.risk.split(" Risk:")[0];
 const IMPACT: Record<VagueCategory, string> = {
   style: "Endless Revisions",
   scope: "Unbounded Effort",
+  comparison: "Unbounded Effort",
   urgency: "Rushed Delivery",
   "soft-date": "No Launch Date",
   budget: "Blocks Quote",

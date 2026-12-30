@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, ChevronDown, Link2Off, RotateCw, ShieldX, Undo2, Unplug } from "lucide-react";
+import { ArrowRight, Ban, ChevronDown, ListChecks, Link2Off, RotateCw, ShieldX, Trash2, Undo2, Unplug } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,16 +8,20 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { DIMENSIONS } from "@/lib/dimensions";
+import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
+import { impactOf } from "@/lib/scanner/ambiguity";
+import { LEFT_OUT } from "@/lib/gate/verifier";
 import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
 import { segmentKind } from "@/lib/workspace/segments";
-import type { EffectiveItem } from "@/lib/workspace/state";
+import { unusedSentences } from "@/lib/workspace/pick";
+import { fromUser, type EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
+import { AddTo } from "./add-words";
 import { MARK_CLASS } from "./original-pane";
 import { AnimatedNumber } from "./animated-number";
 import { GatePill } from "./gate-pill";
@@ -51,10 +55,17 @@ interface Props {
   onSelect: (id: string) => void;
   /** Asks the AI again after the built-in rules had to answer. */
   onRetry: () => void;
+  onNext: () => void;
+  /** Points nobody has decided yet. */
+  open: number;
+  onWalk: () => void;
+  /** The open points one at a time. Takes the place of the list while it runs. */
+  walkthrough: ReactNode;
+  onAdd: (dimension: DimensionId, span: Span) => void;
 }
 
 export function ReviewPane({
-  text, items, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry,
+  text, items, vagueTerms, telemetry, attacksStopped, note, details, piiOn, proof, filter, fresh, highlighted, onFilter, onHover, onSelect, onRetry, onNext, open, onWalk, walkthrough, onAdd,
 }: Props) {
   const shown = filter === "all" ? items : items.filter((i) => i.status === filter);
   const filters = [
@@ -63,7 +74,7 @@ export function ReviewPane({
       id: status,
       content: (
         <>
-          <StatusIcon status={status} className={cn("max-sm:hidden lg:max-xl:hidden", statusTone(status))} />
+          <StatusIcon status={status} className={cn("max-sm:hidden", statusTone(status))} />
           <span>{status} <AnimatedNumber value={items.filter((i) => i.status === status).length} /></span>
         </>
       ),
@@ -72,17 +83,37 @@ export function ReviewPane({
 
   return (
     <Pane
+      work
+      fresh={fresh}
       title={REVIEW_TITLE}
-      actions={<GatePill telemetry={telemetry} attacksStopped={attacksStopped} />}
-      bodyClassName="py-1"
-      toolbar={<Segmented quiet name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="-mx-2 lg:max-xl:text-[0.8125rem] lg:max-xl:[&_label>span]:px-1" />}
+      bodyClassName="@container py-1"
+      toolbar={
+        <>
+          {walkthrough ? <p className="mr-auto font-medium text-foreground">Open points</p> : (
+            <Segmented quiet name="status-filter" label="Show items by status" options={filters} value={filter} onChange={onFilter} className="-mx-2 mr-auto" />
+          )}
+          <GatePill telemetry={telemetry} attacksStopped={attacksStopped} />
+        </>
+      }
       footer={
-        <div className="flex min-h-9 flex-wrap items-center gap-x-3 text-body">
-          <div className="min-w-0 flex-1">{note}</div>
-          <Button variant="ghost" onClick={onRetry} title="Ask the AI again, without any saved answer" className="-mr-2 h-8 px-2 text-primary max-lg:h-10">
+        <div className={cn("flex min-h-9 flex-wrap items-center gap-x-1 gap-y-1 text-body", walkthrough && "max-lg:hidden")}>
+          <div className="min-w-0 max-sm:mr-auto">{note}</div>
+          <Button variant="ghost" onClick={onRetry} title="Ask the AI again, without any saved answer" className="h-9 px-2 text-primary max-lg:h-11 max-sm:-mr-2">
             <RotateCw aria-hidden />
             Re-run Live
           </Button>
+          <div className="ml-auto flex items-center gap-1 max-sm:w-full">
+            {open > 0 && !walkthrough && (
+              <Button data-walk onClick={onWalk} className="h-9 px-3 max-lg:h-11 max-sm:flex-1">
+                <ListChecks aria-hidden />
+                Decide {open} Open {open === 1 ? "Point" : "Points"}
+              </Button>
+            )}
+            <Button variant={open > 0 || walkthrough ? "ghost" : "default"} onClick={onNext} aria-label="Open the Brief" className={cn("h-9 px-3 max-lg:h-11", (open > 0 || walkthrough) && "text-primary")}>
+              Brief
+              <ArrowRight aria-hidden />
+            </Button>
+          </div>
         </div>
       }
     >
@@ -97,14 +128,14 @@ export function ReviewPane({
           </span>
         </p>
       )}
-      <div onKeyDown={walkQuotes}>
+      {walkthrough || <div onKeyDown={walkQuotes}>
         {shown.length === 0 && <p className="py-4 text-body">No items are marked {filter}.</p>}
         {DIMENSIONS.map((d) => {
           const own = shown.filter((i) => i.dimension === d.id);
           if (own.length === 0) return null;
           return (
-            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className={cn("border-b last:border-b-0 max-lg:scroll-mt-16", isGap(own) ? "relative py-1" : "pt-2 pb-1")}>
-              <h3 id={`dim-${d.id}`} className={cn("font-normal text-muted-foreground", isGap(own) && "absolute top-1 left-0 flex h-9 items-center max-lg:h-11")}>{d.label}</h3>
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className={cn("relative border-b py-1 last:border-b-0 max-lg:scroll-mt-16", !isGap(own) && "@max-lg:pt-2")}>
+              <h3 id={`dim-${d.id}`} className={cn("pointer-events-none z-1 flex items-center font-normal text-muted-foreground @lg:absolute @lg:top-1 @lg:left-0 @lg:h-9 max-lg:@lg:h-11", isGap(own) && "absolute top-1 left-0 h-9 max-lg:h-11")}>{d.label}</h3>
               <ul>
                 {own.map((item) => (
                   <ReviewRow
@@ -126,8 +157,29 @@ export function ReviewPane({
             </section>
           );
         })}
-      </div>
+        {filter === "all" && <Unused text={text} items={items} details={details} hidden={piiOn} onAdd={onAdd} />}
+      </div>}
     </Pane>
+  );
+}
+
+/** What the client wrote that no item quotes, so nothing is dropped without the user knowing. */
+function Unused({ text, items, details, hidden, onAdd }: { text: string; items: EffectiveItem[]; details: Replacement[]; hidden: boolean; onAdd: Props["onAdd"] }) {
+  const unused = useMemo(() => unusedSentences(text, items), [text, items]);
+  if (unused.length === 0) return null;
+  return (
+    <section data-unused aria-labelledby="unused" className="mt-6 mb-3 rounded-lg bg-recessed/60 px-3.5 py-3">
+      <h3 id="unused" className="font-medium text-foreground">Not used in the review</h3>
+      <p className="mt-0.5 text-[0.8125rem] text-body">The client wrote this, and no item quotes it. Add it if it matters.</p>
+      <ul className="mt-2 space-y-1.5">
+        {unused.map((span) => (
+          <li key={span[0]} className="flex items-center justify-between gap-3">
+            <p className="min-w-0 font-client text-base leading-snug break-words text-foreground"><PiiText text={text} span={span} details={details} hidden={hidden} /></p>
+            <AddTo onChoose={(dimension) => onAdd(dimension, span)} className="shrink-0">Add<span className="sr-only"> to the review</span></AddTo>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -191,7 +243,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1], delay: Math.min((order ?? 0) * 0.035, 0.42) }}
       onMouseEnter={() => item.span && onHover(item.id)}
       onMouseLeave={() => onHover(null)}
-      className={cn("-mx-2 rounded-lg px-2 py-1 transition-colors", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
+      className={cn("-mx-2 rounded-lg px-2 py-1 transition-colors @lg:pl-[10.5rem]", active && ["bg-recessed ring-1", item.exclusionFlag ? "ring-missing" : ACTIVE_RING[item.status]])}
     >
       <div className="flex min-h-7 items-start justify-between gap-3">
         {item.sourceQuote ? (
@@ -213,10 +265,13 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             {item.label ?? (item.blockedClaim ? "No proof in the message" : <span className="sr-only">Not in the message</span>)}
           </p>
         )}
+        {vague && item.status === "Unclear" && (
+          <span data-impact className="ml-auto hidden shrink-0 py-1.5 text-[0.8125rem] leading-none text-body @xl:block">{impactOf(vague, vagueTerms)}</span>
+        )}
         <StatusMenu item={item} dimension={dimension} onChoose={choose} focusOnClose={detailInput} />
       </div>
 
-      {(proof !== "holds" || item.byUser || item.exclusionFlag || trace) && (
+      {(proof !== "holds" || fromUser(item) || item.exclusionFlag || trace) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
           {proof !== "holds" && (
             <motion.span
@@ -231,7 +286,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
               {proof === "lost" ? "Proof gone: your edit removed these words" : "Your edit now reads as leaving this out"}
             </motion.span>
           )}
-          {item.byUser && <AddedByYou />}
+          {fromUser(item) && <AddedByYou />}
           {item.exclusionFlag && <ExclusionFlag />}
           {item.blockedClaim && (
             <span className={cn(badgeClass, statusClass("Missing"), "max-w-full whitespace-normal")}>
@@ -240,7 +295,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
             </span>
           )}
           {item.exclusionFlag && item.span ? (
-            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} />
+            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason === LEFT_OUT} />
           ) : (
             item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
           )}
@@ -264,16 +319,19 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, o
 }
 
 /** Names the exact wording that raised the flag, so the user can judge it without hunting for it. */
-function ExclusionReason({ text, span, details, hidden, decided }: {
+function ExclusionReason({ text, span, details, hidden, decided, listed }: {
   text: string;
   span: Span;
   details: Replacement[];
   hidden: boolean;
   /** The user has already said whether it is in or out, so there is nothing left to check. */
   decided: boolean;
+  /** The words stand on the client's own list of things to leave out. */
+  listed: boolean;
 }) {
   const found = exclusionTrigger(text, span);
   const quote = <>“<PiiText text={text} span={span} details={details} hidden={hidden} />”</>;
+  if (listed && !decided) return <span data-trigger className="basis-full leading-snug text-body">{LEFT_OUT}</span>;
   return (
     <span data-trigger className="basis-full leading-snug text-body">
       {!found ? (
@@ -308,7 +366,7 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
     { status: "Missing", text: "Missing", means: "Nothing in the message proves it" },
   ];
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`Status of ${item.label ?? dimension}: ${item.status}. Change status`}
         className={cn(badgeClass, statusTone(item.status), "-mr-1.5 min-h-7 overflow-hidden border-transparent text-[0.8125rem] transition-colors duration-200 hover:bg-recessed aria-expanded:bg-recessed max-lg:min-h-9 max-lg:px-2")}
@@ -346,6 +404,15 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
             </span>
           </DropdownMenuItem>
         ))}
+        {item.picked && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => dispatch({ type: "uncite", id: item.id })} className="min-h-8 px-2">
+              <Trash2 aria-hidden />
+              Remove from the review
+            </DropdownMenuItem>
+          </>
+        )}
         {item.byUser && (
           <>
             <DropdownMenuSeparator />
