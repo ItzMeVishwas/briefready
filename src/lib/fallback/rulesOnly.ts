@@ -99,11 +99,13 @@ const RULES: Record<DimensionId, string[]> = {
   ],
 };
 
+/** "The stickers are on the bikes since the summer": those are there already. */
+const PRINTED = "(?:(?:business|visiting|menu) cards?|letterheads?|flyers?|leaflets?|posters?|stickers?|mood ?boards?)";
 /**
  * Read as well when no model has answered. A model finds these by itself, so they would only repeat it.
  */
 const WITHOUT_MODEL: Partial<Record<DimensionId, string[]>> = {
-  deliverables: ["(?:business|visiting|menu) cards?", "letterheads?", "flyers?", "leaflets?", "posters?", "stickers?", "mood ?boards?"],
+  deliverables: [`(?<!(?:the|our|my) )${PRINTED}`, `${PRINTED}(?! [^.!?\\n]{0,60}(?<![\\p{L}])(?:is|are|was|were|has|have)(?![\\p{L}]))`],
   features: [`${LANGUAGE} to ${LANGUAGE}(?:(?:, | and | & |, and )${LANGUAGE})*`, `in (?:both )?${LANGUAGE}(?:(?:, | and | & | \\+ |, and )${LANGUAGE})+`],
   content: [`${SUPPLIED} ${IS_READY}`],
   responsibilities: [
