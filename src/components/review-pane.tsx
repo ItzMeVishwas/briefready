@@ -12,7 +12,7 @@ import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
-import { LEFT_OUT } from "@/lib/gate/verifier";
+import { LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
 import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
@@ -320,7 +320,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
             </span>
           )}
           {item.answer?.choice && !item.byUser ? item.reason && <span className="basis-full leading-snug text-body">{item.reason}</span> : item.exclusionFlag && item.span ? (
-            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason === LEFT_OUT} />
+            <ExclusionReason text={text} span={item.span} details={details} hidden={piiOn} decided={item.byUser} listed={item.reason === LEFT_OUT || item.reason === MOVED_FROM ? item.reason : null} />
           ) : (
             item.reason && !item.blockedClaim && item.span && <span className="basis-full leading-snug">{item.reason}</span>
           )}
@@ -357,11 +357,11 @@ function ExclusionReason({ text, span, details, hidden, decided, listed }: {
   /** The user has already said whether it is in or out, so there is nothing left to check. */
   decided: boolean;
   /** The words stand on the client's own list of things to leave out. */
-  listed: boolean;
+  listed: string | null;
 }) {
   const found = exclusionTrigger(text, span);
   const quote = <>“<PiiText text={text} span={span} details={details} hidden={hidden} />”</>;
-  if (listed && !decided) return <span data-trigger className="basis-full leading-snug text-body">{LEFT_OUT}</span>;
+  if (listed && !decided) return <span data-trigger className="basis-full leading-snug text-body">{listed}</span>;
   return (
     <span data-trigger className="basis-full leading-snug text-body">
       {!found ? (

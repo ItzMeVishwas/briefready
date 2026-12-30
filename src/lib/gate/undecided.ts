@@ -1,12 +1,13 @@
 import type { DimensionId } from "../dimensions";
 import type { Span } from "../schema";
-import { dateKey } from "./dates";
+import { dateKey, findReplacedDates, type ReplacedDate } from "./dates";
+import { isAboutAnother, isPastPrice, isReplaced, isTakenCareOf } from "./elsewhere";
 import { findLacks, type Lack } from "./lacking";
 import { normal } from "./normalize";
 import { isSentenceBoundary, nearEnd, nearStart } from "./sentences";
 
 /** Why words the client really wrote still do not count as a request. */
-export type Doubt = "undecided" | "mentioned" | "lacking";
+export type Doubt = "undecided" | "mentioned" | "lacking" | "elsewhere" | "replaced";
 
 const OPENS =
   "maybe|perhaps|possibly|shayad|might (?:want|need|add|like|have)|(?:think|thinking|talk|talking|chat) (?:about|of)|discuss|(?:opinion|advice|thoughts) (?:on|about)|considering|unsure (?:about|of|if|whether)|" +
@@ -15,7 +16,8 @@ const OPENS =
   "on the fence (?:about|on|over)|jury (?:is|'s) (?:still )?out on|(?:in|of) two minds (?:about|on|over)|tempted (?:by|to)|toying with|(?:we|i|they)(?:'ll| will) (?:decide|think) (?:on|about)|" +
   "(?:decid|choos)(?:e|ing) between|torn between|either(?! (?:way|branch|side|end|location|shop|store|office|site|clinic|day|party|time|place|case)(?![\\p{L}]))|too (?:early|soon) (?:for|to)|park(?= (?:the|that|this|our|any) )|quoted (?:us|me)|" +
   "let (?:me|us) (?:check|ask|think|confirm|see)|check with|need to (?:check|ask|decide|think|confirm)|get back to (?:you|u) (?:on|about)|" +
-  "phase (?:two|three|2|3)(?: we(?:'ll| will)?)?";
+  "phase (?:two|three|2|3)(?: we(?:'ll| will)?)?|back and forth (?:on|about|over)(?: is| are)?|" +
+  "(?:(?:we|i)(?:'d|'ll| would| will)|might|may|could) (?:then |also |probably |maybe |perhaps )?(?:look at|consider|explore|revisit|think about)";
 /** Words that start a new thought, so the doubt no longer covers what follows. */
 const NEW_THOUGHT = "but|we|i|you|it|they|is|are|please|then|so|also|definitely";
 const after = (opens: string, stops: string) =>
@@ -27,7 +29,7 @@ const BEFORE = after(OPENS, NEW_THOUGHT);
 const CONDITION = /(?:^|[,;(])\s*(?:and |but )?if (?:we|you|i|there|it|time|possible|budget|the (?:budget|price|cost|money|time|timeline))(?![\p{L}])[^,;]{0,40}(?:,|\bthen\b)[^,;]{0,40}$/u;
 /** "A blog, maybe", "the blog can wait", "a forum for later". */
 const AFTER =
-  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|at some point|some ?day\b|baad (?:mein|me|mai)\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|(?:would|'d) (?:also |just |really )?be (?:nice|ideal|a (?:plus|bonus|nice touch|nice extra))\b|is optional\b|(?:would|will|is|are)(?: just| only)?(?: be)? asking for trouble\b|(?:is|are|'s|'re|stays?|was|were) (?:still |currently |now )?on (?:hold|ice|pause|the back ?burner)\b|(?:(?:is|are) )?(?:a (?:conversation|topic|question|story|project|job) )?for another (?:day|time)\b|(?:sounds?|is|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
+  /^\s*,?\s*(?:(?:maybe|perhaps|possibly)\s*$|(?:maybe|perhaps|possibly|probably) (?:next (?:year|month|quarter|time|season|spring|summer|autumn|winter)|later|one day|some ?day|after|in (?:the future|a few|some)|down the|at some)\b|only if\b|(?:would|'d) be (?:great|good|lovely|nice|cool|perfect) if (?:it|that|this|they|there)(?:'s|'re| is| are) (?:included|possible|cheap|affordable|free|room|time|budget|money|enough|not|no extra|within|in the (?:price|budget|package))\b|at some point|some ?day\b|baad (?:mein|me|mai)\b|one day\b|eventually\b|down the (?:line|road)|(?:until|till) later|(?:for )?later\b(?! than)|(?:can|could) wait\b|as (?:a |an )?(?:maybe|option|nice[- ]to[- ]have)|(?:is|are|would be|as) (?:a |an )?nice[- ]to[- ]have|(?:would|'d) (?:also |just |really )?be (?:nice|ideal|a (?:plus|bonus|nice touch|nice extra))\b|is optional\b|(?:would|will|is|are)(?: just| only)?(?: be)? asking for trouble\b|(?:is|are|'s|'re|stays?|was|were) (?:still |currently |now )?on (?:hold|ice|pause|the back ?burner)\b|(?:(?:is|are) )?(?:a (?:conversation|topic|question|story|project|job) )?for another (?:day|time)\b|(?:sounds?|is|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)\b|if (?:there'?s|there is|we have|you have) (?:time|budget|room)|if (?:the )?(?:budget|price|cost|money|time)\b|(?:(?:which|that|it)\s+)?(?:is|are|was|were|seems?|feels?|felt) (?:way |far |a bit |just )?(?:too (?:much|expensive|pricey|costly|high)|overpriced)|(?:(?:is|are|for|in|would be|can be) )?(?:an? |the )?(?:phase (?:two|three|2|3)|(?:second|next|later) phase|version (?:two|2)|v2)\b)/u;
 /** "By 3 March would be great" is a hope. "A gallery would be great" is how people ask politely. */
 const HOPED_DATE = /^\s*(?:would|'d) (?:also |just |really )?be (?:great|good|perfect|lovely|awesome|amazing|best|helpful|preferred|preferable)(?![\p{L}])/u;
 /** "A gallery or a map": one of the two, and the client has not said which. */
@@ -36,7 +38,9 @@ const ONE_OF_TWO_SECOND = /(?<![\p{L}])(?:an?|the) [\p{L}\p{N}-]+(?: [\p{L}\p{N}
 
 /** A question that asks for work, as in "can you build a site with a map?", is a request like any other. */
 const ASKS_FOR_WORK =
-  /(?<![\p{L}])(?:(?:can|could|would|will) (?:you|u|we|i|it|this|that|the [\p{L}]+) (?:guys |please |pls |kindly |also |just )*(?:make|build|add|create|design|develop|do|include|put|set up|get|have|help|redo|redesign|fix|be|go|launch|finish|quote|deliver|automate|connect|integrate|edit|write|translate|migrate|move|update|improve|change|remove|record|draw|handle|manage|run|photograph|film|shoot|print|paint|animate|illustrate|repair|proofread|transcribe|compose|cut|clean|supply|provide|send|take|cover)|you (?:could|can) (?:please )?(?:make|build|add|create|design|do|help)|looking for|(?:would|'d) (?:like|love))(?![\p{L}])|^\s*(?:please |pls |hi,? |hey,? |hello,? |also )*(?:add|build|make|create|include|design|develop|launch) /u;
+  /(?<![\p{L}])(?:(?:can|could|would|will) (?:you|u|we|i|it|this|that|the [\p{L}]+) (?:guys |please |pls |kindly |also |just )*(?:make|build|add|create|design|develop|do|include|put|set up|get|have|help|redo|redesign|fix|be|go|launch|finish|quote|deliver|automate|connect|integrate|edit|write|translate|migrate|move|update|improve|change|remove|record|draw|handle|manage|run|photograph|film|shoot|print|paint|animate|illustrate|repair|proofread|transcribe|compose|cut|clean|supply|provide|send|take|cover)|(?:can|could|would) (?:you|u) (?:please )?turn (?:it|this|that|them) (?:a)?round|you (?:could|can) (?:please )?(?:make|build|add|create|design|do|help)|looking for|(?:would|'d) (?:like|love))(?![\p{L}])|^\s*(?:please |pls |hi,? |hey,? |hello,? |also )*(?:add|build|make|create|include|design|develop|launch) /u;
+/** "How much for a logo?" comes from somebody who wants a logo. "How much extra for a blog?" is still being weighed up. */
+const ASKS_THE_PRICE = /(?<![\p{L}])(?:how much (?:for|(?:would|do|will) (?:you|u) (?:charge|take|want)(?: (?:me|us))? (?:for|to))|what (?:would|do|will) (?:you|u) (?:charge|take|want)(?: (?:me|us))? (?:for|to)|(?:price|quote) for)(?![\p{L}])(?!.*(?<![\p{L}])(?:extra|more|on top|additional|as well|in addition)(?![\p{L}]))/u;
 const STATES_A_NEED = /(?<!(?<![\p{L}])(?:do|does|would|will|should|if|whether|what|which|why) (?:we|i|you|they|it) (?:[\p{L}]+ )?)(?<![\p{L}])(?:needs?|want)(?![\p{L}])/u;
 /** "A newsletter? Honestly no." and "We need an app. I disagree." take back the sentence before them. */
 const TAKEN_BACK =
@@ -92,13 +96,32 @@ const DISMISSED_INSIDE = new RegExp(`(?<![\\p{L}])${DISMISSED}`, "u");
 const HAPPENS_THERE = /(?<![\p{L}])(?:when(?:ever)?|if|once|until|after|in case|which|that|why)(?![\p{L}])/u;
 /** "Comments should be switched off". Switched off at night, or on phones, is something to build. */
 const OFF_FOR_GOOD = /^ (?:should|must|can|needs? to|has to|have to) (?:be|stay|remain) (?:(?:switched|turned) off|disabled)(?=\s*(?:$|[,;]| (?:please|entirely|completely|everywhere|for now|for good)(?![\p{L}])))/u;
+/** "Voting module committee has rejected." */
+const TURNED_DOWN_BY =
+  /^ (?:(?:the|our|my) )?(?:[\p{L}]+ )?(?:committee|board|boss|team|management|owners?|clients?|partners?|husband|wife|manager|council|school|bank|family|directors?|trustees|parents|landlord|chef|venue|church|society|company|headquarters|everyone|everybody|we|they) (?:has |have |had )?(?:rejected|refused|vetoed|said no to|turned down|cancelled|voted down|ruled out)(?: it| that| this)?\s*(?:[.,;!]|$)/u;
+/** "The pond is being filled in." */
+const GOING_AWAY = /^ (?:is|are) being (?:filled in|removed|taken (?:out|down|away)|pulled down|torn (?:out|down)|knocked down|scrapped|retired|shut(?: down)?|dropped|closed)(?![\p{L}])/u;
+/** "My son was asking for an app. I told him..." and "my partner was saying we should do a voiceover but I think...": somebody else's wish, and an answer to it. */
+const SUGGESTED =
+  /(?<![\p{L}])(?:was|were|keeps?|kept|has been|have been) (?:(?:asking|pushing|begging) (?:us |me )?for|(?:saying|suggesting|telling (?:me|us)) (?:that )?(?:we|i|you) (?:should|must|could|need to|have to) (?:do|have|add|get|include|make|offer|build))(?: (?:an?|the|some))? $/u;
+const ANSWERED = /^[^.!?\n]{0,30}(?:(?<![\p{L}])but(?![\p{L}])|[.!;,]\s+(?:but |and )?(?:i|we) (?:told|said|think|don'?t|do not|disagree)(?![\p{L}])|[.!;,]\s+(?:no|not)(?![\p{L}]))/u;
+/** "I was going to ask for video clips too, but..." */
+const ONCE_PLANNED = /(?<![\p{L}])(?:was|were) (?:going|planning|hoping) to (?:ask (?:you )?for|add|have|include|get|do|suggest)(?: (?:an?|the|some))? $/u;
+/** "I wouldn't say no to a matching jar label": welcome, but not asked for. */
+const NOT_SAY_NO = /(?<![\p{L}])(?:wouldn'?t|would not|won'?t|couldn'?t) say no to (?:[\p{L}'-]+ ){0,3}$/u;
 const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L}])/u;
 
 /**
  * Whether the client is still weighing this up, or only mentions it. Neither is a request, so neither can be Confirmed.
  * What the client already has counts as content they can supply, but not as something to build.
  */
-export function findDoubt(text: string, [start, end]: Span, dimension?: DimensionId, lacks: Lack[] = findLacks(text)): Doubt | null {
+export function findDoubt(
+  text: string,
+  [start, end]: Span,
+  dimension?: DimensionId,
+  lacks: Lack[] = findLacks(text),
+  replaced: ReplacedDate[] = findReplacedDates(text),
+): Doubt | null {
   // "I don't have a logo": as material, somebody has to supply it. As work, nobody has asked for it yet.
   if (lacks.some(({ things }) => things.some(([s, e]) => start < e && end > s))) return dimension === "content" ? "lacking" : "mentioned";
   const from = nearStart(text, start);
@@ -106,20 +129,26 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
   const before = normal(text.slice(from, start));
   const rest = normal(text.slice(end, to));
   if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normal(text.slice(start, end)))) return "undecided";
+  if (NOT_SAY_NO.test(before)) return "undecided";
   if ((dimension === "timeline" || dateKey(text.slice(start, end))) && HOPED_DATE.test(rest)) return "undecided";
   if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before) || NOT_KNOWN_BEFORE.test(before)) return "undecided";
   const quoted = normal(text.slice(start, end));
   if (DOUBT_INSIDE.test(quoted) || FOR_LATER.test(quoted)) return "undecided";
-  if (THEIR_PRICE.test(rest) || THEIR_PRICE_QUOTED.test(quoted)) return "mentioned";
+  if (SUGGESTED.test(before) && ANSWERED.test(normal(text.slice(end, end + 90)))) return "undecided";
+  if (THEIR_PRICE.test(rest) || THEIR_PRICE_QUOTED.test(quoted) || isPastPrice(before, rest) || isReplaced(before, rest)) return "mentioned";
+  if (dimension === "timeline" && replaced.some(({ old, now }) => start < old[1] && end > old[0] && !(start < now[1] && end > now[0]))) return "replaced";
+  if (dimension !== "timeline" && dimension !== "responsibilities" && isAboutAnother(text.slice(from, to))) return "mentioned";
   if (PAST_BEFORE.test(before) && PAST_AFTER.test(rest)) return "mentioned";
   if (ONE_OF_TWO_FIRST.test(rest) || ONE_OF_TWO_SECOND.test(before)) return "undecided";
   if (text[to] === "?") {
     const question = normal(text.slice(from, to));
-    if (!ASKS_FOR_WORK.test(question) && !STATES_A_NEED.test(question)) return "undecided";
+    if (!ASKS_FOR_WORK.test(question) && !ASKS_THE_PRICE.test(question) && !STATES_A_NEED.test(question)) return "undecided";
   }
-  if (OFF_FOR_GOOD.test(rest) || (!HAPPENS_THERE.test(before) && (DISMISSED_AFTER.test(rest) || DISMISSED_INSIDE.test(quoted)))) return "mentioned";
+  if (OFF_FOR_GOOD.test(rest) || (!HAPPENS_THERE.test(before) && (DISMISSED_AFTER.test(rest) || DISMISSED_INSIDE.test(quoted) || TURNED_DOWN_BY.test(rest) || GOING_AWAY.test(rest)))) return "mentioned";
+  if (ONCE_PLANNED.test(before) && / but /u.test(rest)) return "mentioned";
   if ((to === text.length || isSentenceBoundary(text, to)) && TAKEN_BACK.test(normal(text.slice(to, to + 80)))) return "undecided";
   if (MENTIONED.test(before) || TURNED_DOWN.test(normal(text.slice(start, end))) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
+  if (toBuild && !HAPPENS_THERE.test(before) && isTakenCareOf(before, quoted, rest)) return "elsewhere";
   return toBuild && (ALREADY_THERE.test(before) || (OLD_ONE.test(before) && REMARKED.test(rest) && !WORK_ON_IT.test(normal(text.slice(from)))) || (HAVE_ONE.test(before) && NOTHING_ASKED.test(rest))) ? "mentioned" : null;
 }

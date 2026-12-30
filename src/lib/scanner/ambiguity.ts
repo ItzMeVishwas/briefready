@@ -49,7 +49,7 @@ const LEXICON: Entry[] = [
     category: "urgency",
     risk: "Urgent, but no date. Risk: the client expects it sooner than you planned, and quality checks get cut.",
     patterns: [
-      "as soon as possible", "asap+", "quick(?:ly)?", "fast+(?![- ]food)", "(?:fast|quick)er(?! than (?:\\d|a second))", "urgent(?:ly)?", "immediately",
+      "as soon as possible", "asap+", "quick(?:ly)?(?! (?:one|question|q|note|chat|call|update|message)(?![\\p{L}]))", "fast+(?![- ]food)", "(?:fast|quick)er(?! than (?:\\d|a second))", "urgent(?:ly)?", "immediately",
       "right away", "in a hurry", "rush(?:ed)?", "jald(?:i|se jald)(?! nah)", "turant", "(?:(?:ideally|preferably|or|even) )?soon(?:er|est)?",
     ],
   },
@@ -57,7 +57,7 @@ const LEXICON: Entry[] = [
     category: "soft-date",
     risk: "Not a fixed date. Risk: each side plans around a different launch day.",
     patterns: [
-      `(?:(?:sometime|some time|around|maybe|probably|hopefully|early|late) )?(?:next|this) ${PERIOD}(?: if possible| hopefully| or so| maybe)?`,
+      `(?:(?:sometime|some time|around|maybe|probably|hopefully|early|late) )?(?:next|this) ${PERIOD}(?!['\u2019]s)(?: if possible| hopefully| or so| maybe)?`,
       `(?:sometime|around|early|mid|late|by early|by late)[- ](?:in )?${MONTH}(?! \\d)`,
       `(?:maybe|probably|hopefully|around|roughly|approximately) (?:on |by )?(?:\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}|${MONTH} \\d{1,2}(?:st|nd|rd|th)?)`,
       "(?:early|mid|late|end of|start of|beginning of)[- ](?:the |this |next )?(?:spring|summer|autumn|winter|month|year)",
@@ -85,6 +85,11 @@ const LEXICON: Entry[] = [
   },
 ];
 
+/** "If it goes well we'd look at Android next year": a date, but not for this work. */
+const SECOND_PHASE = /(?<![\p{L}])(?:we|i|they)(?:['\u2019](?:d|ll)| would| will| may| might| could)? (?:(?:maybe|probably|possibly|then) )?(?:look at|look into|think about|consider|revisit|get to) (?![^.!?;,\n]*(?:launch|live|start|build|open))[^.!?;,\n]{1,40}$/iu;
+const LOOKS = /(?<![\p{L}])(?:looks?|looking|feels?|seems?|sounds?) (?:(?:so|too|very|really|a bit|kind of) )*$/iu;
+const ONLY_POLITE = /(?<![\p{L}])(?:to|toh?|bahut|kitna) $/iu;
+
 const COMPILED = LEXICON.map((entry) => ({
   ...entry,
   regex: new RegExp(`(?<![\\p{L}\\p{N}])(?:${entry.patterns.join("|")})(?![\\p{L}\\p{N}])`, "u"),
@@ -107,7 +112,7 @@ const SPEED: Pick<Entry, "category" | "risk"> = {
 
 /** "Skip the sponsor page this year": the time belongs to what is left out, so it is no date for the project. */
 const LEFT_OUT_THEN =
-  /\b(?:skip|drop|no|without|exclude|leave out|forget|(?:don['\u2019]?t|do not) (?:need|want|include|add|build))\s+(?:(?!(?:launch|live|deliver|finish|rush|later|less|more|fewer|longer|than|problem|it|before|by|until|till|to|but|and)\b)[\p{L}'\u2019-]+\s+){1,5}$/iu;
+  /\b(?:skip|drop|no|without|exclude|leave out|forget|(?:don['\u2019]?t|do not) (?:need|want|include|add|build))\s+(?:(?!(?:launch|live|deliver|finish|rush|later|less|more|fewer|longer|than|problem|it|before|by|until|till|to|but|and|fail|delay|doubt|question)\b)[\p{L}'\u2019-]+\s+){1,5}$/iu;
 export const isLeftOutMoment = (text: string, start: number) => LEFT_OUT_THEN.test(wordsBefore(text, start));
 
 const KNOWN = "uber|ola|airbnb|amazon|flipkart|netflix|instagram|facebook|tinder|zomato|swiggy|whatsapp|tiktok|youtube|linkedin|twitter|spotify|etsy|shopify|notion|slack|trello|apple|google|canva|duolingo|doordash|ebay|reddit|pinterest|myntra|paytm|craigslist|upwork|fiverr|booking\\.com";
@@ -144,7 +149,11 @@ export function scanAmbiguity(text: string): VagueTerm[] {
   const words = COMPILED.flatMap(({ regex, category, risk }) =>
     matchSpans(normalized, regex)
       .filter(([start]) => category !== "urgency" || (!NOT_URGENT.test(wordsBefore(text, start)) && !HOW_FAST.test(wordsBefore(text, start))))
-      .filter(([start]) => category !== "soft-date" || !(isLeftOutMoment(text, start) || DATE_BEFORE.test(wordsBefore(text, start))))
+      // "No stock photos, they look cheap" is about taste, and "mil jaye to accha" is only polite.
+      .filter(([start]) => category !== "budget" || !LOOKS.test(wordsBefore(text, start)))
+      .filter(([start, end]) => category !== "style" || !ONLY_POLITE.test(wordsBefore(text, start)) || !/^(?:ach?chh?a|nice)$/i.test(text.slice(start, end)))
+      .filter(([start, end]) => !/^nice$/i.test(text.slice(start, end)) || !/^[- ](?:to have|extra|bonus|addition)(?![\p{L}])/iu.test(text.slice(end)))
+      .filter(([start]) => category !== "soft-date" || !(isLeftOutMoment(text, start) || SECOND_PHASE.test(wordsBefore(text, start)) || DATE_BEFORE.test(wordsBefore(text, start))))
       .map(([start, end]) => {
         const isSpeed = SPEED_WORD.test(text.slice(start, end)) && (SPEED_BEFORE.test(wordsBefore(text, start)) || SPEED_AFTER.test(text.slice(end)));
         return { start, end, category, risk, ...(isSpeed && SPEED) };

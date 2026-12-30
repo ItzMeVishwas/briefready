@@ -7,7 +7,7 @@ import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/date
 import { createNegationGuard, findLeftBehind, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
 import { normal } from "./gate/normalize";
 import { wordsBefore } from "./gate/sentences";
-import { createGate, DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, type Gate } from "./gate/verifier";
+import { createGate, DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, MOVED_FROM, summarize, type Gate } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
 import type { Proposal, ReviewItem, ReviewResponse, Span, VagueTerm } from "./schema";
 
@@ -22,7 +22,9 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
   const gate = createGate(text, vagueTerms);
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
-  const decided = [...leftOut, ...findNotNeeded(text), ...findLeftBehind(text)];
+  const decided = [...leftOut, ...findNotNeeded(text)];
+  const behind = findLeftBehind(text);
+  const isOneOf = (spans: Span[], [start, end]: Span) => spans.some(([s, e]) => s === start && e === end);
   const toUs = clientQuestions(text).map((q) => q.span);
   const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs, gate) ?? []).map((claim) => brought(text, claim, gate));
   const answers = gate.verify(proposals).items;
@@ -61,7 +63,7 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
     .filter((i) => i.exclusionFlag);
   const flagged = [...ruledOut, ...refused];
   const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...deadlines, ...exclusions, ...refused])
-    .map((i) => (i.exclusionFlag && decided.some(([s, e]) => i.span![0] === s && i.span![1] === e) ? { ...i, reason: LEFT_OUT } : i));
+    .map((i) => (i.exclusionFlag && isOneOf(behind, i.span!) ? { ...i, reason: MOVED_FROM } : i.exclusionFlag && isOneOf(decided, i.span!) ? { ...i, reason: LEFT_OUT } : i));
 
   // Vague terms and clashing dates the model overlooked still need a review item to point at.
   const uncovered = [

@@ -29,6 +29,9 @@ const TIGHT = " afford (?:(?:much|more|a lot)(?=\\s*(?:[.,;!?\\n]|$)| (?:than|ri
 /** What "mat" stands before: "blog mat dalna", "chat mat lagana". */
 const DO_IT = "(?:karna|karo|dalna|daalna|dalo|daalo|rakhna|banana|lagana|dena)";
 
+/** "We can't live without the booking part" asks for it twice over. */
+const CAN_NOT = "(?:can'?t|cannot|can not|couldn'?t)";
+
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
@@ -36,25 +39,25 @@ const CUES = new RegExp(
       `(?:don'?t|do not)(?! forget| rush| know(?![\\p{L}])| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
       `(?:doesn'?t|does not)(?!${NEED_TO_BE}|${FAULT})`, "won'?t", "will not",
       "(?:ha(?:ve|s)n'?t|ha(?:ve|s) not) got(?! (?:(?:[\\p{L}-]+ ){1,3}yet|(?:much |any |a lot of |enough )?(?:time|money))(?![\\p{L}]))",
-      "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
-      `not(?! (?:(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
-      `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than|${BIG_JOB})`,
-      `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])|${TIGHT}| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
+      "(?<!(?:wouldn'?t|would not|won'?t|couldn'?t) say )no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
+      `not(?! (?:say no to|(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
+      `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! say no to| (?:\\w+ )?more than|${BIG_JOB})`,
+      `(?:can'?t|cannot)(?! (?:live|do|manage|cope|work|open|run|launch|function|survive) without| (?:wait|spend|pay|go)(?![\\p{L}])|${TIGHT}| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       `(?:remov(?:e|es|ed|ing)|get(?:ting)? rid of|tak(?:e|en|ing) (?:out|off|down))(?!${CLEANS_UP})`, "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
       "talked (?:us|me|him|her|them) out of", "(?<!from )scratch(?= (?:the|that|our|any)(?![\\p{L}]))", "(?:got|was|were|been) (?:vetoed|shot down|axed|binned|canned)", "ignore (?:him|her|them)", "(?<=: )pass(?=\\s*(?:[.!;,]|$))",
       "hold(?:ing)? off", "hardly", "hate[sd]?", "stop(?:ping)? (?:using|doing|running|sending)", "(?<=(?:we|i|they|have|'ve|you) )stopped (?:using|doing|running|sending)",
-      "against(?! (?:the clock|time))", "lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer clear of", "stay away from", "do without", "nothing (?:[\\p{L}-]+ )?like",
+      "against(?! (?:the clock|time))", "(?<!(?:(?:or|else|otherwise|before|if) (?:we|i|they)|will|'ll|might) )lose(?= (?:the|that|our))", "nobody", "rul(?:e|ed|ing) (?:it )?out", "steer(?:ed|ing)? clear of", "stay(?:ing)? away from", `(?<!${CAN_NOT} )do without`, "(?<!(?:admins?|moderators?|mods?) )(?:bans|forbids|prohibits)", "nothing (?:[\\p{L}-]+ )?like",
       // "Nothing cartoonish" rules out a look. "Nothing fancy" is about size, and "nothing really" is about nothing.
       "nothing(?= (?!fancy|really|only|many|any|every)(?:[\\p{L}-]{3,}(?:ish|[^l]y|sy|ly-looking|[iu]c|al|ful)|corporate|dark|loud|pink|cute|childlike|generic|salesy)(?![\\p{L}]))",
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
-      "without", "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
-      "never", "except", "zero (?:interest|need|use|plans?|desire)", "(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",
-      `${MOVES} from`, "minus(?! \\d)", "out of scope", "leave out", "instead of",
+      `(?<!${CAN_NOT} (?:live|do|manage|cope|work|open|run|launch|function|survive) )without(?! (?:fail|delay|doubt|question)(?![\\p{L}]))`, "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
+      "never(?! (?:had|been|done|used|tried|owned|made|built|run|hired|ordered)(?![\\p{L}])[^.!?\\n]{0,60}(?<![\\p{L}])before(?![\\p{L}]))", "except", "zero (?:interest|need|use|plans?|desire)", "(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",
+      `${MOVES} from(?! (?:the )?\\d)`, "minus(?! \\d)", "out of scope", "leave out", "instead of",
       // Romanised Hindi, as in "online payment nahi chahiye", "blog mat daalna" and "blog ke bina".
-      "nah?[ie]e?n?(?= )", "nahi", "nahin", "nhi", `mat(?= ${DO_IT}(?![\\p{L}]))`, "(?<=k[ei] )bina", "rather than", "neither", "nor",
+      "nah?[ie]e?n?(?= )", "nahi", "nahin", "nhi", `mat(?= ${DO_IT}(?![\\p{L}]))`, "(?<=k[ei] )bina", "chh?od(?:d?o| do| dena| dijiye)", "rehne (?:do|dein|dijiye)", "hata(?:o| do| dena| dijiye)", "rather than", "neither", "nor",
     ].join("|") +
     ")(?![\\p{L}\\p{N}])",
   "u",
@@ -109,7 +112,7 @@ const NO_THING = /^(?:no|without) (?!(?:thanks?|need|way|longer|more|really|plea
 const NOT_THAT_LOOK = /^not (?!(?:needed|required|necessary|wanted|now|yet|sure|really|important|ideal|allowed|possible|included|interested|today|ever|anymore)\b)[\p{L}-]+\s*(?:[.,;!?\n]|$)/iu;
 const NAMES_A_THING = new RegExp(`(?<![\\p{L}])${THING}(?![\\p{L}])`, "iu");
 /** Hindi puts "nahi" after the thing it refuses, and "chahiye" closes the thought before it. */
-const HINDI = /^(?:nah|nai|nhi|mat$|bina)/;
+const HINDI = /^(?:nah|nai|nhi|mat$|bina|chh?od|rehne|hata)/;
 const CLOSES_A_WISH = /;|(?<![\p{L}])(?:cha+h?i+y?e+n?|hain?|bana(?:o|na|ni)|lagao|karo|hoga|hona|dunga|dungi|denge|lekin)(?![\p{L}])/iu;
 /** "Mujhe nahi chahiye blog" turns that order round: its own clause names nothing before the "nahi", and something after it. */
 const NAMES_NOTHING = /(?:^|[.!?,;\n])\s*(?:(?:mujhe|muje|mujhko|hume|hamein|humein|hamko|humko|abhi|filhal|bhai|bhaiya|sir|please|pls|toh?|bilkul)\s+)*$/i;
@@ -130,6 +133,26 @@ const SPEAKS_OF_IT =
   /(?<![\p{L}])(?:it|that|this|the|them|these|those|ones?|either|any ?more|yet|afford|justify|think|see|sure|costs?|expensive|budget|money|time)(?![\p{L}])/iu;
 /** "From Wix to WordPress" leaves Wix behind, and nothing else. The words before "to" are what is left. */
 const ONWARD = /^(\s+[^.!?,;\n]{1,40}?)\s+(?:over )?(?:to|onto|into)\s+[\p{L}]/iu;
+/** "There's no wiggle room", "it can't be later than 3 July", "not a rupee more": the words hold a figure or a date in place. */
+const FIRM =
+  /^(?:no (?:wiggle|flexib|negotia|extension|exception|excuses|room|more(?=\s*(?:[.,;!?\n]|$))|(?:penny|rupee|cent|dollar|pound) more)|not (?:(?:a|one) (?:single )?(?:penny|rupee|cent|dollar|pound|paisa|day|minute|hour)|negotiable|flexible|any (?:more|later))|(?:can'?t|cannot|won'?t|don'?t|do not|must not|mustn'?t|shouldn'?t|should not|couldn'?t)(?: (?:really|possibly|want to|afford to))? (?:be (?:any )?(?:later|more than|moved|after|over|late)|go (?:over|above|beyond|past|higher)|move|shift|push|extend|stretch|exceed|slip|miss)(?![\p{L}]))/iu;
+/** "There's no contact form right now and we need one." */
+const WANTS_ONE = /(?:,|(?<![\p{L}])(?:and|but|so))\s+(?:(?:we|i) (?:(?:really|do|definitely|now) )*(?:need|want|require|would like)|(?:we|i)['\u2019]d like|please add|that needs to change)(?: (?:one|it|that|them|some))?\s*(?:[.,;!?\n]|$)/iu;
+const NONE_HERE = /(?<![\p{L}])(?:there(?:['\u2019]s| is| are)|(?:we|i|it) (?:(?:currently|still) )?ha(?:ve|s))\s+$/iu;
+/** "It has to work on phones because most of our folks don't own a computer": the reason for a wish. */
+const REASON = /(?<![\p{L}])(?:because|since|as)\s+(?!(?:we|i|you|the client|(?:my|our) (?:boss|partner|client|manager))(?![\p{L}]))[^.!?;,\n]*$/iu;
+const THEY_LACK = /^\s+(?:own|have|know|read|speak|understand|carry)(?![\p{L}])/iu;
+const STATES_A_WISH = /(?<![\p{L}])(?:has to|have to|must|should|needs?|want|please|add)(?![\p{L}])/iu;
+/** "Our farmers won't use all that and login should be by phone number": what comes after the "and" is a sentence of its own. */
+const TURNS_TO_A_WISH = /(?<![\p{L}])(?:it|that|this|them|those|these) (?:and|but|so),? (?:(?:the|our) )?$/iu;
+const SAYS_HOW = /(?<![\p{L}])(?:should|must|has to|have to|needs? to) (?!not(?![\p{L}]))[\p{L}]/iu;
+/** "Real-time isn't essential, refreshed hourly will do" */
+const WILL_DO = /^[^.,;!?\n]{0,40}(?<![\p{L}])(?:will do|would do|(?:is|are|would be) (?:fine|enough|ok|okay|good enough)|works for us)(?![\p{L}])/iu;
+/** "The board hated both", "I've talked her out of it": what is refused was named before, and all of it is meant. */
+const ALL_OF_IT = /^ (?:both|all(?: of (?:it|them|that|those))?|them|it|those|the lot|everything)(?![\p{L}])/iu;
+const LIST_GOES_ON = /^\s*(?:,|&|\+|(?:and|or|plus)(?![\p{L}]))(?!.*(?<![\p{L}])(?:but|however|please|pls|need|add|keep|old|current|existing|remove)(?![\p{L}]))[^.!?;\n]{0,120}$/iu;
+/** "Actually scrap the countdown bit": the thing is named again, and shorter. */
+const TAKEN_BACK = /(?<![\p{L}])(?:scrap|skip|drop|forget(?: about)?|remove|ditch|lose|cut|leave out|cancel|no need for|(?:don['\u2019]?t|do not) need) (?:(?:the|that|our|this) )?([\p{L}-]+(?: [\p{L}-]+)?) (?:bit|part|thing|idea|stuff|section|piece|feature|request)(?![\p{L}])/giu;
 const COMPARES = /^not like (?:those|these|the|other|some|your)\b/i;
 
 export interface NegationTrigger {
@@ -185,6 +208,30 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const rest = text.slice(cueEnd, nearEnd(text, cueEnd));
     const repeats = () => (text.slice(start, end).match(/[\p{L}]{4,}/gu) ?? []).some((word) => rest.toLowerCase().includes(word.toLowerCase()));
     return BUT_THEY.test(gap) && ITS_OWN_MATTER.test(rest) && !SPEAKS_OF_IT.test(rest) && !repeats();
+  };
+
+  const isFirm = ([cueStart]: Span, [start, end]: Span) => /\d/.test(text.slice(start, end)) && FIRM.test(text.slice(cueStart));
+
+  const isWantedAfterAll = ([cueStart, cueEnd]: Span, [start, end]: Span) =>
+    cueEnd <= start && NONE_HERE.test(wordsBefore(text, cueStart)) && WANTS_ONE.test(text.slice(end, nearEnd(text, end) + 1));
+
+  const isReason = ([cueStart, cueEnd]: Span, [, end]: Span) =>
+    cueStart >= end && REASON.test(text.slice(end, cueStart)) && STATES_A_WISH.test(text.slice(nearStart(text, end), cueStart)) && THEY_LACK.test(text.slice(cueEnd)) && !SPEAKS_OF_IT.test(text.slice(cueEnd, nearEnd(text, cueEnd)));
+
+  /** The quote itself says what to do, after a refusal that is complete without it. */
+  const isOwnWish = ([, cueEnd]: Span, [start, end]: Span) => {
+    if (cueEnd > start) return false;
+    const between = text.slice(cueEnd, start);
+    return (TURNS_TO_A_WISH.test(between) && (SAYS_HOW.test(text.slice(start, end)) || /^ (?:should|must|has to|have to|needs? to) (?!not(?![\p{L}]))/iu.test(text.slice(end)))) || (/[,;]\s*$/.test(between) && WILL_DO.test(text.slice(start)));
+  };
+
+  const pointsBack = ([cueStart, cueEnd]: Span, [, end]: Span) =>
+    cueStart >= end && ALL_OF_IT.test(text.slice(cueEnd)) && LIST_GOES_ON.test(text.slice(end, cueStart));
+
+  const takenBack = Array.from(text.matchAll(TAKEN_BACK), (m) => ({ cue: [m.index, m.index + m[0].length] as Span, words: normal(m[1]).split(" ") }));
+  const isTakenBack = ([start, end]: Span) => {
+    const words = takenBack.length > 0 ? normal(text.slice(start, end)).split(/[^\p{L}\p{N}-]+/u) : [];
+    return takenBack.filter(({ cue, words: refused }) => cue[0] >= end && refused.every((word) => words.includes(word)));
   };
 
   const tiedByOr = (cueEnd: number, start: number) => OR_COMMAND.test(normal(text.slice(cueEnd, nearEnd(text, start))));
@@ -244,12 +291,12 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const rulesOut = (cue: Span) => {
       const near = cue[0] < to && cue[1] > from && !isAboutSomethingElse(cue, span);
       const listed = !near && cue[1] <= start && cue[1] >= first && listReaches(cue, span);
-      return (near || listed) && ![isLack, isOnward, isCondition, isAside].some((excuses) => excuses(cue, span));
+      return (near || listed || (cue[1] <= nearEnd(text, end) && pointsBack(cue, span))) && ![isLack, isOnward, isCondition, isAside, isFirm, isWantedAfterAll, isReason, isOwnWish].some((excuses) => excuses(cue, span));
     };
     // The nearest one is the answer, so the rest need no look.
-    const nearest = cuesIn(Math.min(from, first), to).map(place).sort((a, b) => a.distance - b.distance).find(({ cue }) => rulesOut(cue));
+    const nearest = cuesIn(Math.min(from, first), Math.max(to, nearEnd(text, end))).map(place).sort((a, b) => a.distance - b.distance).find(({ cue }) => rulesOut(cue));
     const headings = excludedLists.filter(({ item: [s, e] }) => start >= s && end <= e).map(({ cue }) => place(cue));
-    return [...(nearest ? [nearest] : []), ...headings].reduce<NegationTrigger | null>((best, next) => (best && next.distance >= best.distance ? best : next), null);
+    return [...(nearest ? [nearest] : []), ...headings, ...isTakenBack(span).map(({ cue }) => place(cue))].reduce<NegationTrigger | null>((best, next) => (best && next.distance >= best.distance ? best : next), null);
   };
 
   const leftOut = [...findOutOfScope(text), ...excludedLists.map(({ item: [start, end] }): Span => {

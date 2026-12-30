@@ -10,10 +10,10 @@ export function isSentenceBoundary(text: string, i: number): boolean {
 }
 
 /**
- * Some people never use a full stop. Beyond this many characters, words say nothing about each other any more, and
- * looking further would let one long line keep the server busy.
+ * Some people never use a full stop, and a list of what they do not want can be long, so this is wide. Looking further
+ * still would let one endless line keep the server busy.
  */
-const FAR = 400;
+const FAR = 2000;
 
 /** Where the sentence around a place starts, or a point far enough before it. */
 export const nearStart = (text: string, from: number) => sentenceStart(text, from, Math.max(0, from - FAR));

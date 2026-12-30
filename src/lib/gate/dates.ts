@@ -42,10 +42,38 @@ export function isMilestone(text: string, [start, end]: Span): boolean {
   return MILESTONE.test(before + text.slice(start, end) + after);
 }
 
+/** Every explicit date in the message, apart from weekdays. */
+const findDates = (text: string) =>
+  [MONTH_FIRST, DAY_FIRST, NUMERIC].flatMap((pattern) =>
+    Array.from(text.matchAll(new RegExp(pattern.source, "gi")), (m) => {
+      const span: Span = [m.index, m.index + m[0].length];
+      return { span, key: dateKey(m[0])! };
+    }),
+  );
+
 const DATE = `(?:${MONTH_FIRST.source}|${DAY_FIRST.source}|${NUMERIC.source})`;
 /** "Finished before 15 March": the finish and its date, close together. */
 const DEADLINE = new RegExp(`\\b(?:launch(?:ed)?|(?:go(?:es)? |be )?live|ready|finish(?:ed)?|done|deliver(?:ed)?|complete[d]?|deadline(?: is)?|due)[^.!?,;\\n]{1,20}?${DATE}`, "gi");
 export const findDeadlines = (text: string): Span[] => Array.from(text.matchAll(DEADLINE), (m) => [m.index, m.index + m[0].replace(/\.$/, "").length]);
+
+export interface ReplacedDate {
+  old: Span;
+  now: Span;
+}
+const MOVED_FROM = /(?<![\p{L}])(?:moved|shifted|changed|pushed|postponed|rescheduled|brought forward)[^.!?\n]{0,20} from (?:the )?$/iu;
+const WAS = /(?<![\p{L}])(?:was|were|originally|initially|previously)(?: (?:on|for|planned for|set for|supposed to be)){0,2} (?:the )?$/iu;
+/** "It was 10 June but now it's 24 June", "moved from 3 May to 17 May": the first date no longer holds. */
+export function findReplacedDates(text: string): ReplacedDate[] {
+  const all = findDates(text).map(({ span }) => span).sort((a, b) => a[0] - b[0]);
+  return all.flatMap((old, i) => {
+    const now = all[i + 1];
+    if (!now || nearEnd(text, old[1]) < now[0]) return [];
+    const before = text.slice(nearStart(text, old[0]), old[0]);
+    const between = text.slice(old[1], now[0]);
+    const replaced = (MOVED_FROM.test(before) && /^\s+(?:to|until|till)\s+(?:the )?$/i.test(between)) || (WAS.test(before) && /(?<![\p{L}])now(?![\p{L}])/iu.test(between));
+    return replaced ? [{ old, now }] : [];
+  });
+}
 
 const LAUNCH = /\b(?:launch(?:ed|es|ing)?|live|ready|deadline|finish(?:ed)?|done|complete[d]?|publish(?:ed)?|release[d]?|deliver(?:ed)?|due)\b/i;
 
@@ -54,15 +82,10 @@ const LAUNCH = /\b(?:launch(?:ed|es|ing)?|live|ready|deadline|finish(?:ed)?|done
  * because a model may report only one of them. Weekdays are left out: "open Monday to Friday" is not a clash.
  */
 export function findClashingLaunchDates(text: string): Span[] {
-  const found = [MONTH_FIRST, DAY_FIRST, NUMERIC].flatMap((pattern) =>
-    Array.from(text.matchAll(new RegExp(pattern.source, "gi")), (m) => {
-      const span: Span = [m.index, m.index + m[0].length];
-      return { span, key: dateKey(m[0])! };
-    }),
-  );
-  const launches = found.filter(
+  const replaced = findReplacedDates(text);
+  const launches = findDates(text).filter(
     ({ span }) =>
-      !isMilestone(text, span) && LAUNCH.test(text.slice(nearStart(text, span[0]), nearEnd(text, span[1]))),
+      !replaced.some(({ old }) => old[0] === span[0]) && !isMilestone(text, span) && LAUNCH.test(text.slice(nearStart(text, span[0]), nearEnd(text, span[1]))),
   );
   return launches
     .filter((a) => launches.some((b) => a.key.kind === b.key.kind && a.key.value !== b.key.value))

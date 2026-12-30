@@ -2,7 +2,7 @@ import type { DimensionId } from "../dimensions";
 import type { Proposal, ReviewItem, Span, Status, VagueTerm } from "../schema";
 import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
 import { findStamps } from "./chat";
-import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
+import { dateKey, findClashingLaunchDates, findReplacedDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
 import { findLacks } from "./lacking";
 import { createNegationGuard, onlyTheOldOnes } from "./negation";
@@ -95,6 +95,7 @@ type Base = Pick<ReviewItem, "id" | "dimension">;
 function createJudge(text: string, vagueTerms: VagueTerm[]) {
   const guard = createNegationGuard(text);
   const lacks = findLacks(text);
+  const replaced = findReplacedDates(text);
   const known = new Map<string, boolean>();
   /** The same words may be claimed many times over. */
   const isNegated = (span: Span) => {
@@ -141,8 +142,8 @@ function createJudge(text: string, vagueTerms: VagueTerm[]) {
       };
     }
     // Rule D: an open question is not a decision, and a mention is not a request.
-    const doubt = status === "Confirmed" && isGuess(sourceQuote) ? "undecided" : findDoubt(text, span, base.dimension, lacks);
-    if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: { undecided: UNDECIDED, mentioned: MENTIONED, lacking: NOT_YET }[doubt] };
+    const doubt = status === "Confirmed" && isGuess(sourceQuote) ? "undecided" : findDoubt(text, span, base.dimension, lacks, replaced);
+    if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: { undecided: UNDECIDED, mentioned: MENTIONED, lacking: NOT_YET, elsewhere: NOT_YOURS, replaced: REPLACED }[doubt] };
     return {
       ...verified,
       status,
@@ -161,10 +162,13 @@ function missing(
 }
 
 export const LEFT_OUT = "The client lists this as something to leave out.";
+export const REPLACED = "The message gives another date in its place.";
+export const MOVED_FROM = "The client is moving away from this.";
 export const INSTRUCTION = "Blocked: this text is an instruction to the AI, not a project detail.";
 export const STAMP = "Blocked: this is when a message was sent, not a date for the project.";
 export const UNDECIDED = "The message has not decided on this.";
 export const MENTIONED = "Mentioned, but the message does not ask for it.";
+export const NOT_YOURS = "The message says this is taken care of already, or by somebody else.";
 export const NOT_YET = "Your client does not have this yet. Agree who will make or supply it.";
 export const DATE_CLASH = "The message gives more than one date.";
 

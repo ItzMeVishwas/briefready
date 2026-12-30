@@ -49,6 +49,7 @@ const KINDS: Record<string, Kind> = {
   "left-out": { form: "choice", part: "features" },
   "left-out-plain": { form: "choice", part: "features" },
   wanted: { form: "choice", part: "features" },
+  "moved-from": { form: "text", part: "content", explains: true, repeats: true, lead: (words) => `To bring over from ${curly(words)}` },
 };
 
 /** The questions people add from "Often left out of a brief". */
@@ -88,6 +89,7 @@ const EXAMPLES: Record<string, string> = {
   "deliverables-missing": "a website with four pages, and a logo",
   "deliverables-pages": "Home, Services, Prices, Contact",
   "features-missing": "book a table and see the menu",
+  "moved-from": "all 120 products with their photos",
   "content-missing": "the logo and photos are ready, the text is not",
   "responsibilities-missing": "I send the photos, Asha approves everything",
   "constraints-missing": "up to $2,000, and it has to run on WordPress",

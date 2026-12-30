@@ -1,6 +1,8 @@
 import type { Span } from "../schema";
 
-const STAMP = "\\[?\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{2,4},? \\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?(?:[ \\u202f\\u00a0]?[ap]\\.?m\\.?)?\\]?";
+/** A phone writes the day first. WhatsApp in the browser writes the time first, and sometimes no year. */
+const CLOCK = "\\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?(?:[ \\u202f\\u00a0]?[ap]\\.?m\\.?)?";
+const STAMP = `(?:\\[${CLOCK}, \\d{1,4}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?\\]|` + "\\[?\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{2,4},? \\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?(?:[ \\u202f\\u00a0]?[ap]\\.?m\\.?)?\\]?)";
 /** "30/12/2026, 10:15 am - " or "[30/12/2026, 10:15:12] ", which a phone puts before every message it exports. */
 const STAMPED = new RegExp(`^${STAMP}(?: -)? `, "gimu");
 const NAME = "\\+?[\\p{L}\\d][\\p{L}\\d .'\\u2019()-]{0,29}";

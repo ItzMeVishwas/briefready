@@ -37,6 +37,16 @@ export const ABOUT_US = /^(?:(?:your|ur|a|some|the) )?(?:portfolio|pric(?:e|es|i
 const GREETING = /^(?:hi|hello|hey|good (?:morning|afternoon|evening)|dear)\b[^,.!?]{0,30},\s*/i;
 const LONGEST = 200;
 
+const STATES = /\d|\b(?:need|want|looking for|require|budget|pages?|website|app|logo)\b/i;
+/** "If we start in May, how long would it take?" is one question. */
+const LEADS_IN = /^(?:if|when|once|after|for|with|assuming|given|so|and|also)\b/i;
+/** "Need a website, 5 pages max, how soon can you start?": how many letters pass before the question itself begins. */
+function statedFirst(sentence: string): number {
+  if (LEADS_IN.test(sentence)) return 0;
+  const starts = Array.from(sentence.matchAll(/[,;]\s+(?:(?:and|but|so|also)\s+)?/gi), (m) => m.index + m[0].length);
+  return starts.find((at) => sentence.slice(at).search(TO_YOU) === 0 && STATES.test(sentence.slice(0, at))) ?? 0;
+}
+
 /** Every question the message puts to its reader, in order, with its place in the message. */
 export function clientQuestions(text: string): ClientQuestion[] {
   const instructions = findInstructionSpans(text);
@@ -49,8 +59,10 @@ export function clientQuestions(text: string): ClientQuestion[] {
     const lead = raw.length - raw.trimStart().length;
     const words = raw.trim();
     const skip = lead + (words.match(GREETING)?.[0].length ?? 0);
-    const question = raw.slice(skip).trimEnd();
-    const span: Span = [from + skip, from + skip + question.length];
+    const whole = raw.slice(skip).trimEnd();
+    const statement = marked ? statedFirst(whole) : 0;
+    const question = whole.slice(statement);
+    const span: Span = [from + skip + statement, from + skip + whole.length];
     const asks = marked ? TO_YOU.test(question) : ((PLAINLY_ASKS.test(question) || SEND_YOURS.test(question)) && question.length <= 60) || YOURS_TO_SAY.test(question.replace(/[.!\s]+$/, ""));
     if (asks && question.length <= LONGEST && !instructions.some(([s, e]) => s < span[1] && e > span[0])) {
       found.push({ id: `client-asked-${found.length + 1}`, span, needsScope: NEEDS_SCOPE.test(question) });

@@ -22,11 +22,19 @@ const REPAIR_OR_MOVE = new RegExp(
   `(?<![\\p{L}])(?:(?:fix|repair) (?:the|our|my) (?:[\\p{L}]+ ){0,2}?${PLACE}(?: on (?:the|our|my) [\\p{L}]+)?|mov(?:e|ing) (?:(?:everything|it|all|(?:our|the|my) ${PLACE}) )?(?:over )?from ${TOOL} (?:over )?to ${TOOL})(?![\\p{L}])`,
   "giu",
 );
+const THING =
+  "system|platform|portal|tool|software|site|page|video|trailer|tracker|spreadsheet|calculator|flyer|leaflet|poster|banner|presentation|pitch deck|illustrations?|infographic|plugin|extension|invitations?|" +
+  "films?|reels|(?:pitch |investor )?deck|(?:menu|box|boxes|label|packaging|invitation|t-?shirt|brand|sari|cover) design|headshots|portraits?|case stud(?:y|ies)|voice[- ]?over|podcast|stickers?|mood ?boards?|animation|jingle|resume|newsletter|articles|show ?reel|menu cards?";
+/** "Investor deck, 12 slides", "Headshots for 22 staff": a message that opens with the thing itself. */
+const OPENS_WITH = new RegExp(
+  `^\\s*(?:(?:hi|hello|hey|good (?:morning|afternoon|evening|day)|morning)(?![\\p{L}])[^.,!?\\n]{0,20}[.,!?]\\s*)?((?:(?!(?:i|we|you|my|our|the|this|that|it|old|please|pls|need|needs|want|can|could|and|no|not|is|are|for|of|to|your|about)(?![\\p{L}]))[\\p{L}'\\u2019-]+ ){0,3}?(?:${THING}))(?= for (?!sale)|\\s*(?:[,.\\n]|$))`,
+  "iu",
+);
 /** "Our school needs a system where teachers mark attendance", "can you make a promo video for our app": the thing itself, without "simple" or "new". */
 const TO_MAKE = new RegExp(
-  "(?<![\\p{L}])(?:needs?|wants?|build|create|make|design|looking for|like)\\s+(?:(?:us|me)\\s+)?(?:(?:an?|the|some)\\s+)?(?:(?:very|simple|basic|small|new|modern|nice|clean|quick|good|proper|better|cheap|professional|beautiful)\\s+)*" +
-    "((?:(?!(?:an?|the|and|or|of|to|for|with|on|in|is|our|my|your|you|we|i|it|this|that|people|help|someone)(?![\\p{L}]))[\\p{L}\\d-]+ ){0,3}?(?:system|platform|portal|tool|software|site|page|video|trailer|tracker|spreadsheet|calculator|flyer|leaflet|poster|banner|presentation|pitch deck|illustrations?|infographic|plugin|extension|invitations?))" +
-    "(?=\\s+(?:where|that|which|to|for|so|in|with|from|showing)(?![\\p{L}])|\\s*(?:[.,;!?\\n]|$))",
+  "(?<![\\p{L}])(?:needs?|wants?|wanted|build|create|make|design|looking for|like|after|(?:can|could) (?:you|u) (?:please )?do)\\s+(?:(?:us|me)\\s+)?(?:(?:an?|the|some)\\s+)?(?:(?:very|simple|basic|small|new|modern|nice|clean|quick|good|proper|better|cheap|professional|beautiful)\\s+)*" +
+    `((?:(?!(?:an?|the|and|or|of|to|for|with|on|in|is|our|my|your|you|we|i|it|this|that|people|help|someone)(?![\\p{L}]))[\\p{L}\\d-]+ ){0,3}?(?:${THING}))` +
+    "(?=\\s+(?:where|that|which|to|for|so|in|with|from|showing|written|made|designed|done|edited|please|pls)(?![\\p{L}])|\\s*(?:[.,;!?\\n]|$))",
   "giu",
 );
 /** "A page where people can see my timetable and pay for a pass" */
@@ -37,18 +45,24 @@ const WISHES = new RegExp(
   "giu",
 );
 /** "We agreed on 5 pages, a donate button and a form" */
-const AGREED = /(?<![\p{L}])(?:agreed|settled) on\s+([^.!?;:\n]{3,160}?)(?=[.!?;:\n]|$)/giu;
+const AGREED = /(?<![\p{L}])(?:agreed|settled) on\s+(?!(?:the phone|a call|call|whatsapp)(?![\p{L}]))([^.!?;:\n]{3,160}?)(?=[.!?;:\n]|$)/giu;
 /** "Maria will send the logo and photos on Friday": who, what and when are one promise. */
 const PROMISES = /(?<![\p{L}])(?!(?:You|This|That|It|What|Who|When|Which)\b)\p{Lu}[\p{L}.]+(?: \p{Lu}\p{L}+)? (?:will|can|is going to) (?:send|provide|supply|share|write|give|email|upload)\b[^.!?;\n]{3,80}/gu;
 /** "Go live before Giving Tuesday", "ready before Diwali" */
 const DEADLINE = /(?<![\p{L}])(?:go(?:es|ing)? live|launch(?:ed)?|live|ready|running|finished|delivered) (?:by|before|in time for) (?!then\b)(?:(?!(?:but|and|so|if|because)\b)[\p{L}\d'\u2019-]+ ?){1,8}/giu;
 const HEADING = /\b(?:need|want|include|includes|features?|pages?|scope|requirements?|deliverables|looking for|must have|should have)\b[^\n]{0,30}:\s*$/i;
-const REFUSED = /(?:n['\u2019]?t|\bnot|\bno|\bwithout|\bexclud\w*|\bskip)\b/i;
+/** "Modules: visitor entry, notice board": what the word before the colon announces. */
+const ANNOUNCES = /(?<![\p{L}])(?:modules?|features?|must[- ]haves?|should have|needs?|needed|includ(?:es?|ing)|sections?|pages?|screens|functions?|functionality|core|requirements?|requirement is|scope|deliverables?|want|looking for)(?![\p{L}])/iu;
+const COLON_LIST = /(?<=^|[.!?;\n]\s*)([^.!?;:\n]{2,40}):[ \t]*([^\n.!?;:]{3,300})/gu;
+/** A list under such a line tells what is there, or how to reach somebody. */
+const TELLS = /(?<![\p{L}])(?:have|has|had|ready|attached|details|contact|address|about (?:me|us)|references?|examples?|links?|payment|terms|timeline|dates?|hours|schedule|budget|prices?)(?![\p{L}])/iu;
+/** "Rent" and "content" end in the same two letters as "dont". */
+const REFUSED = /(?:n['\u2019]t|\b(?:do|does|did|wo|ca|is|are)nt|\bnot|\bno|\bwithout|\bexclud\w*|\bskip)\b/i;
 const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
 const JOINT = /\s*,\s*(?:and\s+)?|\s+(?:and|plus|with)\s+|\s*[&+]\s*/gi;
 const OPENING = /^(?:(?:an?|the|some|any|also|to|you to|someone to|new|be|have|get|add|include|offer)\s+)+/i;
 /** The start of another sentence, a person or a judgement. None of these is a thing to build. */
-const NOT_A_THING = /^(?:i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/i;
+const NOT_A_THING = /^(?:(?:one|over|sorting|words|phone|certified|all|more|stuff|things)$|(?:by|before|after|until) |i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/i;
 
 /** "The old one looks dated" and "it has to be easy" are remarks, and "comments should be switched off" names nothing to build. */
 const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$|(?:(?:switched|turned) off|disabled)(?: (?:please|entirely|completely|everywhere|for now|for good))?$)/i;
@@ -111,16 +125,31 @@ export function withoutModel(text: string): Proposal[] {
   }
   for (const m of text.matchAll(TO_MAKE)) {
     const span: Span = [m.index + m[0].length - m[1].length, m.index + m[0].length];
-    if (!known.some(({ spans }) => spans.some((s) => overlaps(s, span)))) add("deliverables", span);
+    const already = known.filter(({ spans }) => spans.some((s) => overlaps(s, span)));
+    // "We need four case studies written": what is usually material is the work itself here.
+    for (const { proposal } of already) if (proposal.dimension === "content") proposal.dimension = "deliverables";
+    if (already.length === 0) add("deliverables", span);
   }
   for (const m of text.matchAll(REPAIR_OR_MOVE)) if (!added.some((o) => overlaps(o.span, [m.index, m.index + m[0].length]))) addWhole("deliverables", m);
+  const opens = text.match(OPENS_WITH);
+  if (opens) {
+    const start = opens.index! + opens[0].length - opens[1].length;
+    const span: Span = [start, start + opens[1].length];
+    if (!known.some(({ spans }) => spans.some((s) => overlaps(s, span)))) add("deliverables", span);
+  }
   let heading = false;
   let offset = 0;
-  for (const line of text.split("\n")) {
+  const lines = text.split("\n");
+  for (const [i, line] of lines.entries()) {
     const mark = line.match(BULLET);
     if (mark && heading) add("features", [offset + mark[0].length, offset + line.trimEnd().length]);
-    else if (line.trim() && !mark) heading = HEADING.test(line) && !REFUSED.test(line);
+    else if (line.trim() && !mark) heading = !REFUSED.test(line) && (HEADING.test(line) || (!TELLS.test(line) && lines.slice(i + 1, i + 4).filter((next) => BULLET.test(next)).length === 3));
     offset += line.length + 1;
+  }
+  for (const m of text.matchAll(COLON_LIST)) {
+    if (!ANNOUNCES.test(m[1]) || REFUSED.test(m[1])) continue;
+    const start = m.index + m[0].length - m[2].length;
+    for (const span of pieces(text, [start, start + m[2].length])) add("features", span);
   }
   for (const m of [...text.matchAll(CAN_DO), ...text.matchAll(WISHES), ...text.matchAll(AGREED)]) {
     const start = m.index + m[0].length - m[1].length;
