@@ -21,14 +21,16 @@ export interface MaskResult {
 
 const EMAIL = /[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 
-const SEP = "[ .\\-\\u00a0]?";
+/** One dot or dash, or a space that was typed twice. "60000 - 75000" is a range, and never a number to call. */
+const SEP = "(?:[ \\u00a0]{0,2}|[.\\-])";
 const PHONE = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
     [
       `(?:\\+|00)\\d{1,3}${SEP}(?:\\(?\\d{1,5}\\)?${SEP}){1,4}\\d{2,5}`, // international
       `(?:0|91${SEP})?[6-9]\\d{4}${SEP}\\d{5}`, // Indian mobile, 5+5
+      `[6-9]\\d{3} \\d{3} \\d{3}|[6-9]\\d \\d{4} \\d{4}`, // the same, as others group it
       `(?:1${SEP})?\\(?\\d{3}\\)?${SEP}\\d{3}${SEP}\\d{4}`, // US, and 3+3+4 grouping
-      `0\\d{2,4}${SEP}\\d{3,4}${SEP}\\d{3,4}`, // local numbers with a trunk 0
+      `\\(?0\\d{2,4}\\)?${SEP}\\d{3,4}${SEP}\\d{3,4}`, // local numbers with a trunk 0
     ].join("|") +
     ")(?![\\p{L}\\p{N}])",
   "gu",
@@ -40,20 +42,29 @@ const MONEY_AFTER = /^\s*(?:rs\b|inr\b|usd\b|eur\b|gbp\b|rupees|dollars|euros|po
 const isPriceRange = (text: string, start: number, end: number) =>
   /^\d{5}-\d{5}$/.test(text.slice(start, end)) && (MONEY_BEFORE.test(text.slice(0, start)) || MONEY_AFTER.test(text.slice(end)));
 
+/** The zero of each script people here may type a number in: Arabic, Persian, Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam and full width. */
+const ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0xff10];
+/** The same text with every digit as 0 to 9. Each takes one character, so places stay where they are. */
+const plainDigits = (text: string) =>
+  text.replace(/(?![0-9])\p{Nd}/gu, (digit) => {
+    const zero = digit.length === 1 && ZEROS.find((z) => digit.charCodeAt(0) >= z && digit.charCodeAt(0) < z + 10);
+    return zero ? String(digit.charCodeAt(0) - zero) : digit;
+  });
+
 export function maskPII(text: string, names: string[]): MaskResult {
   const found: Array<Pick<Replacement, "kind" | "value" | "start" | "end">> = [];
-  const collect = (kind: PiiKind, regex: RegExp) => {
-    for (const m of text.matchAll(regex)) {
+  const collect = (kind: PiiKind, regex: RegExp, within = text) => {
+    for (const m of within.matchAll(regex)) {
       const start = m.index;
       const end = start + m[0].length;
       const digits = m[0].replace(/\D/g, "").length;
       if (kind === "PHONE" && (digits < 8 || digits > 15 || isPriceRange(text, start, end))) continue;
-      if (!found.some((f) => start < f.end && end > f.start)) found.push({ kind, value: m[0], start, end });
+      if (!found.some((f) => start < f.end && end > f.start)) found.push({ kind, value: text.slice(start, end), start, end });
     }
   };
 
   collect("EMAIL", EMAIL);
-  collect("PHONE", PHONE);
+  collect("PHONE", PHONE, plainDigits(text));
   const usable = names.map((n) => n.trim()).filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
   for (const name of usable) {
     const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");

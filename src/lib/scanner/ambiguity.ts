@@ -1,6 +1,6 @@
 import type { VagueCategory, VagueTerm } from "../schema";
 import { matchSpans, normalizeText } from "../gate/normalize";
-import { sentenceStart } from "../gate/sentences";
+import { nearStart, wordsBefore } from "../gate/sentences";
 
 interface Entry {
   category: VagueCategory;
@@ -108,7 +108,7 @@ const SPEED: Pick<Entry, "category" | "risk"> = {
 /** "Skip the sponsor page this year": the time belongs to what is left out, so it is no date for the project. */
 const LEFT_OUT_THEN =
   /\b(?:skip|drop|no|without|exclude|leave out|forget|(?:don['\u2019]?t|do not) (?:need|want|include|add|build))\s+(?:(?!(?:launch|live|deliver|finish|rush|later|less|more|fewer|longer|than|problem|it|before|by|until|till|to|but|and)\b)[\p{L}'\u2019-]+\s+){1,5}$/iu;
-export const isLeftOutMoment = (text: string, start: number) => LEFT_OUT_THEN.test(text.slice(0, start));
+export const isLeftOutMoment = (text: string, start: number) => LEFT_OUT_THEN.test(wordsBefore(text, start));
 
 const KNOWN = "uber|ola|airbnb|amazon|flipkart|netflix|instagram|facebook|tinder|zomato|swiggy|whatsapp|tiktok|youtube|linkedin|twitter|spotify|etsy|shopify|notion|slack|trello|apple|google|canva|duolingo|doordash|ebay|reddit|pinterest|myntra|paytm|craigslist|upwork|fiverr|booking\\.com";
 const PRODUCT = `(?:\\p{Lu}[\\p{L}\\p{N}&'\u2019.-]*[\\p{L}\\p{N}](?:[ ]\\p{Lu}[\\p{L}\\p{N}]+){0,2}|(?:${KNOWN})(?![\\p{L}\\p{N}]))`;
@@ -139,14 +139,14 @@ export function scanAmbiguity(text: string): VagueTerm[] {
   const comparisons = [...COMPARISONS, LIKE_BUT].flatMap((pattern) =>
     Array.from(text.matchAll(pattern), (m) => ({ start: m.index, end: m.index + m[0].length, ...COMPARISON })),
   )
-    .filter(({ start }) => !NOT_A_COMPARISON.test(text.slice(0, start)))
-    .map((term) => (ABOUT_LOOKS.test(text.slice(0, term.start)) ? { ...term, ...LOOKS_LIKE } : term));
+    .filter(({ start }) => !NOT_A_COMPARISON.test(wordsBefore(text, start)))
+    .map((term) => (ABOUT_LOOKS.test(wordsBefore(text, term.start)) ? { ...term, ...LOOKS_LIKE } : term));
   const words = COMPILED.flatMap(({ regex, category, risk }) =>
     matchSpans(normalized, regex)
-      .filter(([start]) => category !== "urgency" || (!NOT_URGENT.test(text.slice(0, start)) && !HOW_FAST.test(text.slice(0, start))))
-      .filter(([start]) => category !== "soft-date" || !(isLeftOutMoment(text, start) || DATE_BEFORE.test(text.slice(0, start))))
+      .filter(([start]) => category !== "urgency" || (!NOT_URGENT.test(wordsBefore(text, start)) && !HOW_FAST.test(wordsBefore(text, start))))
+      .filter(([start]) => category !== "soft-date" || !(isLeftOutMoment(text, start) || DATE_BEFORE.test(wordsBefore(text, start))))
       .map(([start, end]) => {
-        const isSpeed = SPEED_WORD.test(text.slice(start, end)) && (SPEED_BEFORE.test(text.slice(0, start)) || SPEED_AFTER.test(text.slice(end)));
+        const isSpeed = SPEED_WORD.test(text.slice(start, end)) && (SPEED_BEFORE.test(wordsBefore(text, start)) || SPEED_AFTER.test(text.slice(end)));
         return { start, end, category, risk, ...(isSpeed && SPEED) };
       }),
   );
@@ -187,7 +187,7 @@ const IMPACT: Record<VagueCategory, string> = {
 /** "I'll send the photos next week" is about the photos, not about the launch. */
 const HANDOVER = "Not a fixed date. Risk: the work waits for material nobody can plan around.";
 const isHandover = (text: string, start: number) => {
-  const clause = text.slice(sentenceStart(text, start), start);
+  const clause = text.slice(nearStart(text, start), start);
   return /(?<![\p{L}])(?:send|share|provide|supply|upload|get you|give you)(?![\p{L}])/iu.test(clause) && !/(?<![\p{L}])(?:launch|live|ready|deliver|finish)/iu.test(clause);
 };
 

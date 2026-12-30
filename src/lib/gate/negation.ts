@@ -1,7 +1,7 @@
 import type { Span } from "../schema";
 import { findLacks } from "./lacking";
-import { matchSpans, normalizeText } from "./normalize";
-import { sentenceEnd, sentenceStart } from "./sentences";
+import { matchSpans, normal, normalizeText } from "./normalize";
+import { nearEnd, nearStart, wordsBefore } from "./sentences";
 
 export const NEGATION_WINDOW = 35;
 
@@ -148,6 +148,15 @@ export interface NegationGuard {
   leftOut: Span[];
 }
 
+/** Asks once about each cue. */
+function once(ask: (cue: Span) => boolean): (cue: Span) => boolean {
+  const known = new Map<number, boolean>();
+  return (cue) => {
+    if (!known.has(cue[0])) known.set(cue[0], ask(cue));
+    return known.get(cue[0])!;
+  };
+}
+
 export function createNegationGuard(text: string, reach = NEGATION_WINDOW): NegationGuard {
   const lacks = findLacks(text);
   const cues = matchSpans(normalizeText(text), CUES);
@@ -167,31 +176,31 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
   const isCondition = ([cueStart, cueEnd]: Span, [, end]: Span) => {
     if (cueStart < end) return false;
     const gap = text.slice(end, cueStart);
-    return !/[.!?;\n]/.test(gap) && SAYS_WHEN.test(gap) && STATE.test(text.slice(cueEnd, sentenceEnd(text, cueEnd)));
+    return !/[.!?;\n]/.test(gap) && SAYS_WHEN.test(gap) && STATE.test(text.slice(cueEnd, nearEnd(text, cueEnd)));
   };
 
   const isAside = ([cueStart, cueEnd]: Span, [start, end]: Span) => {
     if (cueStart < end) return false;
     const gap = text.slice(end, cueStart);
-    const rest = text.slice(cueEnd, sentenceEnd(text, cueEnd));
-    const repeats = (text.slice(start, end).match(/[\p{L}]{4,}/gu) ?? []).some((word) => rest.toLowerCase().includes(word.toLowerCase()));
-    return BUT_THEY.test(gap) && ITS_OWN_MATTER.test(rest) && !SPEAKS_OF_IT.test(rest) && !repeats;
+    const rest = text.slice(cueEnd, nearEnd(text, cueEnd));
+    const repeats = () => (text.slice(start, end).match(/[\p{L}]{4,}/gu) ?? []).some((word) => rest.toLowerCase().includes(word.toLowerCase()));
+    return BUT_THEY.test(gap) && ITS_OWN_MATTER.test(rest) && !SPEAKS_OF_IT.test(rest) && !repeats();
   };
 
-  const tiedByOr = (cueEnd: number, start: number) => OR_COMMAND.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, start))).norm);
+  const tiedByOr = (cueEnd: number, start: number) => OR_COMMAND.test(normal(text.slice(cueEnd, nearEnd(text, start))));
   /** The verb may stand before the quote or be its first word. */
   const isNextTask = (cueEnd: number, [start, end]: Span) =>
-    NEXT_TASK.test(normalizeText(text.slice(cueEnd, start + text.slice(start, end).search(/\s|$/))).norm) && !tiedByOr(cueEnd, start);
+    NEXT_TASK.test(normal(text.slice(cueEnd, start + text.slice(start, end).search(/\s|$/)))) && !tiedByOr(cueEnd, start);
 
-  const isHindi = ([cueStart, cueEnd]: Span) => HINDI.test(normalizeText(text.slice(cueStart, cueEnd)).norm);
-  const looksAhead = ([cueStart, cueEnd]: Span) => NAMES_NOTHING.test(text.slice(0, cueStart)) && NAMES_IT_NEXT.test(text.slice(cueEnd));
+  const isHindi = once(([cueStart, cueEnd]: Span) => HINDI.test(normal(text.slice(cueStart, cueEnd))));
+  const looksAhead = once(([cueStart, cueEnd]: Span) => NAMES_NOTHING.test(wordsBefore(text, cueStart)) && NAMES_IT_NEXT.test(text.slice(cueEnd)));
 
   /** Whether the quote is a later entry in the list this cue opens, however long the list is. */
   const listReaches = (cue: Span, [start, end]: Span) => {
     const cueEnd = cue[1];
-    if ((isHindi(cue) && !looksAhead(cue)) || cueEnd > start || sentenceStart(text, start) > cueEnd || isNextTask(cueEnd, [start, end])) return false;
+    if ((isHindi(cue) && !looksAhead(cue)) || isNextTask(cueEnd, [start, end])) return false;
     const tied = tiedByOr(cueEnd, start);
-    const between = normalizeText(text.slice(cueEnd, start)).norm.replace(tied ? COMMANDS : /^$/, "").replace(OPENING_VERB, "");
+    const between = normal(text.slice(cueEnd, start)).replace(tied ? COMMANDS : /^$/, "").replace(OPENING_VERB, "");
     return JOINS.test(between) && !NEW_THOUGHT.test(between);
   };
 
@@ -203,10 +212,10 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     const ahead = hindi && looksAhead([cueStart, cueEnd]);
     if (cueEnd <= start) {
       if (hindi) return !ahead;
-      const between = normalizeText(text.slice(cueEnd, start)).norm;
+      const between = normal(text.slice(cueEnd, start));
       if (isNextTask(cueEnd, [start, end])) return true;
       // "No admin panel for now, we'll manage in a spreadsheet": the quote is a new sentence in all but the full stop.
-      return BUT_WANTED.test(between) || (/[,;]\s*$/.test(between) && WHOLE_CLAUSE.test(normalizeText(text.slice(start, end)).norm));
+      return BUT_WANTED.test(between) || (/[,;]\s*$/.test(between) && WHOLE_CLAUSE.test(normal(text.slice(start, end))));
     }
     if (cueStart < end) return false;
     const rest = text.slice(cueStart);
@@ -215,25 +224,32 @@ export function createNegationGuard(text: string, reach = NEGATION_WINDOW): Nega
     if (hindi) return ahead || CLOSES_A_WISH.test(gap) || (gap.includes(",") && /^\d/.test(text.slice(start)));
     if (OTHER_WAY.test(rest) || (NOT_NEEDED.test(rest) && OWN_SUBJECT.test(gap))) return true;
     if (/[,;]\s*$/.test(gap) && (NO_THING.test(rest) || NOT_THAT_LOOK.test(rest)) && !NAMES_A_THING.test(text.slice(start, end))) return true;
-    const cue = normalizeText(text.slice(cueStart, cueEnd)).norm;
-    const between = normalizeText(text.slice(end, cueStart)).norm;
+    const cue = normal(text.slice(cueStart, cueEnd));
+    const between = normal(text.slice(end, cueStart));
     if (cue === "without" && /^\s+(?!(?:it|them|that|this|for|at|right)(?![\p{L}]))[\p{L}]/iu.test(text.slice(cueEnd)) && !LIVE_WITHOUT.test(between)) return true;
     const turns = cue === "without" || (/^(?:no|not)$/.test(cue) && /\bbut\s+$/.test(between));
-    return turns && LIST_THEN_BUT.test(between) && OWN_OBJECT.test(normalizeText(text.slice(cueEnd, sentenceEnd(text, cueEnd))).norm);
+    return turns && LIST_THEN_BUT.test(between) && OWN_OBJECT.test(normal(text.slice(cueEnd, nearEnd(text, cueEnd))));
   };
 
-  const trigger = ([start, end]: Span): NegationTrigger | null => {
-    const from = Math.max(start - reach, sentenceStart(text, start));
-    const to = Math.min(end + reach, sentenceEnd(text, end));
-    const headings = excludedLists.filter(({ item: [s, e] }) => start >= s && end <= e).map(({ cue }) => cue);
-    const near = cuesIn(from, to).filter((cue) => !isAboutSomethingElse(cue, [start, end]));
-    const listed = cues.filter((cue) => listReaches(cue, [start, end]));
-    const found = [...[...near, ...listed].filter((cue) => ![isLack, isOnward, isCondition, isAside].some((excuses) => excuses(cue, [start, end]))), ...headings].map((cue): NegationTrigger => {
+  const trigger = (span: Span): NegationTrigger | null => {
+    const [start, end] = span;
+    const first = nearStart(text, start);
+    const from = Math.max(start - reach, first);
+    const to = Math.min(end + reach, nearEnd(text, end));
+    const place = (cue: Span): NegationTrigger => {
       if (cue[1] <= start) return { cue, distance: start - cue[1], where: "before" };
       if (cue[0] >= end) return { cue, distance: cue[0] - end, where: "after" };
       return { cue, distance: 0, where: "inside" };
-    });
-    return found.length === 0 ? null : found.reduce((best, next) => (next.distance < best.distance ? next : best));
+    };
+    const rulesOut = (cue: Span) => {
+      const near = cue[0] < to && cue[1] > from && !isAboutSomethingElse(cue, span);
+      const listed = !near && cue[1] <= start && cue[1] >= first && listReaches(cue, span);
+      return (near || listed) && ![isLack, isOnward, isCondition, isAside].some((excuses) => excuses(cue, span));
+    };
+    // The nearest one is the answer, so the rest need no look.
+    const nearest = cuesIn(Math.min(from, first), to).map(place).sort((a, b) => a.distance - b.distance).find(({ cue }) => rulesOut(cue));
+    const headings = excludedLists.filter(({ item: [s, e] }) => start >= s && end <= e).map(({ cue }) => place(cue));
+    return [...(nearest ? [nearest] : []), ...headings].reduce<NegationTrigger | null>((best, next) => (best && next.distance >= best.distance ? best : next), null);
   };
 
   const leftOut = [...findOutOfScope(text), ...excludedLists.map(({ item: [start, end] }): Span => {
@@ -262,7 +278,7 @@ const NOT_REQUIRED = new RegExp(
 
 /** "Do not use the photos from our old site" and "we hate our current website" are about the old ones, so new ones can still be asked for. */
 export const onlyTheOldOnes = (text: string, [start, end]: Span): boolean =>
-  /\b(?:old|current|existing|previous|last) $/i.test(text.slice(0, start)) ||
+  /\b(?:old|current|existing|previous|last) $/i.test(wordsBefore(text, start)) ||
   /^ (?:from|on|of|in) (?:(?:our|the|my|that|your) )?(?:old|current|existing|previous|last)\b/i.test(text.slice(end));
 
 /** What the client names right before "not required". */

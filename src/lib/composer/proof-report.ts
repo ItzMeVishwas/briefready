@@ -11,7 +11,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
   if (!state.reviewed) return "";
   const { text, response: { telemetry: t, vagueTerms } } = state.reviewed;
   const hideRaw = hider(state);
-  const hide = (value: string) => tidy(hideRaw(value));
+  const hide = (value: string) => plain(hideRaw(value));
   const items = effectiveItems(state);
   const stopped = t.blockedClaims + t.negatedClaims;
 
@@ -30,7 +30,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
 
   const facts = [
     `- Message: ${text.length.toLocaleString("en-US")} characters`,
-    hash && `- SHA-256 of the message${state.piiOn && hide(text) !== tidy(text) ? ", with personal details replaced" : ""}: \`${hash}\``,
+    hash && `- SHA-256 of the message${state.piiOn && hideRaw(text) !== text ? ", with personal details replaced" : ""}: \`${hash}\``,
     `- Engine: ${t.engine}`,
     t.reviewedAt && `- Answered: ${t.reviewedAt.slice(0, 16).replace("T", " ")} UTC`,
     `- Result: ${t.verifiedQuotes} ${t.verifiedQuotes === 1 ? "quote" : "quotes"} found in the message, ${stopped === 1 ? "1 claim blocked or flagged as an exclusion" : `${stopped} claims blocked or flagged as exclusions`}`,
@@ -54,6 +54,8 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
 }
 
 export const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Client text is data, so nothing in it may act as formatting. Tokens such as [EMAIL_1] stay readable. */
+export const plain = (text: string) => tidy(text).replace(/[\\`*<>]|(?<!\w)_|_(?!\w)|\](?=[([:])/g, "\\$&");
 const key = (value: string) => tidy(value).toLowerCase();
 
 /** Swaps personal details for the same tokens the app shows, and leaves everything else as it is. Details found only in the user's own edits get the next ones. */

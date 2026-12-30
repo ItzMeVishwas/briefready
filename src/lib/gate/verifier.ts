@@ -4,8 +4,9 @@ import { scanAmbiguity, vagueCause } from "../scanner/ambiguity";
 import { findStamps } from "./chat";
 import { dateKey, findClashingLaunchDates, isMilestone } from "./dates";
 import { findInstructionSpans } from "./injection";
+import { findLacks } from "./lacking";
 import { createNegationGuard, onlyTheOldOnes } from "./negation";
-import { normalizeText } from "./normalize";
+import { normal, normalizeText } from "./normalize";
 import { findDoubt, isGuess } from "./undecided";
 
 const WORD = /[\p{Script=Latin}\p{N}]/u;
@@ -15,10 +16,13 @@ const FILLER = new Set(
 
 const overlaps = ([s, e]: Span, [from, to]: Span) => s < to && e > from;
 
+/** Whether these places cut a word or a number in two: "$15000" out of "$150000" is not what the client wrote. */
+export const cutsWord = (text: string, [start, end]: Span): boolean =>
+  (WORD.test(text[start - 1] ?? "") && WORD.test(text[start] ?? "")) || (WORD.test(text[end - 1] ?? "") && WORD.test(text[end] ?? ""));
+
 /** Every whole-word occurrence of `quote` in `text`, as offsets into the original string. */
-export function findQuoteSpans(text: string, quote: string): Span[] {
-  const source = normalizeText(text);
-  const needle = normalizeText(quote).norm.trim();
+export function findQuoteSpans(text: string, quote: string, source = normalizeText(text)): Span[] {
+  const needle = normal(quote).trim();
   if (!hasSubstance(needle)) return [];
 
   const spans: Span[] = [];
@@ -54,37 +58,50 @@ export interface GateResult {
  * The quote-span gate. Turns untrusted proposals into review items.
  * A proposal can only ever be lowered here, never raised.
  */
-export function verifyProposals(
-  text: string,
-  proposals: Proposal[],
-  vagueTerms: VagueTerm[] = scanAmbiguity(text),
-): GateResult {
-  const judge = createJudge(text, vagueTerms);
-  const items = proposals.map((proposal, i): ReviewItem => {
-    const base = { id: `${proposal.dimension}-${i + 1}`, dimension: proposal.dimension };
-    const claim = proposal.claim?.trim() || proposal.sourceQuote?.trim() || null;
-    if (proposal.status === "Missing" || !claim) return missing(base, null, null);
-
-    // Rule A: the quote must exist, word for word.
-    const matches = proposal.sourceQuote ? findQuoteSpans(text, proposal.sourceQuote) : [];
-    if (matches.length === 0) return missing(base, claim, "Blocked: these words are not in the message.");
-    return judge(base, claim, proposal.status, matches);
-  });
-
-  return summarize(capConflictingDates(text, items));
-}
+export const verifyProposals = (text: string, proposals: Proposal[], vagueTerms: VagueTerm[] = scanAmbiguity(text)): GateResult =>
+  createGate(text, vagueTerms).verify(proposals);
 
 /** The same checks for words the user picked out of the message themselves. They exist, but nothing else is taken on trust. */
-export function verifySpan(text: string, dimension: DimensionId, span: Span, vagueTerms: VagueTerm[]): ReviewItem {
-  const item = createJudge(text, vagueTerms)({ id: "", dimension }, text.slice(...span), "Confirmed", [span]);
-  return capConflictingDates(text, [item])[0];
+export const verifySpan = (text: string, dimension: DimensionId, span: Span, vagueTerms: VagueTerm[]): ReviewItem => createGate(text, vagueTerms).verifySpan(dimension, span);
+
+/** Reads the message once, however many claims about it follow. */
+export function createGate(text: string, vagueTerms: VagueTerm[]) {
+  const source = normalizeText(text);
+  const judge = createJudge(text, vagueTerms);
+  const clashes = findClashingLaunchDates(text);
+  const verifySpan = (dimension: DimensionId, span: Span): ReviewItem =>
+    capConflictingDates(text, [judge({ id: "", dimension }, text.slice(...span), "Confirmed", [span])], clashes)[0];
+  const verify = (proposals: Proposal[]): GateResult => {
+    const items = proposals.map((proposal, i): ReviewItem => {
+      const base = { id: `${proposal.dimension}-${i + 1}`, dimension: proposal.dimension };
+      const claim = proposal.claim?.trim() || proposal.sourceQuote?.trim() || null;
+      if (proposal.status === "Missing" || !claim) return missing(base, null, null);
+
+      // Rule A: the quote must exist, word for word.
+      const matches = proposal.sourceQuote ? findQuoteSpans(text, proposal.sourceQuote, source) : [];
+      if (matches.length === 0) return missing(base, claim, "Blocked: these words are not in the message.");
+      return judge(base, claim, proposal.status, matches);
+    });
+
+    return summarize(capConflictingDates(text, items, clashes));
+  };
+  return { source, verify, verifySpan };
 }
+export type Gate = ReturnType<typeof createGate>;
 
 type Base = Pick<ReviewItem, "id" | "dimension">;
 
 /** Decides about words that are in the message, wherever they were found. */
 function createJudge(text: string, vagueTerms: VagueTerm[]) {
   const guard = createNegationGuard(text);
+  const lacks = findLacks(text);
+  const known = new Map<string, boolean>();
+  /** The same words may be claimed many times over. */
+  const isNegated = (span: Span) => {
+    const key = span.join();
+    if (!known.has(key)) known.set(key, guard.isNegated(span));
+    return known.get(key)!;
+  };
   const instructions = findInstructionSpans(text);
   const stamps = findStamps(text);
   return (base: Base, claim: string, status: Status, matches: Span[]): ReviewItem => {
@@ -95,7 +112,7 @@ function createJudge(text: string, vagueTerms: VagueTerm[]) {
       return missing(base, claim, INSTRUCTION);
     }
 
-    const ruledOut = usable.filter((m) => guard.isNegated(m));
+    const ruledOut = usable.filter(isNegated);
     const negated = ruledOut.find((m) => ruledOut.length === usable.length || !onlyTheOldOnes(text, m));
     const span = negated ?? usable.find((m) => !ruledOut.includes(m))!;
     const sourceQuote = text.slice(span[0], span[1]);
@@ -124,7 +141,7 @@ function createJudge(text: string, vagueTerms: VagueTerm[]) {
       };
     }
     // Rule D: an open question is not a decision, and a mention is not a request.
-    const doubt = status === "Confirmed" && isGuess(sourceQuote) ? "undecided" : findDoubt(text, span, base.dimension);
+    const doubt = status === "Confirmed" && isGuess(sourceQuote) ? "undecided" : findDoubt(text, span, base.dimension, lacks);
     if (doubt) return { ...verified, status: "Unclear", exclusionFlag: false, reason: { undecided: UNDECIDED, mentioned: MENTIONED, lacking: NOT_YET }[doubt] };
     return {
       ...verified,
@@ -152,7 +169,7 @@ export const NOT_YET = "Your client does not have this yet. Agree who will make 
 export const DATE_CLASH = "The message gives more than one date.";
 
 /** Two different launch dates cannot both be right, so neither stays Confirmed. */
-function capConflictingDates(text: string, items: ReviewItem[]): ReviewItem[] {
+function capConflictingDates(text: string, items: ReviewItem[], clashes: Span[]): ReviewItem[] {
   const dated = items.flatMap((item) => {
     if (item.dimension !== "timeline" || item.status !== "Confirmed" || !item.span) return [];
     const key = dateKey(item.sourceQuote ?? "");
@@ -161,7 +178,6 @@ function capConflictingDates(text: string, items: ReviewItem[]): ReviewItem[] {
   const conflicting = new Set(
     dated.filter((a) => dated.some((b) => a.kind === b.kind && a.value !== b.value)).map((d) => d.id),
   );
-  const clashes = findClashingLaunchDates(text);
   return items.map((item) =>
     conflicting.has(item.id) || (item.status === "Confirmed" && clashes.some((c) => item.span && overlaps(item.span, c)))
       ? { ...item, status: "Unclear", reason: DATE_CLASH }

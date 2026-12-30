@@ -1,6 +1,6 @@
 import type { Span } from "../schema";
 import { isBareDate, isMilestone } from "./dates";
-import { sentenceEnd, sentenceStart } from "./sentences";
+import { nearEnd, nearStart } from "./sentences";
 
 /** Longer than this and a line stops being a point in a brief. */
 const LONGEST = 140;
@@ -40,7 +40,7 @@ const trim = (text: string, [start, end]: Span): Span => {
 export function inContext(text: string, span: Span): Span {
   const [start, end] = span;
   const quote = text.slice(start, end);
-  const sentence: Span = [sentenceStart(text, start), sentenceEnd(text, end)];
+  const sentence: Span = [nearStart(text, start), nearEnd(text, end)];
   const fits = (wider: Span): Span => {
     const [from, to] = trim(text, wider);
     return from <= start && to >= end && to - from <= LONGEST ? [from, to] : span;

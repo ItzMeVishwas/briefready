@@ -1,7 +1,7 @@
 import type { DimensionId } from "../dimensions";
 import { findQuoteSpans, hasSubstance } from "../gate/verifier";
 import { scanAmbiguity } from "../scanner/ambiguity";
-import { normalizeText } from "../gate/normalize";
+import { normal, normalizeText } from "../gate/normalize";
 import type { Proposal, Span } from "../schema";
 import { rulesOnly } from "./rulesOnly";
 
@@ -70,12 +70,13 @@ function pieces(text: string, [start, end]: Span): Span[] {
 }
 
 export function withoutModel(text: string): Proposal[] {
-  const known = rulesOnly(text).map((proposal) => ({ proposal, spans: findQuoteSpans(text, proposal.sourceQuote!) }));
+  const source = normalizeText(text);
+  const known = rulesOnly(text).map((proposal) => ({ proposal, spans: findQuoteSpans(text, proposal.sourceQuote!, source) }));
   const added: Array<{ dimension: DimensionId; span: Span }> = [];
   const swallowed = new Set<Proposal>();
   const add = (dimension: DimensionId, span: Span) => {
     const phrase = text.slice(...span);
-    if (phrase.split(/\s+/).length > (dimension === "deliverables" ? 12 : 9) || phrase.length < 3 || NOT_A_THING.test(phrase) || REMARK.test(phrase) || !hasSubstance(normalizeText(phrase).norm)) return;
+    if (phrase.split(/\s+/).length > (dimension === "deliverables" ? 12 : 9) || phrase.length < 3 || NOT_A_THING.test(phrase) || REMARK.test(phrase) || !hasSubstance(normal(phrase))) return;
     if (added.some((o) => overlaps(o.span, span))) return;
     // "Track them live on a map" says more than "map". With two known things inside, it is a list, and the rules have read it.
     const touching = known.filter(({ spans }) => spans.some((s) => overlaps(s, span)));

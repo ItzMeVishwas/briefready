@@ -15,6 +15,45 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
 const fail = (status: number, code: string, message: string, headers?: Record<string, string>) =>
   json({ error: { code, message } }, status, headers);
+const tooLong = () => fail(400, "too_long", `The message is over ${MAX_INPUT_CHARS.toLocaleString("en-US")} characters.`);
+
+/**
+ * A browser says which page a request comes from. Another website could otherwise have its visitors send reviews here
+ * and use up what the AI may do in a day. A script that is no browser says nothing, and meets the limit per address.
+ */
+function fromAnotherSite(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "cross-site";
+  const origin = request.headers.get("origin");
+  if (origin === null) return false;
+  return !URL.canParse(origin) || new URL(origin).host !== (request.headers.get("host") ?? new URL(request.url).host);
+}
+
+/** The body as text, or null as soon as it is longer than any message. What the sender says about its length is not relied on. */
+async function readBody(request: Request): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let text = "";
+  for (let size = 0; ; ) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.length;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+const parse = (body: string): unknown => {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+};
 
 /** Puts proposals through the gate and packs the result the way every address returns it. */
 export function toResponse(
@@ -39,6 +78,7 @@ export function createReviewHandler(extract: Extractor, now: () => number = Date
 
   return async (request: Request): Promise<Response> => {
     const started = now();
+    if (fromAnotherSite(request)) return fail(403, "another_site", "Reviews can only be asked for from BriefReady itself.");
     const address = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
     const { allowed, retryAfterSeconds } = limiter(address);
     if (!allowed) {
@@ -47,16 +87,13 @@ export function createReviewHandler(extract: Extractor, now: () => number = Date
       });
     }
 
-    if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
-      return fail(400, "too_long", `The message is over ${MAX_INPUT_CHARS.toLocaleString("en-US")} characters.`);
-    }
-    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    const body = await readBody(request).catch(() => "");
+    if (body === null) return tooLong();
+    const parsed = bodySchema.safeParse(parse(body));
     if (!parsed.success) return fail(400, "invalid_request", "Send JSON with a \u201ctext\u201d string.");
     const { text } = parsed.data;
     if (!text.trim()) return fail(400, "empty", "Paste a client message first.");
-    if (text.length > MAX_INPUT_CHARS) {
-      return fail(400, "too_long", `The message is over ${MAX_INPUT_CHARS.toLocaleString("en-US")} characters.`);
-    }
+    if (text.length > MAX_INPUT_CHARS) return tooLong();
 
     // Only raw proposals are cached. The gate reruns on this exact text, so offsets are always right.
     const key = cache.key(text);

@@ -5,8 +5,9 @@ import { bringsIt, fileUnder, fileVague } from "./filing";
 import { inContext } from "./gate/context";
 import { findClashingLaunchDates, findDeadlines, isMilestone } from "./gate/dates";
 import { createNegationGuard, findLeftBehind, findNotNeeded, findNotRequired, findRefused } from "./gate/negation";
-import { normalizeText } from "./gate/normalize";
-import { DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, verifyProposals } from "./gate/verifier";
+import { normal } from "./gate/normalize";
+import { wordsBefore } from "./gate/sentences";
+import { createGate, DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_OUT, summarize, type Gate } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
 import type { Proposal, ReviewItem, ReviewResponse, Span, VagueTerm } from "./schema";
 
@@ -19,13 +20,14 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 /** Runs proposals through the gate, then guarantees all 7 dimensions and every vague term are covered. */
 export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
+  const gate = createGate(text, vagueTerms);
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];
   const decided = [...leftOut, ...findNotNeeded(text), ...findLeftBehind(text)];
   const toUs = clientQuestions(text).map((q) => q.span);
-  const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs) ?? []).map((claim) => brought(text, claim));
-  const answers = verifyProposals(text, proposals, vagueTerms).items;
+  const proposals = claims.flatMap(partRefusal).flatMap((claim) => standAlone(text, claim, leftOut, toUs, gate) ?? []).map((claim) => brought(text, claim, gate));
+  const answers = gate.verify(proposals).items;
   // The built-in rules read the same message through the same gate. They only fill in what the model blurred or skipped.
-  const known = verifyProposals(text, rulesOnly(text).map((claim) => brought(text, claim)), vagueTerms).items;
+  const known = gate.verify(rulesOnly(text).map((claim) => brought(text, claim, gate))).items;
   const facts = known.filter((i) => i.status === "Confirmed");
 
   const proposed = answers
@@ -50,12 +52,12 @@ export function buildReview(text: string, claims: Proposal[]): ReviewCore {
   );
   const deadlines = findDeadlines(text)
     .filter((span) => !isMilestone(text, span) && !proposed.some((i) => i.dimension === "timeline" && overlaps(i.span, span)))
-    .flatMap((span) => verifyProposals(text, [asClaim("timeline", text.slice(...span))], vagueTerms).items)
+    .flatMap((span) => gate.verify([asClaim("timeline", text.slice(...span))]).items)
     .filter((i) => i.status === "Confirmed");
   const ruledOut = [...proposed, ...exclusions].filter((i) => i.exclusionFlag);
   const refused = [...leftOut, ...findRefused(text)]
     .filter((span, i, all) => !ruledOut.some((o) => overlaps(o.span, span)) && !all.slice(0, i).some((o) => overlaps(o, span)))
-    .flatMap((span) => verifyProposals(text, [asClaim("features", text.slice(...span))], vagueTerms).items)
+    .flatMap((span) => gate.verify([asClaim("features", text.slice(...span))]).items)
     .filter((i) => i.exclusionFlag);
   const flagged = [...ruledOut, ...refused];
   const gated = dedupe([...proposed.filter((i) => !repeatsExclusion(i, flagged)), ...limits, ...passedOver, ...deadlines, ...exclusions, ...refused])
@@ -100,7 +102,7 @@ function factsWithin(text: string, { status, exclusionFlag, span }: ReviewItem, 
   const rest = Array.from({ length: span[1] - span[0] }, (_, i) => span[0] + i)
     .map((at) => ([...vague, ...inside.map((f) => f.span!)].some(([s, e]) => at >= s && at < e) ? " " : text[at]))
     .join("");
-  return hasSubstance(normalizeText(rest).norm) ? null : inside;
+  return hasSubstance(normal(rest)) ? null : inside;
 }
 
 const EXCLUDING = /\b(?:no|not|don'?t|do|without|skip|exclud(?:e|ed|es|ing)|exclusions?|avoid|never|leave|out|include|add|want|need)\b/g;
@@ -108,7 +110,7 @@ const EXCLUDING = /\b(?:no|not|don'?t|do|without|skip|exclud(?:e|ed|es|ing)|excl
 /** A blocked paraphrase such as "no newsletter" says nothing new once the newsletter itself is flagged. */
 function repeatsExclusion({ blockedClaim, reason }: ReviewItem, exclusions: ReviewItem[]): boolean {
   if (!blockedClaim || reason === INSTRUCTION) return false;
-  const thing = normalizeText(blockedClaim).norm.replace(EXCLUDING, " ").replace(/\b(?:an?|the|any|or|and)\b/g, " ").replace(/\s+/g, " ").trim();
+  const thing = normal(blockedClaim).replace(EXCLUDING, " ").replace(/\b(?:an?|the|any|or|and)\b/g, " ").replace(/\s+/g, " ").trim();
   return exclusions.some((i) => findQuoteSpans(i.sourceQuote ?? "", thing).length > 0);
 }
 
@@ -139,10 +141,10 @@ const asClaim = (dimension: DimensionId, sourceQuote: string): Proposal => ({ di
  * in "skip the sponsor page this year", the year is not a date for the project, and in "how fast can you do it?"
  * nobody has asked for anything to be fast.
  */
-function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]): Proposal | null {
-  const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
+function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[], { source }: Gate): Proposal | null {
+  const [span] = claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote, source) : [];
   if (!span) return claim;
-  if (YOURS_TO_DECIDE.test(claim.sourceQuote!.trim()) || (ONLY_PRAISE.test(claim.sourceQuote!.trim()) && POLITELY.test(text.slice(0, span[0])))) return null;
+  if (YOURS_TO_DECIDE.test(claim.sourceQuote!.trim()) || (ONLY_PRAISE.test(claim.sourceQuote!.trim()) && POLITELY.test(wordsBefore(text, span[0])))) return null;
   if (claim.dimension === "responsibilities" && ONLY_A_BUSINESS.test(claim.sourceQuote!.trim())) return null;
   if (claim.dimension === "timeline" && isLeftOutMoment(text, span[0])) return null;
   if ((["timeline", "constraints", "responsibilities"].includes(claim.dimension) || ABOUT_US.test(claim.sourceQuote!.trim())) && toUs.some(([s, e]) => span[0] >= s && span[1] <= e)) return null;
@@ -152,8 +154,8 @@ function standAlone(text: string, claim: Proposal, leftOut: Span[], toUs: Span[]
 }
 
 /** "We already have a logo" is content, whatever part it was claimed for, so it is judged as content. */
-function brought(text: string, claim: Proposal): Proposal {
-  const [span] = claim.dimension === "deliverables" && claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote) : [];
+function brought(text: string, claim: Proposal, { source }: Gate): Proposal {
+  const [span] = claim.dimension === "deliverables" && claim.sourceQuote ? findQuoteSpans(text, claim.sourceQuote, source) : [];
   return span && bringsIt(text, text.slice(...span), span) ? { ...claim, dimension: "content" } : claim;
 }
 

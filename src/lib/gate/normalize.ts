@@ -14,7 +14,14 @@ const DOUBLE_QUOTES = /[\u201C\u201D\u201E\u201F\u2033\uFF02\u00AB\u00BB]/;
 const DASHES = /[\u2010-\u2015\u2212]/;
 const INVISIBLE = /[\u200B\u2060\u00AD]/;
 
+/** Plain typing on one line. Every character stands for itself, so there is nothing to look up. */
+const PLAIN = /^[ -_a-~]*$/;
+const PLAIN_LINES = /^[\t\n\r -_a-~]*$/;
+
 export function normalizeText(text: string): NormalizedText {
+  if (PLAIN.test(text) && !text.includes("  ")) {
+    return { norm: text.toLowerCase(), starts: Array.from(text, (_, i) => i), ends: Array.from(text, (_, i) => i + 1) };
+  }
   let norm = "";
   const starts: number[] = [];
   const ends: number[] = [];
@@ -49,6 +56,9 @@ export function normalizeText(text: string): NormalizedText {
   }
   return { norm, starts, ends };
 }
+
+/** Only the normalised words, for a pattern that needs no offsets. */
+export const normal = (text: string): string => (PLAIN_LINES.test(text) ? text.replace(/\s+/g, " ").toLowerCase() : normalizeText(text).norm);
 
 /** All regex matches on the normalised text, reported as original offsets. */
 export function matchSpans(text: NormalizedText, pattern: RegExp): Array<[number, number]> {

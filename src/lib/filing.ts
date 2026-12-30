@@ -1,6 +1,6 @@
 import type { DimensionId } from "./dimensions";
 import { isLimit } from "./fallback/rulesOnly";
-import { sentenceStart } from "./gate/sentences";
+import { nearStart } from "./gate/sentences";
 import type { ReviewItem, Span, VagueCategory, VagueTerm } from "./schema";
 
 /** Wording that says when the work counts as finished, or who decides that. */
@@ -21,7 +21,7 @@ const IS_THERE = /^ (?:is|are) (?:already |all )?(?:ready|done|finished|attached
 const HAVE_IT = /\b(?:i|we)(?: already have|['\u2019]ve| have) (?:already )?(?:got )?(?:a |an |the |our )?$/i;
 /** Material the client says is there. It has to be known before the gate judges it, or "already have" reads as "did not ask for it". */
 export const bringsIt = (text: string, quote: string, [start, end]: Span): boolean =>
-  MATERIAL.test(quote) && (IS_THERE.test(text.slice(end)) || HAVE_IT.test(text.slice(sentenceStart(text, start), start)));
+  MATERIAL.test(quote) && (IS_THERE.test(text.slice(end)) || HAVE_IT.test(text.slice(nearStart(text, start), start)));
 /** "Videos will be ready next month", "Copy is ready": what the client brings, and at best the day it comes. */
 const MATERIAL_COMES = /^(?:the |our |my |all |all the )?(?:[\p{L}]+ )?(?:logo|brochure|photos?|pictures|pics|images|videos?|footage|texts?|copy|content|menu|files?|assets?)\b.{0,30}\b(?:is|are|will be|arrives?|comes?|will (?:come|arrive|follow))\b/iu;
 /** "My tea brand 'Chai Theory'" is a name to use. It is nobody's job. */
@@ -46,7 +46,7 @@ export function fileUnder(text: string, item: ReviewItem): DimensionId {
   if (dimension === "done") {
     // Taste words stay here as a standard nobody has measured yet. They are Unclear, so the sign-off question is still asked.
     if (item.status === "Unclear" && !item.exclusionFlag && !isLimit(quote)) return "done";
-    const isFinish = !isLimit(quote) && (FINISH_LINE.test(quote) || FINISH_BEFORE.test(text.slice(sentenceStart(text, span[0]), span[0])));
+    const isFinish = !isLimit(quote) && (FINISH_LINE.test(quote) || FINISH_BEFORE.test(text.slice(nearStart(text, span[0]), span[0])));
     return isFinish ? "done" : "constraints";
   }
   if (dimension === "deliverables" && bringsIt(text, quote, span)) return "content";
@@ -77,7 +77,7 @@ export function fileVague(text: string, term: VagueTerm, facts: ReviewItem[]): D
   if (term.category !== "style") return HOME[term.category];
   const described = facts.find(
     ({ span, dimension }) =>
-      span && (dimension === "deliverables" || dimension === "features") && span[0] >= term.end &&
+      span && (dimension === "deliverables" || dimension === "features") && span[0] >= term.end && span[0] - term.end <= 60 &&
       /^\s+(?:(?!(?:and|or|with|for|but|to|on)\b)[\p{L}-]+\s+)?$/iu.test(text.slice(term.end, span[0])),
   );
   return described?.dimension ?? HOME.style;

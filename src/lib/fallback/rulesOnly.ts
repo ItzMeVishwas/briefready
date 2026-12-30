@@ -1,5 +1,5 @@
 import type { DimensionId } from "../dimensions";
-import { matchSpans, normalizeText } from "../gate/normalize";
+import { matchSpans, normal, normalizeText } from "../gate/normalize";
 import type { Proposal } from "../schema";
 
 export const RULES_ONLY_ENGINE = "rules-only";
@@ -99,12 +99,13 @@ export function rulesOnly(text: string): Proposal[] {
       .sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
     const kept: typeof spans = [];
     for (const s of spans) if (!kept.some((k) => s[0] < k[1] && s[1] > k[0])) kept.push(s);
+    // A quote stands for every place it is found in, so once is enough.
+    const said = new Set<string>();
     return kept
       .sort((a, b) => a[0] - b[0])
-      .map(([start, end]): Proposal => {
-        const quote = text.slice(start, end).trim();
-        return { dimension, claim: quote, status: "Confirmed", sourceQuote: quote };
-      });
+      .map(([start, end]) => text.slice(start, end).trim())
+      .filter((quote) => !said.has(normal(quote)) && said.add(normal(quote)))
+      .map((quote): Proposal => ({ dimension, claim: quote, status: "Confirmed", sourceQuote: quote }));
   });
   const promised = proposals.filter((p) => p.dimension === "responsibilities" && SUPPLIES.test(p.sourceQuote!));
   const isMaterial = ({ sourceQuote }: Proposal) => MATERIAL.test(sourceQuote!) && promised.some((p) => p.sourceQuote!.includes(sourceQuote!));

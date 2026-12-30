@@ -1,5 +1,5 @@
 import type { Span } from "../schema";
-import { sentenceStart } from "./sentences";
+import { nearStart } from "./sentences";
 
 /** What a client brings to a job, or says they cannot bring yet. */
 const MATERIAL =
@@ -50,7 +50,7 @@ export interface Lack {
 /** What the client says they do not have. It is a gap in the project, and nothing they turn down. */
 export function findLacks(text: string): Lack[] {
   const governed = Array.from(text.matchAll(GOVERNED)).filter((m) => {
-    const before = text.slice(sentenceStart(text, m.index), m.index);
+    const before = text.slice(nearStart(text, m.index), m.index);
     const rest = before.match(THEY_HAVE)?.[1];
     return rest !== undefined && JOINED.test(before) && !WANTS.test(rest);
   });

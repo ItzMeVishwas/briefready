@@ -1,7 +1,7 @@
 import { DIMENSIONS } from "../dimensions";
 import { briefRows, effectiveItems, fromUser, questionRows, type WorkspaceState } from "../workspace/state";
 import { itemText } from "./brief";
-import { hider, tidy } from "./proof-report";
+import { hider, plain } from "./proof-report";
 
 /**
  * Everything the review proved and everything it did not, once as Markdown for people and once as JSON for
@@ -71,8 +71,6 @@ function collect(state: WorkspaceState) {
   };
 }
 
-/** Client text is data, so nothing in it may act as formatting. Tokens such as [EMAIL_1] stay readable. */
-const plain = (text: string) => tidy(text).replace(/[\\`*<>]|(?<!\w)_|_(?!\w)|\](?=[([:])/g, "\\$&");
 const quoted = (text: string) => `\u201c${plain(text)}\u201d`;
 const together = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 const bullets = (lines: string[], none: string) => (lines.length > 0 ? lines : [none]).map((l) => `- ${l}`).join("\n");

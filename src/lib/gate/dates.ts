@@ -1,5 +1,5 @@
 import type { Span } from "../schema";
-import { sentenceEnd, sentenceStart } from "./sentences";
+import { nearEnd, nearStart } from "./sentences";
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
@@ -37,8 +37,8 @@ const MILESTONE =
 
 /** True when the words around a date describe an interim step, not the launch. */
 export function isMilestone(text: string, [start, end]: Span): boolean {
-  const before = text.slice(0, start).split(/[,;.!?\n]|\band\b|\bthen\b/i).pop() ?? "";
-  const after = text.slice(end).split(/[,;.!?\n]|\band\b|\bthen\b/i)[0];
+  const before = text.slice(nearStart(text, start), start).split(/[,;.!?\n]|\band\b|\bthen\b/i).pop() ?? "";
+  const after = text.slice(end, nearEnd(text, end)).split(/[,;.!?\n]|\band\b|\bthen\b/i)[0];
   return MILESTONE.test(before + text.slice(start, end) + after);
 }
 
@@ -62,7 +62,7 @@ export function findClashingLaunchDates(text: string): Span[] {
   );
   const launches = found.filter(
     ({ span }) =>
-      !isMilestone(text, span) && LAUNCH.test(text.slice(sentenceStart(text, span[0]), sentenceEnd(text, span[1]))),
+      !isMilestone(text, span) && LAUNCH.test(text.slice(nearStart(text, span[0]), nearEnd(text, span[1]))),
   );
   return launches
     .filter((a) => launches.some((b) => a.key.kind === b.key.kind && a.key.value !== b.key.value))

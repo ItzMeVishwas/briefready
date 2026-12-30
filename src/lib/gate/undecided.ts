@@ -1,9 +1,9 @@
 import type { DimensionId } from "../dimensions";
 import type { Span } from "../schema";
 import { dateKey } from "./dates";
-import { findLacks } from "./lacking";
-import { normalizeText } from "./normalize";
-import { sentenceEnd, sentenceStart } from "./sentences";
+import { findLacks, type Lack } from "./lacking";
+import { normal } from "./normalize";
+import { isSentenceBoundary, nearEnd, nearStart } from "./sentences";
 
 /** Why words the client really wrote still do not count as a request. */
 export type Doubt = "undecided" | "mentioned" | "lacking";
@@ -98,28 +98,28 @@ const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L
  * Whether the client is still weighing this up, or only mentions it. Neither is a request, so neither can be Confirmed.
  * What the client already has counts as content they can supply, but not as something to build.
  */
-export function findDoubt(text: string, [start, end]: Span, dimension?: DimensionId): Doubt | null {
+export function findDoubt(text: string, [start, end]: Span, dimension?: DimensionId, lacks: Lack[] = findLacks(text)): Doubt | null {
   // "I don't have a logo": as material, somebody has to supply it. As work, nobody has asked for it yet.
-  if (findLacks(text).some(({ things }) => things.some(([s, e]) => start < e && end > s))) return dimension === "content" ? "lacking" : "mentioned";
-  const from = sentenceStart(text, start);
-  const to = sentenceEnd(text, end);
-  const before = normalizeText(text.slice(from, start)).norm;
-  const rest = normalizeText(text.slice(end, to)).norm;
-  if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normalizeText(text.slice(start, end)).norm)) return "undecided";
+  if (lacks.some(({ things }) => things.some(([s, e]) => start < e && end > s))) return dimension === "content" ? "lacking" : "mentioned";
+  const from = nearStart(text, start);
+  const to = nearEnd(text, end);
+  const before = normal(text.slice(from, start));
+  const rest = normal(text.slice(end, to));
+  if (BEFORE.test(before) || CONDITION.test(before) || AFTER.test(rest) || WISH.test(normal(text.slice(start, end)))) return "undecided";
   if ((dimension === "timeline" || dateKey(text.slice(start, end))) && HOPED_DATE.test(rest)) return "undecided";
   if (STILL_THINKING.test(rest) || NOT_SURE_AFTER.test(rest) || NOT_SURE_BEFORE.test(before) || NOT_KNOWN_BEFORE.test(before)) return "undecided";
-  const quoted = normalizeText(text.slice(start, end)).norm;
+  const quoted = normal(text.slice(start, end));
   if (DOUBT_INSIDE.test(quoted) || FOR_LATER.test(quoted)) return "undecided";
   if (THEIR_PRICE.test(rest) || THEIR_PRICE_QUOTED.test(quoted)) return "mentioned";
   if (PAST_BEFORE.test(before) && PAST_AFTER.test(rest)) return "mentioned";
   if (ONE_OF_TWO_FIRST.test(rest) || ONE_OF_TWO_SECOND.test(before)) return "undecided";
   if (text[to] === "?") {
-    const question = normalizeText(text.slice(from, to)).norm;
+    const question = normal(text.slice(from, to));
     if (!ASKS_FOR_WORK.test(question) && !STATES_A_NEED.test(question)) return "undecided";
   }
   if (OFF_FOR_GOOD.test(rest) || (!HAPPENS_THERE.test(before) && (DISMISSED_AFTER.test(rest) || DISMISSED_INSIDE.test(quoted)))) return "mentioned";
-  if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
-  if (MENTIONED.test(before) || TURNED_DOWN.test(normalizeText(text.slice(start, end)).norm) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
+  if ((to === text.length || isSentenceBoundary(text, to)) && TAKEN_BACK.test(normal(text.slice(to, to + 80)))) return "undecided";
+  if (MENTIONED.test(before) || TURNED_DOWN.test(normal(text.slice(start, end))) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
-  return toBuild && (ALREADY_THERE.test(before) || (OLD_ONE.test(before) && REMARKED.test(rest) && !WORK_ON_IT.test(normalizeText(text.slice(from)).norm)) || (HAVE_ONE.test(before) && NOTHING_ASKED.test(rest))) ? "mentioned" : null;
+  return toBuild && (ALREADY_THERE.test(before) || (OLD_ONE.test(before) && REMARKED.test(rest) && !WORK_ON_IT.test(normal(text.slice(from)))) || (HAVE_ONE.test(before) && NOTHING_ASKED.test(rest))) ? "mentioned" : null;
 }

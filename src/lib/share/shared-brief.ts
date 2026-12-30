@@ -3,7 +3,7 @@ import { itemText, NOT_INCLUDED, SAYS_NO } from "../composer/brief";
 import { hider } from "../composer/proof-report";
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";
 import { normalizeText } from "../gate/normalize";
-import { labelFromQuote, verifySpan } from "../gate/verifier";
+import { createGate, cutsWord, labelFromQuote, type Gate } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
 import { spanSchema, type Span } from "../schema";
 import { briefRows, checklistRows, effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
@@ -13,6 +13,8 @@ export { LINK_LIMIT as SHARE_LIMIT } from "./pack";
 const VERSION = "1.";
 
 const words = z.string().max(4_000);
+/** Lines that name a place in the message. No real brief has nearly as many, and each one is looked up again. */
+const MOST_LINES = 400;
 const sharedSchema = z.strictObject({
   message: z.string().min(1).max(20_000),
   parts: z
@@ -27,7 +29,8 @@ const sharedSchema = z.strictObject({
       }),
     )
     .length(DIMENSION_IDS.length)
-    .refine((parts) => parts.every((p, i) => p.id === DIMENSION_IDS[i])),
+    .refine((parts) => parts.every((p, i) => p.id === DIMENSION_IDS[i]))
+    .refine((parts) => parts.flatMap((p) => p.lines).filter((l) => l.at).length <= MOST_LINES),
   checklist: z.array(words).max(300),
   questions: z.array(words).max(200),
 });
@@ -47,6 +50,7 @@ export function sharedBrief(state: WorkspaceState): SharedBrief | null {
     }, place);
   const items = effectiveItems(state);
   const rows = briefRows(state);
+  const gate = createGate(text, []);
 
   return {
     message: hide(text),
@@ -62,7 +66,7 @@ export function sharedBrief(state: WorkspaceState): SharedBrief | null {
           .filter((i) => i.dimension === id && i.status === "Confirmed" && i.label)
           .map((i) => {
             // Words the message seemed to rule out, and the client then asked for: the answer is the proof, not the quote.
-            const later = i.answer && !i.byUser && (!i.span || (i.answer.choice === "in" && verifySpan(text, id, i.span, []).exclusionFlag));
+            const later = i.answer && !i.byUser && (!i.span || (i.answer.choice === "in" && gate.verifySpan(id, i.span).exclusionFlag));
             const quoted = i.span && !later && state.overrides[i.id]?.label === undefined;
             return {
               text: hide(itemText(i)),
@@ -104,20 +108,21 @@ export interface CheckedBrief {
 
 const same = (a: string, b: string) => normalizeText(a).norm.trim() === normalizeText(b).norm.trim();
 
-function prove(message: string, dimension: DimensionId, text: string, at: Span | null, to?: string): Proof {
+function prove(message: string, gate: Gate, dimension: DimensionId, { text, at, to }: SharedBrief["parts"][number]["lines"][number]): Proof {
   if (!at) return to ? "answer" : "sender";
-  if (at[1] > message.length || at[0] >= at[1]) return "not found";
+  if (at[1] > message.length || at[0] >= at[1] || cutsWord(message, at)) return "not found";
   const prefixed = text.startsWith(NOT_INCLUDED);
   const claim = prefixed ? text.slice(NOT_INCLUDED.length) : text;
   if (!same(labelFromQuote(message.slice(...at)), labelFromQuote(claim))) return "not found";
-  const { exclusionFlag } = verifySpan(message, dimension, at, []);
+  const { exclusionFlag } = gate.verifySpan(dimension, at);
   if (prefixed) return exclusionFlag ? "found" : "not found";
   return exclusionFlag && !SAYS_NO.test(claim) ? "ruled out" : "found";
 }
 
 /** Looks every quote up again. What the link says about itself is never taken on trust. */
 export function checkShared({ message, parts }: SharedBrief): CheckedBrief {
-  const checked = parts.map(({ id, lines }) => ({ id, lines: lines.map((line) => ({ ...line, proof: prove(message, id, line.text, line.at, line.to) })) }));
+  const gate = createGate(message, []);
+  const checked = parts.map(({ id, lines }) => ({ id, lines: lines.map((line) => ({ ...line, proof: prove(message, gate, id, line) })) }));
   const proofs = checked.flatMap((p) => p.lines).filter((l) => l.at);
   return { parts: checked, claimed: proofs.length, found: proofs.filter((l) => l.proof === "found").length };
 }

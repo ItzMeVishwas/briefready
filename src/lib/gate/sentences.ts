@@ -9,14 +9,26 @@ export function isSentenceBoundary(text: string, i: number): boolean {
   return !(/[\p{L}\p{N}]/u.test(text[i - 1] ?? "") && /[\p{Ll}\p{N}]/u.test(text[i + 1] ?? ""));
 }
 
-export function sentenceStart(text: string, from: number): number {
+/**
+ * Some people never use a full stop. Beyond this many characters, words say nothing about each other any more, and
+ * looking further would let one long line keep the server busy.
+ */
+const FAR = 400;
+
+/** Where the sentence around a place starts, or a point far enough before it. */
+export const nearStart = (text: string, from: number) => sentenceStart(text, from, Math.max(0, from - FAR));
+export const nearEnd = (text: string, from: number) => sentenceEnd(text, from, Math.min(text.length, from + FAR));
+/** The last words before a place, for a pattern that looks back from it. */
+export const wordsBefore = (text: string, at: number) => text.slice(Math.max(0, at - FAR), at);
+
+export function sentenceStart(text: string, from: number, first = 0): number {
   let i = from;
-  while (i > 0 && !isSentenceBoundary(text, i - 1)) i--;
+  while (i > first && !isSentenceBoundary(text, i - 1)) i--;
   return i;
 }
 
-export function sentenceEnd(text: string, from: number): number {
+export function sentenceEnd(text: string, from: number, last = text.length): number {
   let i = from;
-  while (i < text.length && !isSentenceBoundary(text, i)) i++;
+  while (i < last && !isSentenceBoundary(text, i)) i++;
   return i;
 }

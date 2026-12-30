@@ -12,6 +12,8 @@ const POLICY = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  // Nobody can show the app inside a page of their own and lay their buttons over it.
+  "frame-ancestors 'none'",
 ].join("; ");
 
 const nextConfig: NextConfig = {
@@ -23,6 +25,7 @@ const nextConfig: NextConfig = {
       source: "/(.*)",
       headers: [
         { key: "Content-Security-Policy", value: POLICY },
+        { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
