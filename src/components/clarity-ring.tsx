@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Clarity, ClarityState } from "@/lib/workspace/clarity";
 import { AnimatedNumber } from "./animated-number";
 
-const LOOK: Record<ClarityState, { word: string; className: string; icon: typeof CircleCheck }> = {
+export const CLARITY_LOOK: Record<ClarityState, { word: string; className: string; icon: typeof CircleCheck }> = {
   confirmed: { word: "Confirmed", className: "text-confirmed", icon: CircleCheck },
   user: { word: "Added by you", className: "text-primary", icon: UserPen },
   unclear: { word: "Unclear", className: "text-unclear", icon: CircleHelp },
@@ -38,7 +38,7 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
                 strokeDashoffset={-(i * 10 + 1.25)}
                 stroke="currentColor"
                 style={{ strokeWidth: done ? 6 : 2 }}
-                className={cn("transition-[stroke-width,color] duration-300 ease-spring", LOOK[part.state].className)}
+                className={cn("transition-[stroke-width,color] duration-300 ease-spring", CLARITY_LOOK[part.state].className)}
               />
             );
           })}
@@ -55,7 +55,7 @@ export function ClarityRing({ clarity, onJump }: { clarity: Clarity; onJump: (id
         </p>
         <ul>
           {parts.map((part) => {
-            const { word, className, icon: Icon } = LOOK[part.state];
+            const { word, className, icon: Icon } = CLARITY_LOOK[part.state];
             return (
               <li key={part.id}>
                 <PopoverClose

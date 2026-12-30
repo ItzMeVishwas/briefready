@@ -109,12 +109,19 @@
   --scrollbar-hover: rgb(148 163 184 / 0.9);
   --glass-deep: #0c2a3f;
   --glass-line: #7dd3fc;
+  /* Fills of solid shapes. Text in the same state uses the darker or lighter tone that stays readable. */
+  --confirmed-tone: #34d399;
+  --unclear-tone: #fbbf24;
+  --missing-tone: #fb7185;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
 :root[data-theme="light"] {
   color-scheme: light;
+  --confirmed-tone: #10b981;
+  --unclear-tone: #f59e0b;
+  --missing-tone: #f43f5e;
   --background: #f1f4f9;
   --card: #ffffff;
   --recessed: #e8edf5;
@@ -684,6 +691,158 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
   }
   to {
     opacity: 0;
+  }
+}
+
+/*
+ * The scope so far, as seven slabs seen from above. Each slab floats level with its line in the list: a slab raised by
+ * --step rises by exactly one row on screen, because the sine of the viewing angle (62 degrees) is 0.883.
+ */
+.scope-room {
+  container: scope / size;
+  height: 16rem;
+  margin-inline: 0.25rem;
+}
+@media (width < 22.5rem) {
+  .scope-room {
+    height: 0;
+  }
+}
+@media (width >= 64rem) {
+  .scope-room {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    margin-inline: 1rem;
+  }
+}
+.scope-stack {
+  --row: 1.5rem;
+  --side: 4.75rem;
+  --step: calc(var(--row) / 0.883);
+  --thick: calc(var(--row) * 0.24);
+  display: none;
+  height: 100%;
+  align-items: center;
+  gap: 0.75rem;
+}
+@container scope (height >= 13rem) and (width >= 20rem) {
+  .scope-stack {
+    display: flex;
+  }
+}
+@container scope (width < 22rem) {
+  .scope-stack {
+    --side: 3.5rem;
+    gap: 0.25rem;
+  }
+}
+@container scope (height >= 15.5rem) {
+  .scope-stack {
+    --row: 1.75rem;
+  }
+}
+@container scope (height >= 13rem) and (width >= 25rem) {
+  .scope-stack {
+    --side: 5.75rem;
+  }
+}
+@container scope (height >= 15.5rem) and (width >= 25rem) {
+  .scope-stack {
+    --side: 6.75rem;
+  }
+}
+@container scope (height >= 18.75rem) and (width >= 25rem) {
+  .scope-stack {
+    --row: 2rem;
+    --side: 7.5rem;
+  }
+}
+@container scope (height >= 24rem) and (width >= 29rem) {
+  .scope-stack {
+    --row: 2.5rem;
+    --side: 9.5rem;
+  }
+}
+.scope-row {
+  height: var(--row);
+}
+.scope-stage {
+  position: relative;
+  flex: none;
+  width: calc(var(--side) * 1.42 + 0.5rem);
+  height: calc(var(--row) * 7);
+  transform-style: preserve-3d;
+  transform: rotateX(calc(62deg + var(--lean, 0deg))) rotateZ(calc(45deg + var(--turn, 0deg)));
+  transition: transform 450ms var(--ease-settle);
+  pointer-events: none;
+}
+.scope-plate {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--side);
+  height: var(--side);
+  border: 1.5px dashed currentColor;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--tone) 5%, transparent);
+  transform-style: preserve-3d;
+  transform: translate3d(0, 0, calc(var(--from-middle) * var(--step)));
+  transition: transform 350ms var(--ease-spring), background-color 350ms, color 350ms;
+}
+.scope-plate[data-state="missing"] {
+  --tone: var(--missing-tone);
+}
+.scope-plate[data-state="unclear"] {
+  --tone: var(--unclear-tone);
+  background: color-mix(in oklab, var(--tone) 18%, transparent);
+}
+.scope-plate[data-state="confirmed"], .scope-plate[data-state="user"] {
+  --tone: var(--confirmed-tone);
+  --solid: 1;
+  border: 1.5px solid color-mix(in oklab, var(--tone) 88%, var(--glint));
+  /* Lit from the far corner. */
+  background: linear-gradient(135deg, color-mix(in oklab, var(--tone) 72%, var(--sheet)), color-mix(in oklab, var(--tone) 34%, var(--sheet)));
+}
+.scope-plate[data-state="user"] {
+  --tone: var(--primary);
+}
+/* The two sides that face the viewer. They grow when the part is settled, so the outline becomes a slab. */
+.scope-plate::before, .scope-plate::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in oklab, var(--tone) 48%, rgb(var(--shade)));
+  transition: transform 350ms var(--ease-spring), background-color 350ms;
+}
+.scope-plate::before {
+  top: calc(100% + 1.5px);
+  left: -1.5px;
+  width: calc(100% + 3px);
+  height: var(--thick);
+  transform-origin: top;
+  transform: rotateX(-90deg) scaleY(var(--solid, 0));
+}
+.scope-plate::after {
+  top: -1.5px;
+  left: calc(100% + 1.5px);
+  width: var(--thick);
+  height: calc(100% + 3px);
+  background: color-mix(in oklab, var(--tone) 78%, rgb(var(--shade)));
+  transform-origin: left;
+  transform: rotateY(90deg) scaleX(var(--solid, 0));
+}
+/* Pulled out towards its name, like a drawer. */
+.scope-plate[data-lifted] {
+  transform: translate3d(0.6rem, -0.6rem, calc(var(--from-middle) * var(--step)));
+}
+.scope-plate-in {
+  animation: scope-drop 620ms var(--ease-settle) backwards;
+  animation-delay: calc(var(--level) * 60ms + 200ms);
+}
+@keyframes scope-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0, calc(var(--from-middle) * var(--step) + 5rem));
   }
 }
 

@@ -21,6 +21,7 @@ import { maskPII } from "@/lib/pii/masker";
 import { SAMPLES, type Sample } from "@/lib/samples";
 import type { DimensionId } from "@/lib/dimensions";
 import type { Span, Telemetry } from "@/lib/schema";
+import { scopeClarity } from "@/lib/workspace/clarity";
 import { openEntry, type HistoryEntry } from "@/lib/workspace/history";
 import { briefCitations, readiness } from "@/lib/workspace/readiness";
 import { recheckEvidence } from "@/lib/workspace/recheck";
@@ -481,6 +482,7 @@ export function Workspace() {
       xray={xray}
       fresh={run > 0}
       highlighted={highlighted}
+      clarity={scopeClarity(state)}
       onXray={setXray}
       onEdit={edit}
       onHide={() => {
@@ -490,6 +492,7 @@ export function Workspace() {
       onHover={setHovered}
       onSelect={selectFromMessage}
       onAdd={addWords}
+      onJump={jumpTo}
     />
   );
 

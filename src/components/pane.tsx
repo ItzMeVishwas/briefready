@@ -8,13 +8,15 @@ import { cn } from "@/lib/utils";
  * The parts every side of the workspace shares: a heading with actions, a fixed toolbar, a body that scrolls, and a
  * fixed footer. In the work panel the steps are the heading, so there it is only read out.
  */
-export function Pane({ title, actions, rule, toolbar, footer, children, bodyClassName, work, snug, fresh }: {
+export function Pane({ title, actions, rule, toolbar, footer, after, children, bodyClassName, work, snug, fresh }: {
   title: string;
   actions?: ReactNode;
   /** Takes the place of the line under the heading. */
   rule?: ReactNode;
   toolbar?: ReactNode;
   footer?: ReactNode;
+  /** Fills the room left under the footer of a snug pane. */
+  after?: ReactNode;
   children: ReactNode;
   bodyClassName?: string;
   /** One step of the work panel. */
@@ -46,6 +48,7 @@ export function Pane({ title, actions, rule, toolbar, footer, children, bodyClas
       {footer && (
         <div className={cn(edge, "shrink-0 border-t py-3", work && "max-lg:sticky max-lg:bottom-0 max-lg:z-3 max-lg:-mx-3 max-lg:bg-background max-lg:px-3")}>{footer}</div>
       )}
+      {after}
     </div>
   );
 }

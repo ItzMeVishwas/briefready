@@ -9,6 +9,7 @@ import { impactOf } from "@/lib/scanner/ambiguity";
 import type { Span, VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { characterMatch, citedShare, segmentKind, segmentText, type Segment, type SegmentKind } from "@/lib/workspace/segments";
+import type { Clarity } from "@/lib/workspace/clarity";
 import type { EffectiveItem } from "@/lib/workspace/state";
 import { gateTrace } from "@/lib/workspace/trace";
 import type { DimensionId } from "@/lib/dimensions";
@@ -16,6 +17,7 @@ import { SelectionBar } from "./add-words";
 import { Pane } from "./pane";
 import { PiiText, PiiValue } from "./pii-value";
 import { Pipeline, type PipelineProgress } from "./pipeline";
+import { ScopeStack } from "./scope-stack";
 import { badgeClass, statusClass, StatusIcon } from "./status-badge";
 
 export const MESSAGE_TITLE = "Original message";
@@ -30,6 +32,7 @@ interface Props {
   /** Light the marks up one after another. Off when a saved session is restored. */
   fresh: boolean;
   highlighted: string | null;
+  clarity: Clarity;
   onXray: (on: boolean) => void;
   onEdit: () => void;
   /** Gives the work the whole width. */
@@ -39,13 +42,15 @@ interface Props {
   onSelect: (id: string, move: boolean) => void;
   /** Files words the user selected in the message. */
   onAdd: (dimension: DimensionId, span: Span) => void;
+  /** Takes the user to one part of the review. */
+  onJump: (dimension: DimensionId) => void;
 }
 
 /** A short message is set large, because it is the evidence everything else points at. */
 const messageClass = (text: string) =>
   cn(
     "max-w-[60ch] font-client leading-[1.75] break-words whitespace-pre-wrap text-foreground",
-    text.length < 200 ? "text-[1.75rem] leading-[1.6] max-xl:text-[1.375rem]" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
+    text.length < 200 ? "text-[1.75rem] leading-[1.6] max-xl:text-[1.375rem] short:text-2xl" : text.length < 400 ? "text-[1.375rem] max-lg:text-xl" : "text-lg",
   );
 
 export const MARK_CLASS: Record<SegmentKind, string> = {
@@ -55,7 +60,7 @@ export const MARK_CLASS: Record<SegmentKind, string> = {
   excluded: "evidence-excluded",
 };
 
-export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, onXray, onEdit, onHide, onHover, onSelect, onAdd }: Props) {
+export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fresh, highlighted, clarity, onXray, onEdit, onHide, onHover, onSelect, onAdd, onJump }: Props) {
   const segments = useMemo(() => segmentText(text, items, vagueTerms, details), [text, items, vagueTerms, details]);
   const active = items.find((i) => i.id === highlighted);
   const match = active ? characterMatch(text, active) : null;
@@ -110,6 +115,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
           )}
         </div>
       }
+      after={<ScopeStack clarity={clarity} current={active?.dimension ?? null} fresh={fresh} onJump={onJump} />}
     >
       <SelectionBar text={text} details={details} area={area} onAdd={onAdd} />
       <p ref={area} data-xray={xray || undefined} className={messageClass(text)}>

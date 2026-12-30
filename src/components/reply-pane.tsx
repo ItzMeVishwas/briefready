@@ -149,12 +149,13 @@ export function ReplyPane({ state, onHover }: { state: WorkspaceState; onHover: 
                   <Button
                     variant="ghost"
                     onClick={() => dispatch({ type: "addQuestion", priority: s.priority, text: s.text })}
-                    aria-label={`Add the question: ${s.text}`}
+                    title={s.text}
                     className="-mx-2 h-auto w-[calc(100%+1rem)] justify-start gap-3 px-2 py-2 text-left font-normal whitespace-normal max-lg:min-h-11"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="font-medium text-foreground">{s.label}</span>
                       <span className="block text-[0.8125rem] text-body">{s.why}</span>
+                      <span className="sr-only">Adds the question: {s.text}</span>
                     </span>
                     <Plus aria-hidden className="text-primary" />
                   </Button>
