@@ -4,6 +4,8 @@
 
 Paste one raw client message. BriefReady shows what is confirmed, what is vague and what is missing, with the client's exact words as proof. You leave with an editable brief and a ranked list of questions to send back.
 
+**Use it now:** [briefready-tau-nine.vercel.app](https://briefready-tau-nine.vercel.app)
+
 Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "The Build". No login, no database, no integrations.
 
 ## Try it in 30 seconds
