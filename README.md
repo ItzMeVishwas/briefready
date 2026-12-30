@@ -17,7 +17,7 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 5. Select words in the message that the review missed and choose **Add to Review**. The gate checks them like any other quote.
 6. Under **Brief**, open **Export** and select **Copy Brief Link**. Open the link in another window: that browser looks up every quote again.
 7. Under **Reply**, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
-8. Still under **Reply**, select **Try It as Your Client**. Type "soon" where a date is asked for and see what it says. Then send your answers to the workspace and watch the brief fill.
+8. Still under **Reply**, select **Try It as Your Client**. Answer the first question with "something modern" and see what it says. Then send your answers to the workspace and watch the brief fill.
 
 The sun or moon in the top bar switches between the dark and the light theme.
 
