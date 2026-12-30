@@ -93,7 +93,7 @@ export function OriginalPane({ text, items, vagueTerms, details, piiOn, xray, fr
         // Tall enough for three checks, so the message above keeps its height while phrases are pointed at.
         <div className="min-h-[4.75rem] pt-1 text-body">
           {!match ? (
-            <p>Click a marked phrase to see its checks. Select any other words to add them to the review.</p>
+            <p>Press a marked phrase to see its checks. Select any other words to add them to the review.</p>
           ) : trace ? (
             <ul data-readout className="space-y-1.5">
               {trace.checks.map(({ text: words, ok }) => (

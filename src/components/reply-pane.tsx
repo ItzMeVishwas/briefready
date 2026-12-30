@@ -69,7 +69,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
         <>
           <Segmented name="question-format" label="Question format" options={FORMATS} value={state.format} onChange={(format) => dispatch({ type: "format", format })} />
           <Segmented quiet name="question-tone" label="Tone of the message" options={TONE_OPTIONS} value={state.tone} onChange={(tone) => dispatch({ type: "tone", tone })} />
-          <label title="Your client answers one question at a time, and hears at once when an answer is too vague. They need no account." className="ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-foreground">
+          <label title="Your client answers one question at a time, and hears at once when an answer is too vague. They need no account." className="ml-auto flex min-h-9 cursor-pointer items-center gap-2 text-foreground max-sm:w-full max-sm:justify-between">
             Answer link
             <Switch checked={state.withLink} onCheckedChange={(on) => dispatch({ type: "withLink", on })} aria-label="Answer link: let the client answer one question at a time" />
           </label>
@@ -85,7 +85,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
           )}
           {short && (
             <Button asChild variant="outline" className="h-9 px-3 max-lg:h-11">
-              <a href={short} data-mail="link" title="Opens a short email with the link. The questions are on the page behind it."><Mail aria-hidden />Email the Link</a>
+              <a href={short} data-mail="link" title="Opens a short email with the link. The questions are on the page behind it."><Mail aria-hidden className="max-sm:hidden" />Email the Link</a>
             </Button>
           )}
           {shareable && !mail && !short && message && (

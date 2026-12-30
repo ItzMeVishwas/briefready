@@ -13,7 +13,7 @@ export function choreograph(root: HTMLElement): () => void {
       scaleX: 1, ease: "none", scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: 0.2 },
     });
 
-    // The scroll itself strikes out each guess and shears it loose, while the real quotes lock into the brief.
+    // The scroll itself strikes out each guess and lets it fade, while the real quotes lock into the brief.
     for (const row of all<HTMLElement>("[data-diff-row]")) {
       // Where the guesses break on the glass instead, the table is not on the page.
       if (!row.offsetParent) continue;
@@ -25,7 +25,7 @@ export function choreograph(root: HTMLElement): () => void {
       });
       story
         .fromTo(inRow("[data-strike]"), { backgroundSize: "0% 1px" }, { backgroundSize: "100% 1px", duration: 0.5 }, 0)
-        .fromTo(inRow("[data-guess]"), { x: 0, skewX: 0, opacity: 1 }, { x: -10, skewX: 9, opacity: 0.8, duration: 0.3, ease: "power2.in" }, 0.5);
+        .fromTo(inRow("[data-guess]"), { opacity: 1 }, { opacity: 0.8, duration: 0.3, ease: "power2.in" }, 0.5);
       const locks = inRow("[data-lock]");
       if (locks.length > 0) {
         story

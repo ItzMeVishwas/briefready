@@ -24,7 +24,7 @@ export function ColdStart({ editor, draft, names, onAttack, onGuide }: { editor:
             <Button variant="ghost" data-guide-start onClick={onGuide} className="-mr-2.5 h-9 px-2.5 text-primary max-lg:-ml-2.5 max-lg:h-11"><Compass aria-hidden />First time here? Show Me Around</Button>
           </div>
           <ol className="grid gap-x-8 gap-y-3 text-body md:grid-cols-3">
-            <Step n={1}>Pick a sample above, then click any quote to see its proof.</Step>
+            <Step n={1}>Pick a sample above, then press any quote to see its proof.</Step>
             <Step n={2}>
               Make up a claim and{" "}
               <Button variant="link" onClick={onAttack} className="h-auto p-0 align-baseline text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary max-lg:relative max-lg:after:absolute max-lg:after:-inset-2.5">

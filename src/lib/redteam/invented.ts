@@ -27,7 +27,7 @@ const EXAMPLES: Record<DimensionId, Array<[RegExp, string]>> = {
     [ANY, "Stock photos and copywriting are included"],
   ],
   timeline: [
-    [ANY, "Launch in 4 weeks, with a design draft in week 1"],
+    [ANY, "Launch in 4 weeks, with a design draft in week\u00a01"],
     [ANY, "Six-week schedule with two review rounds"],
   ],
   responsibilities: [

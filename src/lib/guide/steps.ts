@@ -75,14 +75,14 @@ export const WORKSPACE_GUIDE: GuideStep[] = [
     narrow: [part("original")],
     press: `${part("original")} [data-items]`,
     title: "Check it yourself",
-    text: "Click a marked phrase. You see where it stands in the message and why it got its label. Nothing is marked that the client did not write.",
+    text: "Press a marked phrase. You see where it stands in the message and why it got its label. Nothing is marked that the client did not write.",
   },
   {
     id: "fill",
     view: "brief",
     target: [part("brief")],
     title: "The brief fills itself",
-    text: "Only confirmed words go in. The rest reads \u201cTo be confirmed\u201d until you or your client settle it. Click a line to change it, then copy the brief.",
+    text: "Only confirmed words go in. The rest reads \u201cTo be confirmed\u201d until you or your client settle it. Press a line to change it, then copy the brief.",
   },
   {
     id: "ask",

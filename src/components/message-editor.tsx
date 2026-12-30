@@ -76,7 +76,7 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
         placeholder="Paste one client message from WhatsApp, Slack or email…"
         className={cn(
           "field-sizing-fixed min-h-36 resize-none bg-card px-4 py-3 font-client leading-relaxed text-foreground dark:bg-card",
-          onClose ? "flex-1 text-lg md:text-lg max-lg:min-h-72" : "text-xl md:text-xl max-lg:h-[clamp(11rem,26.5svh,16rem)] lg:flex-1",
+          onClose ? "flex-1 text-lg md:text-lg max-lg:min-h-72" : "text-xl md:text-xl max-lg:h-[clamp(11rem,26.5svh,22rem)] lg:flex-1",
         )}
       />
       <Notices>
