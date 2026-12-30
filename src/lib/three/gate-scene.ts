@@ -1,35 +1,26 @@
 import {
   BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, PerspectiveCamera, Plane, Raycaster, Scene, Vector2,
-  Vector3,
+  Vector3, WebGLRenderTarget,
 } from "three";
 import { TO_BE_CONFIRMED } from "../dimensions";
 import { heroPhrases, messagePieces, type StoryRow } from "../landing/story";
-import { Label, rgb } from "./label";
 import type { Verdict } from "../redteam/attacks";
+import type { Theme } from "../theme/theme";
+import { Label } from "./label";
+import { createPalette, lineColor, repaint, type Tone } from "./palette";
 import { Sheet } from "./sheet";
-import { MAX_CONTACTS, Slab } from "./slab";
+import { MAX_CONTACTS, Slab, type Behind } from "./slab";
 import type { StageScene } from "./stage";
 
 /**
- * The hero scene. A real message floats in the dark. A sheet of paper slides out of a slab of glass, and
- * confirmed phrases pass through the glass onto it, turning to ink letter by letter. Each lands on one of seven
+ * The hero scene. A real message floats in space. A sheet slides out of a slab of glass, and
+ * confirmed phrases pass through the glass onto it, sharpening letter by letter. Each lands on one of seven
  * lines, one for each part of a brief. Vague phrases are held in front of the glass: like everywhere else in the
  * product, they never reach the brief. Claims the client never made hit the glass, are struck out, and fall. They
  * are listed again beside the finished brief, so every phrase can be pointed at and asked about.
  * Parts with nothing confirmed end as "To be confirmed". It plays once, can be scrubbed, and rests on the
  * finished brief. The last line of the sheet is for claims the visitor throws at it.
  */
-
-const RAW = rgb("#CBD5E1");
-const INK = rgb("#0B1322");
-const SOFT_INK = rgb("#3D4B61");
-const BODY = rgb("#CBD5E1");
-const SKY = rgb("#38BDF8");
-/** Only confirmed is ever seen on paper. The others are seen in the dark, before the glass. */
-const TONES = { confirmed: rgb("#07845F"), unclear: rgb("#FBBF24"), invented: rgb("#FB7185") };
-const SKY_INK = rgb("#07527C");
-const WHITE = rgb("#F1F5F9");
-const MISSING_INK = rgb("#8F1036");
 
 const FOV = 26;
 /**
@@ -77,7 +68,7 @@ const scatter = (i: number) => {
 
 interface Traveller {
   label: Label;
-  kind: keyof typeof TONES;
+  kind: "confirmed" | "unclear" | "invented";
   rail: number;
   /** Distance from the start of the rail, after any phrase already on it. */
   offset: number;
@@ -104,6 +95,8 @@ export interface GateStageScene extends StageScene {
   throwClaim: (text: string, verdict: Verdict) => void;
   /** Frames one phrase, by its place in `heroPhrases`. */
   focus: (phrase: number | null) => void;
+  /** Changes every colour at once. Nothing moves. */
+  paint: (theme: Theme) => void;
 }
 
 export function createGateScene(
@@ -111,7 +104,14 @@ export function createGateScene(
   rows: StoryRow[],
   invented: string[],
   fonts: { client: string; ui: string },
+  theme: Theme,
 ): GateStageScene {
+  const tones = createPalette(theme);
+  /** The colours of a label: before the glass, after it, and of its verdict. */
+  const colors = (raw: Tone, clear: Tone = raw, tone: Tone = clear) => ({ raw: tones[raw], clear: tones[clear], tone: tones[tone], sky: tones.sky });
+  /** The scene without its glass. The glass reads this picture to bend what is behind it. */
+  const picture = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: false });
+  const behind: Behind = { picture: { value: picture.texture }, screen: new Vector2(1, 1) };
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
   const world = new Group();
@@ -127,7 +127,7 @@ export function createGateScene(
 
   const slabs = [-0.62, 0, 0.62].map((x, i) => {
     const main = i === 1;
-    const slab = new Slab({ width: 0.1, height: main ? 7.5 : 6.8, depth: main ? SLAB_DEPTH : SLAB_DEPTH * 0.84 }, main ? 0.9 : 0.35);
+    const slab = new Slab({ width: 0.1, height: main ? 7.5 : 6.8, depth: main ? SLAB_DEPTH : SLAB_DEPTH * 0.84 }, main ? 0.9 : 0.35, tones, behind);
     slab.position.x = x;
     world.add(slab);
     return slab;
@@ -139,19 +139,19 @@ export function createGateScene(
   const railY = (rail: number) => ((LINES - 1) / 2 - rail) * view.railGap;
   const grid = wall();
   world.add(grid);
-  const sheet = new Sheet();
+  const sheet = new Sheet(tones);
   sheet.renderOrder = 0.5;
   world.add(sheet);
-  const rails = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ color: "#A9B6C8", depthTest: false, transparent: true }));
+  const rails = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ depthTest: false, transparent: true }));
   rails.renderOrder = 1;
   world.add(rails);
 
-  const names = rows.map((row) => add(new Label(row.label, { font: fonts.ui, weight: 500, size: 0.27 }, SOFT_INK, SOFT_INK, SOFT_INK), 2));
-  const yours = add(new Label("Your claim", { font: fonts.ui, weight: 600, size: 0.27 }, SKY_INK, SKY_INK, SKY_INK), 2);
+  const names = rows.map((row) => add(new Label(row.label, { font: fonts.ui, weight: 500, size: 0.27 }, colors("softInk")), 2));
+  const yours = add(new Label("Your claim", { font: fonts.ui, weight: 600, size: 0.27 }, colors("sky")), 2);
   const gaps = rows.map((row) =>
     row.confirmed.length > 0
       ? null
-      : add(new Label(TO_BE_CONFIRMED, { font: fonts.ui, weight: 500, size: 0.32 }, MISSING_INK, MISSING_INK, MISSING_INK), 2),
+      : add(new Label(TO_BE_CONFIRMED, { font: fonts.ui, weight: 500, size: 0.32 }, colors("gap")), 2),
   );
 
   const queue = heroPhrases(rows, invented);
@@ -159,7 +159,7 @@ export function createGateScene(
   const travellers = queue.map(({ text, kind, rail }, i): Traveller => {
     // The serif belongs to the client. A guess is set in the interface font, so it never looks like a quote.
     const style = kind === "invented" ? { font: fonts.ui, size: 0.38 } : { font: fonts.client, size: TEXT_SIZE };
-    const label = add(new Label(text, style, RAW, kind === "invented" ? TONES.invented : INK, TONES[kind]), 10);
+    const label = add(new Label(text, style, colors("raw", kind === "invented" ? "invented" : "ink", kind)), 10);
     label.set("uUnderline", 1);
     if (kind === "unclear") label.set("uDashes", label.width * 5);
     const offset = used[rail];
@@ -172,13 +172,13 @@ export function createGateScene(
   const words = pieces.map((piece) => {
     const traveller = piece.quoted ? travellers[queue.findIndex((entry) => entry.from === piece.from)] : undefined;
     if (traveller) return { label: traveller.label, traveller };
-    const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, BODY, BODY, BODY), 5);
+    const label = add(new Label(piece.text, { font: fonts.client, size: TEXT_SIZE }, colors("raw")), 5);
     return { label, home: { x: 0, y: 0 }, under: [] as number[] };
   });
   const claims = travellers.filter((t) => t.kind === "invented");
   const waiting = travellers.filter((t) => t.kind === "unclear");
   const heading = (text: string) => {
-    const label = add(new Label(text, { font: fonts.ui, weight: 600, size: 0.3 }, SKY, SKY, SKY), 5);
+    const label = add(new Label(text, { font: fonts.ui, weight: 600, size: 0.3 }, colors("sky")), 5);
     label.set("uHeld", 1); // at full strength on the dark side
     return label;
   };
@@ -299,7 +299,7 @@ export function createGateScene(
   }
 
   /** Acts out one thrown claim. Returns whether it is still moving. */
-  function fly({ label, verdict, clock }: Thrown, light: (y: number, strength: number, tone: typeof SKY) => void): boolean {
+  function fly({ label, verdict, clock }: Thrown, light: (y: number, strength: number, tone: Vector3) => void): boolean {
     const y = railY(LINES - 1) - 0.06;
     const passes = verdict === "passed";
     const room = passes ? sheetWidth - 0.42 - valueStart : -GLASS_REACH + 0.3 - edge;
@@ -312,14 +312,14 @@ export function createGateScene(
     if (passes) {
       const x = mix(from, valueStart, easeOut(clamp(clock / 1.5)));
       label.place(x, y, 0);
-      if (x < 0.1 && x + width > -0.1) light(y, 1, SKY);
+      if (x < 0.1 && x + width > -0.1) light(y, 1, tones.sky);
       return clock < 1.5;
     }
     if (verdict === "vague") {
       const at = clamp(clock / 1.1);
       label.set("uHeld", clamp((clock - 0.7) / 0.4));
       label.place(mix(from, -GLASS_REACH - 0.2 - width, easeOut(at)), y, 0);
-      if (at > 0.5) light(y, 1.4 - at, TONES.unclear);
+      if (at > 0.5) light(y, 1.4 - at, tones.unclear);
       return at < 1;
     }
     const hit = 0.42;
@@ -334,16 +334,38 @@ export function createGateScene(
     label.set("uOpacity", Math.min(clamp(clock * 8), 1 - drop));
     if (after > 0 && after < 1.1) {
       const flare = Math.exp(-after * 3.4);
-      light(y, flare, TONES.invented);
-      light(y + after * 3.2, flare * 0.55, TONES.invented);
+      light(y, flare, tones.invented);
+      light(y + after * 3.2, flare * 0.55, tones.invented);
     }
     return after < 2.4;
   }
+
+  const paint = (next: Theme) => {
+    repaint(tones, next);
+    grid.material.color.copy(lineColor(next, "grid"));
+    rails.material.color.copy(lineColor(next, "rail"));
+    slabs.forEach((slab) => slab.outline.material.color.copy(lineColor(next, "rim")));
+  };
+  paint(theme);
 
   return {
     scene,
     camera,
     duration: end,
+    paint,
+    beforeFrame(renderer) {
+      renderer.getDrawingBufferSize(behind.screen);
+      picture.setSize(behind.screen.x, behind.screen.y);
+      slabs.forEach((slab) => (slab.visible = false));
+      renderer.setRenderTarget(picture);
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      slabs.forEach((slab) => (slab.visible = true));
+    },
+    dispose() {
+      picture.dispose();
+    },
     focus(phrase) {
       focused = phrase;
     },
@@ -369,8 +391,8 @@ export function createGateScene(
         world.remove(thrown.label);
         thrown.label.release();
       }
-      const tone = verdict === "passed" ? TONES.confirmed : verdict === "vague" ? TONES.unclear : TONES.invented;
-      const label = add(new Label(text, { font: fonts.ui, weight: 500, size: 0.4 }, WHITE, INK, tone), 10);
+      const tone = verdict === "passed" ? "confirmed" : verdict === "vague" ? "unclear" : "invented";
+      const label = add(new Label(text, { font: fonts.ui, weight: 500, size: 0.4 }, colors("thrown", "ink", tone)), 10);
       label.set("uUnderline", 1);
       if (verdict === "vague") label.set("uDashes", label.width * 5);
       thrown = { label, verdict, clock: 0 };
@@ -470,7 +492,7 @@ export function createGateScene(
       gate.contacts.forEach((contact) => contact.setY(0));
 
       let contact = 0;
-      const light = (y: number, strength: number, tone: typeof SKY) => {
+      const light = (y: number, strength: number, tone: Vector3) => {
         if (contact >= MAX_CONTACTS) return;
         gate.contacts[contact].set(y / gate.scale.y, strength, 0, 0);
         gate.tones[contact].copy(tone);
@@ -496,7 +518,7 @@ export function createGateScene(
           label.rotation.z = home.tilt * (1 - lift) - drop * 0.16;
           opacity *= 1 - clamp(drop * 3);
           label.place(x, homeY - drop * drop * 1.6, 0);
-          if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), TONES.invented);
+          if (struck > 0 && struck < 1) light(homeY, Math.sin(struck * Math.PI), tones.invented);
           if (listed > 0) {
             label.rotation.z = 0;
             label.scale.setScalar(place.scale);
@@ -512,12 +534,12 @@ export function createGateScene(
           const leaving = at < 0.5;
           label.place(leaving ? home.x + at * 0.6 : held.x - (1 - at) * 1.4, leaving ? homeY : held.y - makeRoom * listed, 0);
           opacity *= leaving ? (1 - clamp(at / 0.3)) * covered(under) : clamp((at - 0.6) / 0.25);
-          if (at > 0.6 && progress < 1) light(held.y, Math.sin(((at - 0.6) / 0.4) * Math.PI * 0.5) * (1 - progress) * 2, TONES.unclear);
+          if (at > 0.6 && progress < 1) light(held.y, Math.sin(((at - 0.6) / 0.4) * Math.PI * 0.5) * (1 - progress) * 2, tones.unclear);
         } else {
           const x = mix(home.x, valueStart + offset, ease(progress));
           label.rotation.z = home.tilt * (1 - lift);
           label.place(x, mix(homeY, railY(rail), lift), 0);
-          if (x < 0.1 && x + label.width > -0.1) light(railY(rail), 0.9, SKY);
+          if (x < 0.1 && x + label.width > -0.1) light(railY(rail), 0.9, tones.sky);
           // A name beside the phrases steps back while one crosses it.
           const over = view.values ? Math.min(x + label.width - RAIL_START, RAIL_START + names[rail].width - x) : 0;
           clear[rail] = Math.min(clear[rail], 1 - clamp(over * 2.5));
@@ -554,7 +576,7 @@ export function createGateScene(
 }
 
 /** Faint squared paper far behind the scene, one square for each line of the brief. It fades out before its edges. */
-function wall(): LineSegments {
+function wall(): LineSegments<BufferGeometry, LineBasicMaterial> {
   const places: number[] = [];
   const colors: number[] = [];
   const reach = { x: 14, y: 8 };
@@ -566,7 +588,7 @@ function wall(): LineSegments {
         const x = mix(from[0], to[0], t);
         const y = mix(from[1], to[1], t);
         places.push(x, y, -3.2);
-        colors.push(0.22, 0.74, 0.97, clamp(1 - Math.hypot(x / reach.x, y / reach.y)) ** 1.5);
+        colors.push(1, 1, 1, clamp(1 - Math.hypot(x / reach.x, y / reach.y)) ** 1.5);
       }
     }
   };

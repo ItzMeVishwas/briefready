@@ -77,7 +77,7 @@ const REACH = { P1: 100, P2: 62, P3: 34 };
 
 function RankedQuestions() {
   return (
-    <ol className="paper sheet rounded-[3px] px-5 py-3 sm:px-8 sm:py-5">
+    <ol className="sheet rounded-xl px-5 py-3 sm:px-8 sm:py-5">
       {topQuestions(STORY_SAMPLE.text).map((q) => (
         <li key={q.id} className="grid grid-cols-8 items-baseline gap-x-6 gap-y-2 border-b py-5 last:border-b-0">
           <div className="col-span-8 md:col-span-2">

@@ -95,7 +95,7 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
           className={kind === "unclear" ? "tether-unclear" : undefined}
         />
         {kind === "confirmed" && !calm && (
-          <path data-line pathLength={100} strokeWidth={3} stroke="#D1FAE5" strokeDasharray="8 100" className="tether-confirmed" />
+          <path data-line pathLength={100} strokeWidth={3} stroke="var(--glint)" strokeDasharray="8 100" className="tether-confirmed" />
         )}
         {/* One pulse as the two ends lock together, from the client's words to the item they prove. */}
         {!calm && (
@@ -104,7 +104,7 @@ export function EvidenceTether({ itemId, kind, stage }: Props) {
             data-pulse
             pathLength={100}
             strokeWidth={4}
-            stroke="#f8fafc"
+            stroke="var(--foreground)"
             strokeDasharray="16 200"
             initial={{ strokeDashoffset: 16 }}
             animate={{ strokeDashoffset: -100 }}

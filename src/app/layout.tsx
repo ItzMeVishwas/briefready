@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
 import { GateEdge } from "@/components/page-gate";
 import { PointerLight } from "@/components/pointer-light";
+import { BAR, themeScript } from "@/lib/theme/theme";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
@@ -15,11 +16,14 @@ export const metadata: Metadata = {
     "Paste a messy client message. BriefReady shows the exact words behind every confirmed detail and writes a question for every gap.",
 };
 
-export const viewport: Viewport = { themeColor: "#080D1A", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: BAR.dark };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`dark ${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         {children}
         <GateEdge />

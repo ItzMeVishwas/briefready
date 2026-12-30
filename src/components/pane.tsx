@@ -28,7 +28,7 @@ export function Pane({ title, actions, rule, toolbar, footer, children, bodyClas
   // On the obsidian a line is only as wide as the text it belongs to. On paper it runs to the edge of the sheet.
   const edge = paper ? "px-4" : "mx-4";
   return (
-    <div className={cn("relative h-full min-h-0", paper && "paper sheet rounded-[3px]")}>
+    <div className={cn("relative h-full min-h-0", paper && "sheet rounded-xl")}>
       {/* Above the tether layer, which sits at z-1. */}
       <div className={cn("relative z-2 flex h-full min-h-0 flex-col", paper && fresh && "sheet-in")}>
         <div className={cn(edge, "flex min-h-14 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 py-2", !rule && "border-b", !actions && "max-lg:hidden")}>

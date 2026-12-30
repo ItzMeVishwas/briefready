@@ -11,7 +11,7 @@ const base =
 export function Actions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-3 max-sm:flex-col", className)}>
-      <Link href="/workspace" transitionTypes={TO_WORKSPACE} className={cn(base, "[--lit:#f8fafc] bg-primary text-primary-foreground hover:bg-primary/85")}>
+      <Link href="/workspace" transitionTypes={TO_WORKSPACE} className={cn(base, "[--lit:var(--foreground)] bg-primary text-primary-foreground hover:bg-primary/85")}>
         Open Workspace
       </Link>
       <Link href={sampleHref(STORY_SAMPLE.id)} transitionTypes={TO_WORKSPACE} className={cn(base, "border border-input text-foreground hover:border-primary hover:bg-selected")}>

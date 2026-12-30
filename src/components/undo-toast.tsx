@@ -25,7 +25,7 @@ export function UndoToast({ text, button, seconds, calm, onUndo, onDismiss }: {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="group/toast fixed inset-x-3 bottom-18 z-30 mx-auto flex w-fit items-center gap-1 overflow-hidden rounded-lg border border-input bg-popover py-1.5 pr-1.5 pl-4 text-foreground shadow-xl shadow-black/50"
+      className="group/toast fixed inset-x-3 bottom-18 z-30 mx-auto flex w-fit items-center gap-1 overflow-hidden rounded-lg border border-input bg-popover py-1.5 pr-1.5 pl-4 text-foreground lift"
     >
       {text}
       <Button variant="ghost" onClick={onUndo} className="h-9 px-2 text-primary max-lg:h-11">{button}</Button>

@@ -498,7 +498,7 @@ export function Workspace() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-lg border border-input bg-popover px-4 py-2.5 font-medium text-foreground shadow-xl shadow-black/50"
+              className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-lg border border-input bg-popover px-4 py-2.5 font-medium text-foreground lift"
             >
               {notice}
             </motion.p>

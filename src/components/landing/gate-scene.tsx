@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { StoryRow } from "@/lib/landing/story";
 import type { Verdict } from "@/lib/redteam/attacks";
+import { useTheme } from "@/lib/client/theme";
+import { readTheme } from "@/lib/theme/theme";
 import { createGateScene, type GateStageScene } from "@/lib/three/gate-scene";
 import { mountStage, type Motion, type StageStatus } from "@/lib/three/stage";
 
@@ -29,6 +31,11 @@ interface Props {
 
 export function GateScene({ message, rows, invented, onStatus, onMotion, onProgress, onPick, onControls }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const theme = useTheme();
+  /** Set while the scene is running, so a new theme repaints it instead of building it again. */
+  const repaint = useRef<((next: typeof theme) => void) | null>(null);
+
+  useEffect(() => repaint.current?.(theme), [theme]);
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
@@ -39,11 +46,15 @@ export function GateScene({ message, rows, invented, onStatus, onMotion, onProgr
     void Promise.allSettled([document.fonts.load(`400 48px ${fonts.client}`), document.fonts.load(`500 48px ${fonts.ui}`)]).then(() => {
       if (left || !host.current) return;
       let scene: GateStageScene | undefined;
-      const build = () => (scene = createGateScene(message, rows, invented, fonts));
+      const build = () => (scene = createGateScene(message, rows, invented, fonts, readTheme(document.documentElement.dataset.theme ?? null)));
       const stage = mountStage(host.current, build, { onStatus, onMotion, onProgress, onPick });
       dispose = stage.dispose;
       if (!scene) return;
-      const { throwClaim, focus } = scene;
+      const { throwClaim, focus, paint } = scene;
+      repaint.current = (next) => {
+        paint(next);
+        stage.wake();
+      };
       onControls({
         toggle: stage.toggle,
         seek: stage.seek,
@@ -61,6 +72,7 @@ export function GateScene({ message, rows, invented, onStatus, onMotion, onProgr
     });
     return () => {
       left = true;
+      repaint.current = null;
       dispose?.();
       onControls(null);
       onMotion("playing");

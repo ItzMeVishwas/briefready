@@ -22,6 +22,8 @@ export interface StageScene {
   update: (time: number, pointer: Pointer, scroll: number, step: number) => boolean;
   /** Which of its parts lies under a point on the canvas, given from -1 to 1 with y upwards. */
   pick?: (x: number, y: number) => number | null;
+  /** Runs before each frame is drawn, for a scene that needs a picture of itself first. */
+  beforeFrame?: (renderer: WebGLRenderer) => void;
   dispose?: () => void;
 }
 
@@ -115,6 +117,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     const busy = stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))), step);
     if (time !== before) onProgress?.(stage.duration ? time / stage.duration : 0);
     if (motion !== "done" && glideTo === null && time >= stage.duration) setMotion("done");
+    stage.beforeFrame?.(renderer);
     renderer.render(stage.scene, stage.camera);
     if (!drawn) {
       drawn = true;
