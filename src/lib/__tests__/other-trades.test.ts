@@ -179,12 +179,43 @@ describe("each trade gets its own questions", () => {
   it("keeps the questions for a website that also needs a logo", () => expect(review("We need 6 pages and a logo.").asked).toMatch(/beyond reading the content/));
 });
 
-/** The exceptions above were checked against 28,107 generated sentences. This keeps the ones that matter: a reason against a thing never confirms it. */
-describe("a doubt in any everyday wording never confirms the thing it is about", () => {
-  const JOINS = ["but", ", but", "if", "when", "unless", "in case", "once", "until", "because"];
+/** Found by listing everything the gate still confirmed in a sweep of made-up sentences, not only what tonight's rules had changed. */
+describe("wording that used to confirm what nobody asked for", () => {
+  it.each([
+    ["Add a blog but we can't afford more work.", "blog"],
+    ["My partner wants a blog but we can't afford to maintain it.", "blog"],
+    ["A gallery would be good, but we can't afford to hire a photographer.", "gallery"],
+    ["We haven't got a gallery, keep it that way.", "gallery"],
+    ["We haven't got a live chat and we are happy with that.", "live chat"],
+    ["Our site hasn't got a shop, which is fine.", "shop"],
+    ["Switch from Wix to Shopify.", "Wix"],
+    ["The old gallery is bad.", "gallery"],
+    ["Our current booking form was built by a friend.", "booking form"],
+    ["My partner wants a blog but we don't need new pages.", "blog"],
+    ["Add a blog but we don't want more pages.", "blog"],
+    ["Add a blog but we don't need extra features or pages.", "blog"],
+  ])("%s", (text, quote) => expect(review(text, [claim("features", quote)]).find(quote)?.status).not.toBe("Confirmed"));
+
+  it.each([
+    ["We need a website but can't afford much.", "website"],
+    ["We need a website, we can't afford more than 40k.", "website"],
+    ["The shop must be up by Friday, we can't afford to wait.", "shop"],
+    ["We need a website soon, we haven't got much time.", "website"],
+    ["Switch from Wix to Shopify.", "Shopify"],
+    ["The old gallery is bad. We want a new one.", "gallery"],
+    ["Our current website is slow and dated. Please redesign it.", "website"],
+    ["Our current website is slow and needs a redesign.", "website"],
+    ["We want people to order cakes online, but we can't deliver outside Leeds.", "order cakes online"],
+    ["We need a gallery, but we don't want a newsletter.", "gallery"],
+  ])("still confirms: %s", (text, quote) => expect(review(text, [claim("deliverables", quote)]).find(quote)).toMatchObject({ status: "Confirmed", exclusionFlag: false }));
+});
+
+/** A small, fixed part of that sweep. It guards these wordings only: a doubt worded in another way can still slip through. */
+describe("a doubt in these everyday wordings never confirms the thing it is about", () => {
+  const JOINS = ["but", ", but", "if", "when", "unless", "in case", "once", "until", "because", "since", "although"];
   const PEOPLE = ["we", "our boss", "the client"];
-  const DOUBTS = ["don't want", "don't need", "won't pay for", "can't afford", "aren't sold on", "don't care about", "never use"];
-  const ABOUT = ["it", "that", "one", "anything fancy", "extra work", "such things", "a blog"];
+  const DOUBTS = ["don't want", "don't need", "won't need", "won't pay for", "can't afford", "aren't sold on", "don't care about", "never use"];
+  const ABOUT = ["it", "that", "one", "anything fancy", "more work", "extra work", "such things", "a blog", "new pages", "more features"];
   it.each(JOINS)("%s", (join) => {
     const confirmed = PEOPLE.flatMap((who) => DOUBTS.flatMap((doubt) => ABOUT.map((what) => `Add a blog${join.startsWith(",") ? "" : " "}${join} ${who} ${doubt} ${what}.`)))
       .filter((text) => review(text, [claim("features", "blog")]).find("blog")?.status === "Confirmed");

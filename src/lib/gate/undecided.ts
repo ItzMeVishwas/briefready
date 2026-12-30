@@ -51,6 +51,10 @@ const ALREADY_THERE = after("already (?:have|has|got|use|using|own)", REQUEST);
 /** "We have a website. Need a logo." says what is there, and "we have a website but need it redesigned" asks for work on it. */
 const HAVE_ONE = /(?<![\p{L}])(?<!(?<![\p{L}])(?:can|could|may|might|shall|should|must|would|if|until|when|once) )(?:we|i)(?:['\u2019]ve got| (?:(?:currently|do|also) )?have(?: got)?) an? (?:(?!to )[\p{L}-]+ ){0,2}$/u;
 const NOTHING_ASKED = /^\s*(?:$|,? ?but (?!.*(?<![\p{L}])(?:needs?|want|please|should|must|like|fix|redo|redesign|update)(?![\p{L}])))/u;
+/** "The old gallery is bad" is a remark, unless the message goes on to ask for work on it. */
+const OLD_ONE = /(?<![\p{L}])(?:the|our|my) (?:old|current|existing|previous) $/u;
+const REMARKED = /^ (?:is|was|looks?|feels?|has|had|does|did|came|comes)(?![\p{L}])/u;
+const WORK_ON_IT = /(?<![\p{L}])(?:needs?|want|please|should|must|new|better|modern|fix|replace|improve|update|refresh|revamp|upgrade|change|move|migrate|re-?(?:do|design|build|write|make|brand|vamp)[\p{L}]*)(?![\p{L}])/u;
 /** "Ideally next.js" is a wish, even when the quote starts with the word that says so. */
 const WISH = /^\s*(?:ideally|preferably)(?![\p{L}])/u;
 /** "Maybe 20,000" is a guess. The gate asks this only of a claim the AI calls Confirmed, since otherwise the AI has said so already. */
@@ -104,5 +108,5 @@ export function findDoubt(text: string, [start, end]: Span, dimension?: Dimensio
   if (TAKEN_BACK.test(normalizeText(text.slice(to, to + 80)).norm)) return "undecided";
   if (MENTIONED.test(before) || TURNED_DOWN.test(normalizeText(text.slice(start, end)).norm) || LEFT_ALONE.test(rest) || (/^ yet(?![\p{L}])/u.test(rest) && NOT_THERE_YET.test(before))) return "mentioned";
   const toBuild = dimension === "features" || dimension === "deliverables";
-  return toBuild && (ALREADY_THERE.test(before) || (HAVE_ONE.test(before) && NOTHING_ASKED.test(rest))) ? "mentioned" : null;
+  return toBuild && (ALREADY_THERE.test(before) || (OLD_ONE.test(before) && REMARKED.test(rest) && !WORK_ON_IT.test(normalizeText(text.slice(from)).norm)) || (HAVE_ONE.test(before) && NOTHING_ASKED.test(rest))) ? "mentioned" : null;
 }

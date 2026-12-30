@@ -21,7 +21,10 @@ const CLEANS_UP =
 const FAULT = " (?:(?:even|really|always|properly|seem to|actually) )?(?:work|load|send|open|show|display|update|save|play|submit|respond|sync|print|fit|scroll|scale|arrive|appear|connect|fire)(?![\\p{L}])(?! (?:for|with) (?:us|me|our|my))";
 
 /** "Moving from Wix", "migrate everything over from Wix". */
-const MOVES = "(?:mov|switch|migrat)(?:e|ed|ing)(?: (?:away|over|everything|it|all|(?:our|the|my) (?:site|website|store|shop|blog|data)))?";
+const MOVES = "(?:(?:mov|migrat)(?:e|ed|ing)|switch(?:ed|ing)?)(?: (?:away|over|everything|it|all|(?:our|the|my) (?:site|website|store|shop|blog|data)))?";
+
+/** "We can't afford much" and "we can't afford to wait" speak of money and time. "We can't afford more work" turns something down. */
+const TIGHT = " afford (?:(?:much|more|a lot)(?=\\s*(?:[.,;!?\\n]|$)| (?:than|right|now|at|this|but|and|so)(?![\\p{L}]))|to (?:wait|miss|lose|be|delay|go|spend|pay)(?![\\p{L}]))";
 
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
@@ -29,10 +32,11 @@ const CUES = new RegExp(
     [
       `(?:don'?t|do not)(?! forget| rush| know(?![\\p{L}])| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
       `(?:doesn'?t|does not)(?!${NEED_TO_BE}|${FAULT})`, "won'?t", "will not",
+      "(?:ha(?:ve|s)n'?t|ha(?:ve|s) not) got(?! (?:(?:[\\p{L}-]+ ){1,3}yet|(?:much |any |a lot of |enough )?(?:time|money))(?![\\p{L}]))",
       "no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
       `not(?! (?:(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
       `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! (?:\\w+ )?more than|${BIG_JOB})`,
-      `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])| afford (?:much|more|a lot|to)(?![\\p{L}])| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
+      `(?:can'?t|cannot)(?! (?:wait|spend|pay|go)(?![\\p{L}])|${TIGHT}| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       `(?:remov(?:e|es|ed|ing)|get(?:ting)? rid of|tak(?:e|en|ing) (?:out|off|down))(?!${CLEANS_UP})`, "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
       "drop(?:ped)?(?![- ]?(?:down|off|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
@@ -112,8 +116,8 @@ const STATE =
   /^\s+(?:[\p{L}]+\s+){0,2}?(?:knows?|understands?|answers?|reply|replies|responds?|paid|pays?(?! for)|valid|available|present|at (?:school|home|work)|in (?:our|the|your|their) (?:area|range|zone|list)|logged in|signed in|registered|online(?!\s+[\p{L}])|internet|connection|signal|wi-?fi|in stock|stock|found|confirmed|arrived?|delivered|turn(?:ed)? up|show(?:ed)? up)(?![\p{L}])/iu;
 /** "Order cakes online, but we can't deliver outside Leeds": the "but" starts a sentence of its own, with its own subject. */
 const BUT_THEY = /(?:,|\s)\s*but\s+(?:we|i|they|he|she|(?:our|my|the) [\p{L}]+)\s+$/iu;
-/** What such a sentence is about: another thing, or how far they deliver. "But we don't want more work" is a reason against the first half. */
-const ITS_OWN_MATTER = new RegExp(`^\\s+(?:(?:want|need|include|have|take|offer) (?:any |an? )?(?:[\\p{L}-]+ ){0,2}?${THING}|(?:deliver|ship|post|travel) [\\p{L}]+)(?![\\p{L}])`, "iu");
+/** What such a sentence is about: another thing, or how far they deliver. "But we don't want more work" and "but we don't need new pages" are reasons against the first half. */
+const ITS_OWN_MATTER = new RegExp(`^\\s+(?:(?:take |(?:want|need|include|have|offer) (?!(?:any |an? )?(?:(?:new|more|extra|other|additional|further|another|separate) |(?:[\\p{L}-]+ (?:and|or) )?pages?(?![\\p{L}]))))(?:any |an? )?(?:[\\p{L}-]+ ){0,2}?${THING}|(?:deliver|ship|post|travel) [\\p{L}]+)(?![\\p{L}])`, "iu");
 /** "But we can't afford it", "but we don't have time" and "but we don't use the page" do speak of what came before. */
 const SPEAKS_OF_IT =
   /(?<![\p{L}])(?:it|that|this|the|them|these|those|ones?|either|any ?more|yet|afford|justify|think|see|sure|costs?|expensive|budget|money|time)(?![\p{L}])/iu;
