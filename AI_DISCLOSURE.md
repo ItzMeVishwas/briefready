@@ -44,10 +44,12 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Visual upgrade, 30 December 2026:** Vishwas Cheedalla asked for the interface, the 3D and the scroll animations to be taken much further, and for more features. Claude Code chose the design and built it: one glass scene from the headline to the client's answers, the guesses that break on it, the deck of screenshots, the plate that shows the check at work, the same glass in the workspace and on the client's page, the QR code and the reminder. It checked the result with automated browser tests and by looking at screenshots.
 
+- **Guide and clean-up, night of 30 December 2026:** Vishwas Cheedalla asked for one more strict review against the official problem statement, a step-by-step guide that asks first, and fixes for everything found, and left the choices to Claude Code. Claude Code wrote ten more made-up messages, fixed how lists of changes and delivery dates are read, designed and built the guide on both pages, made the 3D scene start on phones when the reader gets to it, and added the README sections on decisions, services and contributions.
+
 ## Example content
 
 The guesses in "Generic AI Diff" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses.
 
 ## Test data
 
-The four samples, all adversarial messages and the sample client's answers on the landing page are made up. `src/lib/__tests__/fixtures/adversarial.ts` holds hand-written bad model output. `src/lib/__tests__/fixtures/recorded-groq.json` holds real responses to the four samples, recorded on 29 December 2026. `src/lib/__tests__/fixtures/real-messages.json` holds 39 made-up requests, written by Claude Code, with the quotes the live models picked from them on 30 December 2026.
+The four samples, all adversarial messages and the sample client's answers on the landing page are made up. `src/lib/__tests__/fixtures/adversarial.ts` holds hand-written bad model output. `src/lib/__tests__/fixtures/recorded-groq.json` holds real responses to the four samples, recorded on 29 December 2026. `src/lib/__tests__/fixtures/real-messages.json` holds 49 made-up requests, written by Claude Code, with the quotes the live models picked from them on 30 December 2026.

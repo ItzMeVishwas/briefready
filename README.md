@@ -8,6 +8,19 @@ Paste one raw client message. BriefReady shows what is confirmed, what is vague 
 
 Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "The Build". No login, no database, no integrations.
 
+![The workspace: the client's WhatsApp message on the left with its phrases marked, and the review on the right, each point labelled Confirmed, Unclear or Missing](public/tour/review-dark-wide.webp)
+
+| Looking for | Go to |
+|---|---|
+| The product, working | [Try it in 30 seconds](#try-it-in-30-seconds). New here? Select **Show Me Around** on the site |
+| Architecture and the main technical decisions | [How it works](#how-it-works), [Main technical decisions](#main-technical-decisions) |
+| APIs, AI models, data, libraries and services | [Everything it uses](#everything-it-uses-rule-6) |
+| Progress against the plan | [What changed from the plan](#what-changed-from-the-plan) |
+| The three improvements named for Round 3 | [Named for Round 3](#named-for-round-3-not-built-yet) |
+| Testing and feedback | [Tests](#tests), [What people have tried](#what-people-have-tried) |
+| What it still gets wrong | [Known limits](#known-limits) |
+| Who did what | [Who did what](#who-did-what) |
+
 ## Try it in 30 seconds
 
 1. On the landing page, type something the client never said into **Throw a claim** and select **Throw It**. It shatters on the glass. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
@@ -80,6 +93,18 @@ The model only proposes. Fixed TypeScript rules decide, and they can lower a pro
 
 Brief and checklist text is taken from the verified quote, never from the model's paraphrase.
 
+## Main technical decisions
+
+| Decision | Why | What it costs |
+|---|---|---|
+| The AI suggests and plain code decides | A model can sound sure and be wrong. A quote is in the message or it is not, and code can prove that the same way every time. | Meaning is harder for code than for a model. See [Known limits](#known-limits). |
+| Every quote keeps its exact position | It lets the page light up the client's words, and lets anyone check a claim again later. | Curly quotes, emoji and hidden details all shift text, so the gate keeps a map back to every original character. |
+| No database. Links carry the data after the `#` | Browsers never send that part of an address to a server, so the app has nothing to store. | Whoever has a link can read it, and it cannot be taken back. A very long brief does not fit. |
+| Personal details are hidden in the browser, before the request | The AI does not need a phone number to find a booking form. The map that restores them never leaves the page. | Names have to be picked by the user, with suggestions. |
+| Three models, then built-in rules | AI quota runs out, and a demo must not. A model that says "too many requests" is skipped until it is ready again. | The backup models find less, so the built-in rules read every message as well. |
+| The same rules run on the server and in the browser | One set of code gives the live reading while you type, the check on shared briefs, and a review when the server cannot be reached. | The rules have to stay small and free of outside services. |
+| Plain Three.js with its own shaders | Seven bars of glass seen through each other need rays traced through all of them, and only one scene may hold the graphics card at a time. | More code to maintain than a ready-made component. A still picture or a drawing takes over where 3D cannot run. |
+
 ## The three core features of Round 2
 
 All three are built and working.
@@ -127,9 +152,9 @@ These parts changed or were added along the way:
 
 None of these is in the app today, and nothing in the interface suggests otherwise.
 
-1. **Reply reconciliation and contradiction detector:** read the free-form messages a client sends after the first one, match what they say to the brief, keep a history for each line, and show where two messages disagree.
-2. **Chats and files in, scope confirmation out:** read exported WhatsApp chats, text-based PDFs, `.txt` and `.md` files in the browser, accept only the client's words as proof, and export a print-ready scope confirmation PDF.
-3. **Meaning check with a Scope Readiness Score:** tell what the client asked for from what they only mentioned, show the words that decide it, and score the brief with a visible formula.
+1. **Reply reconciliation and contradiction detector:** read the free-form messages a client sends after the first one, match what they say to the brief, keep a history for each line, and show where two messages disagree. *For the user:* the brief stays right while the client keeps changing their mind, and a contradiction is found before the work is done twice.
+2. **Chats and files in, scope confirmation out:** read exported WhatsApp chats, text-based PDFs, `.txt` and `.md` files in the browser, accept only the client's words as proof, and export a print-ready scope confirmation PDF. *For the user:* no picking messages out by hand, and a document the client can agree to before work starts.
+3. **Meaning check with a Scope Readiness Score:** tell what the client asked for from what they only mentioned, show the words that decide it, and score the brief with a visible formula. *For the user:* `Confirmed` comes to mean "they asked for it", and one number says whether the job is safe to price.
 
 Today's closest features do less. The answer link only takes answers to the questions you sent. It cannot read a reply written in the client's own way, and it does not compare messages. The clashing-date rule reads one message. A brief link opens a read-only page with no way to approve or print a scope document. The readiness verdict counts settled parts and is not a score.
 
@@ -213,9 +238,9 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 1,572 tests in 72 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 1,688 tests in 74 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
-The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 39 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
+The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
 ## Known limits
 
@@ -225,7 +250,7 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
   - **The whole app.** The same 15 were put into three messages and sent to the live app once, with `gpt-oss-20b` answering. 3 of the 15 came out `Confirmed`, 7 were held at `Unclear`, and 5 were not proposed at all.
   - The commonest of these wordings were added afterwards, and the same set now lets 4 of the 15 through and holds back none of the 10. That says nothing about new wording, which will still slip through.
   - A stricter rule, which only confirms a feature when the sentence asks for it, was tried and left out. In one quick trial it held back more than half of the wanted items in eight ordinary messages.
-- **How it does on everyday messages.** Also on 30 December 2026, Claude Code wrote four sets of made-up requests (40 in all) and sent each to the live models once. After each set the faults became tests and were fixed, so only the first run of a set says anything about new messages. In the last set of eight, no refused or invented point came out `Confirmed` in 67 lines with a quote, but two wishes too vague to promise did ("easy to run", "seo should be good"), and five of the eight messages still had a line or question worth correcting. Those are fixed too, and no fifth set was run. The same AI wrote the messages and judged the answers. No real clients took part.
+- **How it does on everyday messages.** Also on 30 December 2026, Claude Code wrote five sets of made-up requests (50 in all) and sent each to the live models once, the fifth twice. After each set the faults became tests and were fixed, so only the first run of a set says anything about new messages. In the fourth set of eight, no refused or invented point came out `Confirmed` in 67 lines with a quote, but two wishes too vague to promise did ("easy to run", "seo should be good"), and five of the eight messages still had a line or question worth correcting. Those are fixed too. A fifth set of ten, mostly lists of changes to an existing site, showed three new kinds of fault: a task in a list read as refused because of the "remove" before it, a broken part of the old site taken for a request, and the day material arrives taken for the launch day. They are fixed and are now tests, and no sixth set was run. The same AI wrote the messages and judged the answers. No real clients took part.
 - It looks both ways inside a sentence, so "Need a booking form, no blog" flags both. It asks you rather than guessing.
 - Following a list is a simple rule. It stops at words that start a new thought, such as "but", "you" or "need", so "Don't include a blog, a pricing page you maintain, or a newsletter" can miss the newsletter. It can also flag something the client wants when it follows a "no" after only a comma.
 - A price range such as "60000-75000" looks like an Indian phone number. PII Guard leaves it alone only next to a currency or the word "budget".
@@ -246,14 +271,58 @@ The adversarial suite has 20 cases in six groups: vague one-liners, long message
 - The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
 - Vague terms, negation cues and the built-in rules are written for English. A few common Hinglish words are known ("nahi chahiye", "jaldi", "sasta"). Other languages are not.
 
-## Boilerplate and libraries (Rule 6)
+## What people have tried
 
-Not written for this project:
+- Vishwas Cheedalla used the app throughout the build, and each round of that feedback changed it. "Cramped" ended the three narrow columns, "sudden white" led to the two themes, and a request for step-by-step help became the guide. The QR code was scanned with their own phone and opened the client's page.
+- An AI review agent scored the design five times. The scores are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md), and they are an AI's opinions.
+- **No freelancer, client or other outside person has tested it yet.** Nothing in this repository claims otherwise.
 
-- **Scaffold:** `create-next-app` (Next.js 16, React 19, TypeScript, Tailwind CSS 4, ESLint config)
-- **UI primitives:** `src/components/ui/` was generated by the shadcn/ui CLI on top of Radix UI, then recoloured. `src/lib/utils.ts` comes from the same tool.
-- **Libraries:** `zod`, `groq-sdk`, `lucide-react`, `motion` (workspace animation), `three` (3D scenes), `gsap` (landing page scroll animation), `uqr` (QR codes), `class-variance-authority`, `cn`, `tw-animate-css`, `vitest`
-- **Fonts:** Schibsted Grotesk, Newsreader and Martian Mono, through `next/font/google`
-- **Design review method:** [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Used as a checklist. No code from it is in this repository.
+## Everything it uses (Rule 6)
 
-Everything else in `src/` was written for this project. AI assistance is described in [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+**Services**
+
+| Service | Used for | What it receives |
+|---|---|---|
+| [Groq API](https://console.groq.com/docs) | Suggests points and quotes | The message, with personal details replaced while PII Guard is on |
+| [Vercel](https://vercel.com) | Hosting | Ordinary page and API requests |
+| GitHub and GitHub Actions | Code, and the checks on every push | The code only |
+
+No analytics, no trackers, no other outside service. Fonts are served from the app itself.
+
+**AI models, all through Groq**
+
+| Order | Model | Licence |
+|---|---|---|
+| 1 | `openai/gpt-oss-120b` | Apache 2.0 |
+| 2 | `openai/gpt-oss-20b` | Apache 2.0 |
+| 3 | `qwen/qwen3.8-27b` | Apache 2.0 |
+
+**Data:** no outside dataset, and no model was trained. The samples and test messages are made up for this project, as described in [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+
+**Not written for this project**
+
+| What | Licence |
+|---|---|
+| `create-next-app` scaffold: `next` 16.5.3, `react` 19.3.1, `tailwindcss` 4.3.3, `eslint` | MIT |
+| `typescript` 5.9.3 | Apache 2.0 |
+| UI primitives in `src/components/ui/`, generated by the `shadcn` tool on top of `radix-ui`, then recoloured. `src/lib/utils.ts` comes from the same tool | MIT |
+| `groq-sdk` (AI requests), `class-variance-authority` (button styles) | Apache 2.0 |
+| `zod` (checks every AI answer), `three` (3D), `motion` (workspace animation), `uqr` (QR codes), `cn`, `tw-animate-css`, `vitest` (tests) | MIT |
+| `lucide-react` (icons) | ISC |
+| `gsap` (landing page scroll animation) | GSAP Standard "no charge" licence |
+| Fonts: Schibsted Grotesk, Newsreader, Martian Mono, through `next/font/google` | SIL Open Font License 1.1 |
+| Design checklist: [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)). No code from it is in this repository | CC BY 4.0 |
+
+Everything else in `src/` was written for this project.
+
+## Who did what
+
+Team Vishwas is one person.
+
+| Who | Contribution |
+|---|---|
+| **Vishwas Cheedalla** | The product idea and its rule, the written specification, the seven parts and three labels, the choice of models, the design direction, the priorities of every round of work, the three improvements for Round 3, and the acceptance testing |
+| **Claude Code** (AI tool, directed by Vishwas Cheedalla) | Wrote the code, the tests, the interface text and this documentation. It also proposed and built features beyond the specification |
+| **Google Gemini** (AI tool) | Helped shape the Round 1 concept and reviewed the Round 3 ideas |
+
+[AI_DISCLOSURE.md](AI_DISCLOSURE.md) says which tool did what, step by step.
