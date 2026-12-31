@@ -5,7 +5,7 @@ import { maskPII, unmaskText } from "../pii/masker";
 import { scanAmbiguity } from "../scanner/ambiguity";
 import type { Span } from "../schema";
 import { claimsIn, type Claim } from "./claims";
-import { figuresIn, tokensOf, type Token } from "./words";
+import { clash, figuresIn, tokensOf, type Token } from "./words";
 
 /**
  * Holds a brief that some other AI wrote against the client's message, word by word. It compares words and never
@@ -133,24 +133,35 @@ function reader(message: string) {
     }
     return null;
   };
-  const longest = (words: Token[], first: number): Run | null => {
+  const longest = (words: Token[], first: number, line: string): Run | null => {
     let best: { last: number; from: number; to: number; length: number } | null = null;
     for (const from of places.get(words[first].key) ?? []) {
+      if (clash(words[first], written[from])) continue;
       let [last, to, length] = [first, from, 1];
       for (;;) {
         const here = onwards(words, last);
         const there = here && onwards(written, to, message);
-        if (!here || !there || here.no !== there.no || words[here.at].key !== written[there.at].key) break;
+        if (!here || !there || here.no !== there.no || words[here.at].key !== written[there.at].key || clash(words[here.at], written[there.at])) break;
         [last, to, length] = [here.at, there.at, length + 1];
       }
       if (!best || length > best.length) best = { last, from, to, length };
     }
-    return best && { first, last: best.last, ...judge([written[best.from].start, written[best.to].end]) };
+    if (!best) return null;
+    const found = { first, last: best.last, ...judge([written[best.from].start, written[best.to].end]) };
+    // "No online ordering" says nothing about "Online payments". There the client's word goes on to something else.
+    const goesOn = (all: Token[], i: number, source: string) => i + 1 < all.length && !all[i + 1].small && /^\s+$/.test(source.slice(all[i].end, all[i + 1].start));
+    // Where the line repeats the "no" as well, it says what the client says.
+    const cue = found.state === "refused" ? guard.trigger(found.at)?.cue : undefined;
+    if (cue && cue[0] >= found.at[0] && cue[1] <= found.at[1]) return { ...found, state: "sure" };
+    const isHalf = found.state === "refused" && goesOn(words, best.last, line) && goesOn(written, best.to, message);
+    return isHalf ? { ...found, state: "sure" } : found;
   };
 
   return (claim: Claim): { line: Omit<AuditLine, "id">; figures: string[] } | null => {
-    const { text, section } = claim;
-    const words = tokensOf(text);
+    const { text, section, label } = claim;
+    // "Not needed" and "out of scope" say what the line does. They are not something the client had to write.
+    const says = OUT.exec(text);
+    const words = tokensOf(text).map((word) => says && word.start >= says.index && word.end <= says.index + says[0].length ? { ...word, small: true } : word);
     if (words.every((w) => w.small)) {
       return OPEN.test(text) ? { line: { ...claim, verdict: "open", parts: [{ text, at: null, added: false, refused: false }], missing: [], refused: null, denied: false, reason: null, figured: false }, figures: [] } : null;
     }
@@ -158,7 +169,7 @@ function reader(message: string) {
     const added: number[] = [];
     for (let i = 0; i < words.length; i++) {
       if (words[i].small) continue;
-      const run = longest(words, i);
+      const run = longest(words, i, text);
       if (run && run.state !== "blocked") {
         runs.push(run);
         i = run.last;
@@ -175,10 +186,17 @@ function reader(message: string) {
       });
     }
 
-    const leavesOut = SAYS_NO.test(text) || OUT.test(text) || (section !== null && OUT.test(section));
-    const agrees = (run: Run) => leavesOut || NO.test(text.slice(0, words[run.first].start));
+    const leavesOut = SAYS_NO.test(text) || OUT.test(text) || [section, label].some((name) => name !== null && OUT.test(name)) || claim.crossed === true;
+    // A line that is copied from the message brings the client's own "no" with it.
+    const copied = text.replace(/[\s.!?,;:]+$/, "");
+    const stands = message.indexOf(copied);
+    const bringsNo = (run: Run) => {
+      const cue = stands < 0 ? undefined : guard.trigger(run.at)?.cue;
+      return cue !== undefined && cue[0] >= stands && cue[1] <= stands + copied.length;
+    };
+    const agrees = (run: Run) => leavesOut || bringsNo(run) || NO.test(text.slice(0, words[run.first].start));
     const against = runs.find((r) => r.state === "refused" && !agrees(r)) ?? null;
-    const denied = !against && leavesOut && added.length === 0 && !runs.some((r) => r.state === "refused");
+    const denied = !against && leavesOut && added.length === 0 && !(stands >= 0 && (SAYS_NO.test(text) || NO.test(text))) && !runs.some((r) => r.state === "refused");
     const shaky = runs.find((r) => r.state === "vague");
     const verdict: AuditVerdict =
       OPEN.test(text) ? "open"
@@ -238,10 +256,13 @@ export const AUDIT_WORDS: Record<AuditVerdict, string> = {
   open: "Left open",
 };
 
+/** The line leaves out what the client leaves out. */
+export const bothRefuse = ({ verdict, parts }: Pick<AuditLine, "verdict" | "parts">) => verdict === "found" && parts.some((part) => part.refused);
+
 /** What the check has to say about a line, in one sentence. */
-export function auditNote({ verdict, missing, refused, denied, reason }: Pick<AuditLine, "verdict" | "missing" | "refused" | "denied" | "reason">): string {
+export function auditNote({ verdict, parts, missing, refused, denied, reason }: Pick<AuditLine, "verdict" | "parts" | "missing" | "refused" | "denied" | "reason">): string {
   switch (verdict) {
-    case "found": return "The client wrote these words.";
+    case "found": return bothRefuse({ verdict, parts }) ? "Your client rules this out as well." : "The client wrote these words.";
     case "scattered": return "The words are the client\u2019s, but they stand in different places of the message.";
     case "vague": return reason ?? "The client wrote this, and it is not specific enough to plan with.";
     case "partly": return `Not in the message: ${missing.join("; ")}`;

@@ -3,7 +3,7 @@
 import { Ban, Check, CircleCheck, CircleDashed, CircleHelp, CirclePlus, MessageCircleQuestion, SearchX, Shuffle, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
-import { AUDIT_WORDS, auditNote, type Audit, type AuditLine, type AuditPart, type AuditVerdict } from "@/lib/audit/audit";
+import { AUDIT_WORDS, auditNote, bothRefuse, type Audit, type AuditLine, type AuditPart, type AuditVerdict } from "@/lib/audit/audit";
 import { cn } from "@/lib/utils";
 
 /** Icon, word and colour together. These say where words come from, so they never use the three statuses of the review. */
@@ -76,7 +76,7 @@ export function AuditBoard({ message, audit, ask, title, className }: Props) {
 function Row({ line, heading, ask, falling }: { line: AuditLine; heading: string | null; ask: Props["ask"]; falling: boolean }) {
   const { verdict, label, parts } = line;
   const { icon: Icon, tone } = LOOK[verdict];
-  const says = verdict === "refused" || line.denied || (verdict === "vague" && line.reason);
+  const says = verdict === "refused" || line.denied || bothRefuse(line) || (verdict === "vague" && line.reason);
   const asked = ask?.asked(line);
   return (
     <>

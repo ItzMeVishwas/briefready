@@ -162,18 +162,20 @@ const FRAGMENT = /* glsl */ `
         float down = dir.y < 0.0 ? (uFloor - from.y) / dir.y : 1e5;
         if (down < far && !mirrored) {
           from += dir * down;
-          vec2 pool = from.xz * vec2(0.24, 0.42);
+          // Smaller stacks stand on smaller stages, so the light on the floor is measured by the stack.
+          float wide = 3.25 / uHalf.x;
+          vec2 pool = from.xz * vec2(0.24 * wide, 0.42);
           float lit = exp(-dot(pool, pool));
           vec2 under = max(abs(from.xz) - uHalf.xz * 0.9, 0.0);
           float beneath = exp(-dot(under, under) * 5.0) * uShine;
           // Light through glass brightens a dark floor, and tints a pale one.
           vec3 dim = uDesk + uPool * lit * uShine * 0.45 + uSum * beneath * uShine * 0.2;
           // On a pale floor the stack throws a soft shadow, and the light that went through it is tinted.
-          vec2 fallen = vec2(from.x * 0.3 - 0.12, (from.z - uHalf.z * 0.55) * 0.52);
+          vec2 fallen = vec2(from.x * 0.3 * wide - 0.12, (from.z - uHalf.z * 0.55) * 0.52);
           float shade = exp(-dot(fallen, fallen) * 1.7) * 0.16 + beneath * 0.2;
           vec3 pale = uDesk * (1.0 - shade * vec3(1.0, 0.86, 0.6)) * mix(vec3(1.0), mix(vivid(uSum), vec3(1.0), 0.5), beneath * 0.6 + lit * uShine * 0.16);
           // The lamp stands behind the bars, so what they gather falls towards the reader.
-          vec2 fall = vec2(from.x * 0.25, (from.z - uHalf.z - 0.75) * 0.6);
+          vec2 fall = vec2(from.x * 0.25 * wide, (from.z - uHalf.z - 0.75) * 0.6);
           float gathered = exp(-dot(fall, fall) * 1.35) * uShine;
           // The shadow of clear glass is a pool of its own colour, and the light it bends draws bright lines in it.
           float web = gathered > 0.02 ? caustic(from.xz * vec2(1.0, 1.35)) * gathered : 0.0;

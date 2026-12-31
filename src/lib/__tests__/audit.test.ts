@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditBrief, auditText, MOST_AUDITED, type AuditLine } from "@/lib/audit/audit";
+import { auditBrief, auditNote, auditText, MOST_AUDITED, type AuditLine } from "@/lib/audit/audit";
 import { exampleBrief } from "@/lib/audit/example";
 import { asksAbout, briefPrompt, questionFor, questionForAll } from "@/lib/audit/next";
 import { SAMPLES } from "@/lib/samples";
@@ -263,5 +263,108 @@ describe("what happens next", () => {
     const audit = auditBrief(message, "[NAME_1] approves the design", { names: ["Asha"] });
     expect(audit.lines[0].verdict).toBe("found");
     expect(audit.lines[0].text).toBe("Asha approves the design");
+  });
+});
+
+describe("a brief from another AI, written its own way", () => {
+  const BAKERY = "Hi! I run a small bakery in Pune. I need a website with a menu page, photo gallery and contact form. We have photos already. No online ordering for now. Budget is around 25k. Can it be ready before Diwali?";
+  const verdicts = (message: string, draft: string) => auditBrief(message, draft).lines.map(({ text, verdict }) => [text, verdict]);
+
+  it.each([
+    ["Budget is around 25k", "\u20b925,000"],
+    ["Budget is around 25k", "25000"],
+    ["Budget is around 25k", "Rs. 25,000"],
+    ["We can pay \u20b91.5 lakh", "\u20b91,50,000"],
+    ["We can pay 1,50,000", "1.5 lakhs"],
+    ["We can pay 40 thousand", "40K"],
+    ["We can pay $2.5k", "$2,500"],
+    ["We can pay 2,500", "2500"],
+  ])("knows one amount in two ways of writing it: %s, %s", (message, amount) => {
+    const { lines, figures } = auditBrief(message, `Budget: ${amount}`);
+    expect(figures).toEqual([]);
+    expect(lines[0].verdict).toBe("found");
+  });
+
+  it.each([
+    ["Budget is around 25k", "\u20b92,500"],
+    ["Budget is around 25k", "25"],
+    ["Budget is \u20b925,000", "$25,000"],
+    ["We can pay 1.5 lakh", "15,000"],
+    ["We can pay 1.5 lakh", "1.5"],
+  ])("still catches an amount nobody gave: %s, %s", (message, amount) => {
+    const { figures } = auditBrief(message, `Budget: ${amount}`);
+    expect(figures).toEqual([amount]);
+  });
+
+  it.each([
+    "- Out of scope\n  - Online ordering",
+    "Out of scope: Online ordering",
+    "## Out of scope\n- Online ordering",
+    "\u274c Online ordering",
+    "\u274c Online ordering (not needed)",
+    "Online ordering is not required",
+    "- Excluded: online ordering",
+  ])("does not accuse a brief that says no where the client does: %s", (draft) => {
+    const { lines } = auditBrief(BAKERY, draft);
+    expect(lines.map(({ verdict }) => verdict)).toEqual(["found"]);
+  });
+
+  it("says that both leave it out, so nobody takes it for something the client wants", () => {
+    const note = (draft: string) => auditNote(auditBrief(BAKERY, draft).lines[0]);
+    expect(note("\u274c Online ordering")).toBe("Your client rules this out as well.");
+    expect(note("No online ordering")).toBe("Your client rules this out as well.");
+    expect(note("Menu page")).toBe("The client wrote these words.");
+  });
+
+  it.each([
+    "Want people to order cakes online with a date picker, but we can't deliver outside Leeds.",
+    "Please add a gallery, but I can't take new photos before May.",
+    "We don't have a site yet, so we need a website with a map and live chat.",
+    "No rush on the menu page.",
+    "The old website is on Weebly, don't use anything from it.",
+    "We have a Figma but it's outdated, please don't use it.",
+    "My mum wanted matching outfits, I've talked her out of it.",
+  ])("never holds the client's own sentence against a brief that repeats it: %s", (sentence) => {
+    const [line] = auditBrief(`Hello there! ${sentence} Thanks a lot.`, sentence).lines;
+    expect(["found", "vague"]).toContain(line.verdict);
+    expect([line.denied, line.missing]).toEqual([false, []]);
+  });
+
+  it.each([
+    ["The deck is due Monday 10am.", "Due Monday 10am"],
+    ["The deck is due Monday 10am.", "Due: Monday 10 AM"],
+    ["We open on 14th February.", "Launch: 14 February"],
+    ["It has a 3D tour.", "3D tour"],
+  ])("does not cut a number from the letters that belong to it: %s, %s", (message, line) => {
+    const { lines, figures } = auditBrief(message, line);
+    expect(figures).toEqual([]);
+    expect(lines[0].missing.join()).not.toMatch(/\d/);
+  });
+
+  it("still holds it against a brief that keeps the wish and drops the no", () => {
+    expect(auditBrief("Please add no gallery and skip the blog.", "Gallery and blog").lines[0].verdict).toBe("refused");
+    expect(auditBrief(BAKERY, "Online ordering").lines[0].verdict).toBe("refused");
+  });
+
+  it("still says so when a brief rules out what the client never ruled out", () => {
+    const [line] = auditBrief(BAKERY, "\u274c Photo gallery").lines;
+    expect([line.verdict, line.denied]).toEqual(["none", true]);
+  });
+
+  it("does not take a refused thing for another one that shares a word with it", () => {
+    const verdict = (line: string) => auditBrief(BAKERY, line).lines[0].verdict;
+    expect(verdict("Online payments")).toBe("partly");
+    expect(verdict("Online ordering system")).toBe("refused");
+    expect(auditBrief("No online ordering or payments please.", "Online payments").lines[0].verdict).toBe("refused");
+  });
+
+  it("reads a point with points under it as their heading, and forgets it after them", () => {
+    expect(verdicts(BAKERY, "- Pages\n  - Menu page\n- Out of scope\n  - Online ordering\n- Assets\n  - Photos\n- Contact form")).toEqual([
+      ["Menu page", "found"], ["Online ordering", "found"], ["Photos", "found"], ["Contact form", "found"],
+    ]);
+  });
+
+  it("still reads a point with points under it as a claim when it says something", () => {
+    expect(verdicts(BAKERY, "- Online payments\n  - Contact form")).toEqual([["Online payments", "partly"], ["Contact form", "found"]]);
   });
 });

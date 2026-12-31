@@ -2,7 +2,7 @@
 
 import { useInView, useMotionValue, useScroll } from "motion/react";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useCalm, useGraphics, useWide } from "@/lib/client/media";
 import { useTurn } from "@/lib/client/turns";
 import type { Beat } from "@/lib/landing/answer-story";
@@ -27,13 +27,19 @@ export function Start({ beats }: { beats: Beat[] }) {
   const { scrollYProgress: seen } = useScroll({ target: place, offset: ["start end", "end end"] });
   /** Everything that comes before the answers lies behind it. */
   const past = useMotionValue(1);
-  const picture = calm || able === false || wide === false;
+  const [refused, setRefused] = useState(false);
+  const picture = calm || able === false || wide === false || refused;
+  const report = useCallback((next: StageStatus) => {
+    setStatus(next);
+    // The glass resets what it reports when it goes, so this is remembered here.
+    if (next === "unavailable") setRefused(true);
+  }, []);
 
   return (
     <section ref={place} aria-labelledby="start-title" className="relative flex items-center overflow-clip py-24 lg:min-h-svh lg:py-20">
       {!picture && able && turn && (
         <div className={cn("absolute inset-0 transition-opacity duration-500", status !== "ready" && "opacity-0")}>
-          <StoryCanvas phrases={NO_PHRASES} beats={beats} beat={beats.at(-1)!} guesses={NO_GUESSES} gone={past} tried={past} seen={seen} wide onStatus={setStatus} />
+          <StoryCanvas phrases={NO_PHRASES} beats={beats} beat={beats.at(-1)!} guesses={NO_GUESSES} gone={past} tried={past} seen={seen} wide onStatus={report} />
         </div>
       )}
       <div className="pointer-events-none page-grid relative items-center gap-y-10">

@@ -1,5 +1,8 @@
 /** Words, numbers and the labels that stand in for private details. */
-const WORD = /\[(?:EMAIL|PHONE|NAME)_\d+\]|[$\u20ac\u00a3\u20b9]?\d+(?:[.,]\d+)*%?|[\p{L}\p{M}]+(?:['\u2019]\p{L}+)*/gu;
+const WORD = /\[(?:EMAIL|PHONE|NAME)_\d+\]|[$\u20ac\u00a3\u20b9]?\d+(?:[.,]\d+)*(?:%|\s?(?:k|lakhs?|lacs?|crores?|thousand|million|am|pm)(?![\p{L}\p{N}])|\p{L}+)?|[\p{L}\p{M}]+(?:['\u2019]\p{L}+)*/giu;
+
+/** What the word or letter behind an amount multiplies it by: "25k", "1.5 lakh". */
+const TIMES: Array<[RegExp, number]> = [[/\d\s?(?:k|thousand)$/i, 1e3], [/\d\s?(?:lakhs?|lacs?)$/i, 1e5], [/\d\s?crores?$/i, 1e7], [/\d\s?million$/i, 1e6]];
 
 const NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 /** Words that stand in any message or any brief, and so prove nothing and invent nothing. */
@@ -8,6 +11,7 @@ const SMALL = new Set(
     "a about above across after all also am an and any are as at be been both but by can could do does during each etc every for from had has have he her here his how i if in into is it its just let let's may me more must my need of on one only or other our out over own per please she should so some such than that the their them then there these they this those through to under up us use via was we were what when where which while who will with within would you your " +
     // How a brief talks about itself.
     "client customer project brief business owner build create develop make work require required requirement want wish like include including included ensure provide provided part " +
+    "rs inr rupee usd dollar eur euro gbp " +
     "no not without never don't dont exclude excluded excluding skip avoid"
   ).split(" "),
 );
@@ -19,10 +23,22 @@ export interface Token {
   /** What it is compared by: "Pages" and "page" are one word, and so are "five" and "5". */
   key: string;
   small: boolean;
+  /** The sign of a currency in front of an amount, or nothing. */
+  sign: string;
 }
 
+/** The same number in two currencies is not the same amount. An amount without a sign fits any. */
+export const clash = (a: Token, b: Token) => a.sign !== "" && b.sign !== "" && a.sign !== b.sign;
+
 function keyOf(word: string): string {
-  if (/^[$\u20ac\u00a3\u20b9]?\d/.test(word)) return word.replace(/^[$\u20ac\u00a3\u20b9]/, "").replace(/,(?=\d{3}(?!\d))/g, "").replace(/\.0+$/, "");
+  if (/^[$\u20ac\u00a3\u20b9]?\d/.test(word)) {
+    // Thousands are set apart as 25,000, and in India also as 1,50,000.
+    const number = word.replace(/^[$\u20ac\u00a3\u20b9]/, "").replace(/,(?=(?:\d{2},)*\d{3}(?!\d))/g, "").replace(/\.0+$/, "");
+    const times = TIMES.find(([name]) => name.test(number))?.[1];
+    if (times) return String(Math.round(parseFloat(number) * times));
+    // "14th" is 14, and "10 AM" is "10am".
+    return number.toLowerCase().replace(/\s/g, "").replace(/^(\d+)(?:st|nd|rd|th)$/, "$1");
+  }
   const plain = word.toLowerCase().replace(/\u2019/g, "'");
   const number = NUMBERS.indexOf(plain);
   if (number > 1) return String(number);
@@ -39,7 +55,7 @@ const isAboutPage = (text: string, at: number, word: string) =>
 export const tokensOf = (text: string): Token[] =>
   Array.from(text.matchAll(WORD), (m) => {
     const key = keyOf(m[0]);
-    return { text: m[0], start: m.index, end: m.index + m[0].length, key, small: !isAboutPage(text, m.index, m[0]) && (SMALL.has(m[0].toLowerCase().replace(/\u2019/g, "'")) || SMALL.has(key)) };
+    return { text: m[0], start: m.index, end: m.index + m[0].length, key, sign: m[0].match(/^[$\u20ac\u00a3\u20b9]/)?.[0] ?? "", small: !isAboutPage(text, m.index, m[0]) && (SMALL.has(m[0].toLowerCase().replace(/\u2019/g, "'")) || SMALL.has(key)) };
   });
 
 /** "Week 1" and "March 14" only make sense with the word in front. */

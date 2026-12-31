@@ -7,6 +7,8 @@ export interface Claim {
   /** What it says it is about, such as "Timeline". */
   label: string | null;
   text: string;
+  /** A cross stands in front of it, so the brief leaves it out. */
+  crossed?: true;
 }
 
 /** A brief that comes out of a chat has talk around it, which claims nothing. */
@@ -22,17 +24,28 @@ const TITLES = new Set(
 );
 
 const strip = (line: string) => line.replace(/\*\*|__|`/g, "").replace(/(^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$|[.,:;])/g, "$1").trim();
+const CROSS = /^\s*(?:(?:[-*+\u2022]|\d{1,2}[.)])\s+)?[\u274c\u2717\u2718\u2716\u{1f6ab}\u26d4]/u;
 const titled = (text: string) => {
   const words = tokensOf(text);
   return words.length > 0 && words.every(({ small, key }) => small || TITLES.has(key));
 };
 
 export function claimsIn(draft: string): Claim[] {
-  const rows = draft.split(/\r?\n/).map((row) => row.trim());
+  const raw = draft.split(/\r?\n/);
+  const rows = raw.map((row) => row.trim());
+  const depth = (i: number) => raw[i].replace(/\t/g, "    ").search(/\S/);
+  /** A point with points further in below it. */
+  const opens = (i: number) => {
+    const below = rows.findIndex((row, j) => j > i && row !== "");
+    return MARKER.test(rows[i]) && below > 0 && MARKER.test(rows[below]) && depth(below) > depth(i);
+  };
+  /** The points that are open as headings, and what they stand under themselves. */
+  const above: Array<{ depth: number; section: string | null }> = [];
   const claims: Claim[] = [];
   let section: string | null = null;
   rows.forEach((row, i) => {
     if (!row || RULE.test(row) || row.startsWith("```")) return;
+    while (above.length > 0 && depth(i) <= above.at(-1)!.depth) section = above.pop()!.section;
     if (row.startsWith("|")) {
       const cells = row.split("|").map((cell) => strip(cell)).filter(Boolean);
       // The row above the line of dashes names the columns.
@@ -46,6 +59,12 @@ export function claimsIn(draft: string): Claim[] {
     const plain = strip(row.replace(/^#{1,6}\s+/, "").replace(MARKER, "")).replace(FRONT, "").replace(MARKER, "").trim();
     if (!plain || TALK.test(plain)) return;
     const bare = plain.replace(/:$/, "");
+    const crossed = CROSS.test(row) ? { crossed: true as const } : {};
+    if (opens(i) && titled(bare)) {
+      above.push({ depth: depth(i), section });
+      section = bare;
+      return;
+    }
     if ((heading || plain.endsWith(":") || !MARKER.test(row)) && titled(bare)) {
       section = bare;
       return;
@@ -54,7 +73,7 @@ export function claimsIn(draft: string): Claim[] {
     const label = name && titled(name) ? name : null;
     const text = label ? rest : bare;
     for (const sentence of heading ? [text] : text.split(/(?<=[.!?])\s+(?=["\u201c(]?[\p{Lu}\p{N}])/u)) {
-      if (!TALK.test(sentence)) claims.push({ section, label, text: sentence });
+      if (!TALK.test(sentence)) claims.push({ section, label, text: sentence, ...crossed });
     }
     // A heading may be a claim as well: nobody asked for the "Online payments" it opens.
     if (heading || plain.endsWith(":")) section = bare;

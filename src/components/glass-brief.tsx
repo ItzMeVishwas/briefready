@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCalm, useGraphics, useWide } from "@/lib/client/media";
 import { TO_BE_CONFIRMED, type DimensionId } from "@/lib/dimensions";
 import type { BriefView } from "@/lib/three/brief-scene";
@@ -37,7 +37,13 @@ export function GlassBrief({ label, view, onJump, fallback, className }: {
   const [room, setRoom] = useState<Room>(null);
   const [status, setStatus] = useState<StageStatus>("loading");
   const [pointed, setPointed] = useState<DimensionId | null>(null);
-  const flat = calm || able === false || wide === false || status === "unavailable";
+  /** How often the glass broke down. A lost connection to the graphics card is worth one more try. A scene the card cannot draw is not worth a third. */
+  const [failures, setFailures] = useState(0);
+  const flat = calm || able === false || wide === false || failures > 1;
+  const report = useCallback((next: StageStatus) => {
+    setStatus(next);
+    if (next === "unavailable") setFailures((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     const box = host.current;
@@ -53,10 +59,10 @@ export function GlassBrief({ label, view, onJump, fallback, className }: {
     <section ref={host} aria-label={label} data-glass={room ? status : "none"} data-scope-stack className={cn("relative min-h-0", className)}>
       {able && room && (
         <GlassCanvas
-          key={room}
+          key={`${room} ${failures}`}
           tall={room === "tall"}
           view={pointed ? { ...view, current: pointed } : view}
-          onStatus={setStatus}
+          onStatus={report}
           onOver={onJump && ((bar) => setPointed(bar === null ? null : parts[bar].id))}
           onTap={onJump && ((bar) => onJump(parts[bar].id))}
         />
