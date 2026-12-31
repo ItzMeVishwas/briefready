@@ -461,22 +461,78 @@
   box-decoration-break: clone;
   text-decoration: none;
 }
-/* The line through made-up words is drawn once, row after row. */
+/*
+ * A brief from another AI is read from the top, row after row (--i). Found words light up, and made-up ones break off,
+ * fall out of the page and leave a line behind. --step is the time per row, and --play holds it until somebody looks.
+ */
+@utility read-row {
+  --at: calc(200ms + var(--i, 0) * var(--step, 55ms));
+}
 @utility strike-in {
   @media (prefers-reduced-motion: no-preference) {
-    animation: strike-in 380ms var(--ease-settle) calc(180ms + var(--i, 0) * 55ms) backwards;
+    animation: strike-in 1100ms linear var(--at, 0ms) backwards;
     animation-play-state: var(--play, running);
   }
 }
+/* While a copy of the word is falling, only a trace of it stays. */
 @keyframes strike-in {
-  from {
+  0%, 9% {
     background-size: 0% 1px;
+    color: var(--foreground);
+  }
+  14%, 45% {
+    background-size: 0% 1px;
+    color: color-mix(in srgb, var(--missing) 22%, transparent);
+  }
+  80% {
+    background-size: 100% 1px;
+  }
+}
+@utility found-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: mark-light 420ms var(--ease-settle) var(--at, 0ms) backwards;
+    animation-play-state: var(--play, running);
+  }
+}
+@utility falls {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: var(--hinge, 0%) 0%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: falls 900ms calc(var(--at, 0ms) + 120ms + var(--w, 0) * 45ms) forwards;
+    animation-play-state: var(--play, running);
+  }
+}
+/* It hangs by one corner for a moment, then drops towards the reader. */
+@keyframes falls {
+  0% {
+    visibility: visible;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  28% {
+    transform: perspective(500px) rotateZ(var(--swing, 9deg));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  70% {
+    opacity: 1;
+  }
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    transform: perspective(500px) translate3d(0, 5.5rem, 90px) rotateX(-70deg) rotateZ(calc(var(--swing, 9deg) * 2.4));
   }
 }
 /* The verdict of a row, after its words were looked up. */
 @utility verdict-in {
   @media (prefers-reduced-motion: no-preference) {
-    animation: verdict-in 260ms var(--ease-settle) calc(320ms + var(--i, 0) * 55ms) backwards;
+    animation: verdict-in 260ms var(--ease-settle) calc(var(--at, 0ms) + 180ms) backwards;
     animation-play-state: var(--play, running);
   }
 }
@@ -484,6 +540,33 @@
   from {
     opacity: 0;
     transform: translate3d(-8px, 0, 0);
+  }
+}
+/* The light that reads. It passes the rows at the pace they answer. */
+@utility reads-down {
+  position: absolute;
+  inset-inline: -1rem;
+  top: 0;
+  height: 5rem;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--primary) 12%, transparent) 97%, var(--primary) 98%, var(--primary) 99.5%, transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: reads-down calc(var(--rows, 8) * var(--step, 55ms) + 500ms) linear backwards;
+    animation-play-state: var(--play, running);
+  }
+}
+@keyframes reads-down {
+  from {
+    opacity: 1;
+    top: -5rem;
+  }
+  92% {
+    opacity: 1;
+  }
+  to {
+    top: calc(100% - 5rem);
+    opacity: 0;
   }
 }
 /* The hero enters with CSS, so it never waits for a script. Opacity starts above zero to keep it readable. */

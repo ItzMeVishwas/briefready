@@ -27,7 +27,7 @@ export function OtherBrief() {
   const seen = useInView(place, { once: true, margin: "0px 0px -30% 0px" });
 
   return (
-    <div ref={place} data-other-brief={shown} style={{ "--play": seen ? "running" : "paused" } as CSSProperties} className="sheet rounded-xl px-5 py-5 sm:px-8 sm:py-7">
+    <div ref={place} data-other-brief={shown} style={{ "--play": seen ? "running" : "paused", "--step": "190ms" } as CSSProperties} className="sheet rounded-xl px-5 py-5 sm:px-8 sm:py-7">
       <div className="mb-7 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div role="status" className="max-w-[44rem] text-base"><AuditSummary audit={audit} /></div>
         <Segmented name="other-brief" label="Whose message" value={shown} onChange={setShown} options={messages.map((s) => ({ id: s.id, content: <><span className="max-sm:hidden">{s.title}</span><span className="sm:hidden">{SHORT[s.id]}</span></> }))} className="max-sm:w-full" />

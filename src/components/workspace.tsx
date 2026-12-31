@@ -505,6 +505,7 @@ export function Workspace() {
       onSubmit={() => void review()}
       onSample={reviewSample}
       onClose={reviewed ? closeEditor : undefined}
+      onAudit={reviewed ? undefined : () => setOverlay("audit")}
       className={reviewed ? "flex-1" : "max-lg:shrink-0 lg:flex-1"}
     />
   );

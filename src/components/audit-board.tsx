@@ -19,6 +19,9 @@ const LOOK: Record<AuditVerdict, { icon: LucideIcon; tone: string }> = {
 /** Only the words the client said no to are struck, not the wanted ones on the same line. */
 const markOf = (verdict: AuditVerdict, { refused }: AuditPart) => (refused ? "evidence-excluded" : verdict === "vague" ? "evidence-unclear" : "evidence-confirmed");
 
+/** Rows further down answer at once: nobody waits for the fortieth line. */
+const SHOWN = 14;
+
 interface Props {
   className?: string;
   message: string;
@@ -48,7 +51,7 @@ export function AuditBoard({ message, audit, ask, title, className }: Props) {
       </div>
       <div className="min-w-0">
         <h3 className="mb-1 font-medium text-foreground">{title}</h3>
-        <ol className="@container">
+        <ol className="@container relative" style={{ "--rows": Math.min(audit.lines.length, SHOWN) } as CSSProperties}>
           {audit.lines.map((line, i) => (
             <li
               key={line.id}
@@ -57,19 +60,20 @@ export function AuditBoard({ message, audit, ask, title, className }: Props) {
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(line.id)}
               onBlur={() => setActive(null)}
-              style={{ "--i": Math.min(i, 14) } as CSSProperties}
-              className="border-b py-3 transition-colors duration-150 last:border-b-0 hover:bg-recessed/50"
+              style={{ "--i": Math.min(i, SHOWN) } as CSSProperties}
+              className="read-row border-b py-3 transition-colors duration-150 last:border-b-0 hover:bg-recessed/50"
             >
-              <Row line={line} heading={line.section !== (audit.lines[i - 1]?.section ?? null) ? line.section : null} ask={ask} />
+              <Row line={line} heading={line.section !== (audit.lines[i - 1]?.section ?? null) ? line.section : null} ask={ask} falling={i < SHOWN} />
             </li>
           ))}
+          <li aria-hidden role="presentation" className="reads-down" />
         </ol>
       </div>
     </div>
   );
 }
 
-function Row({ line, heading, ask }: { line: AuditLine; heading: string | null; ask: Props["ask"] }) {
+function Row({ line, heading, ask, falling }: { line: AuditLine; heading: string | null; ask: Props["ask"]; falling: boolean }) {
   const { verdict, label, parts } = line;
   const { icon: Icon, tone } = LOOK[verdict];
   const says = verdict === "refused" || line.denied || (verdict === "vague" && line.reason);
@@ -82,8 +86,8 @@ function Row({ line, heading, ask }: { line: AuditLine; heading: string | null; 
           {label && <span className="text-body">{label}: </span>}
           {parts.map((part, i) => {
             const { text, at, added } = part;
-            return at ? <mark key={i} className={cn("evidence text-inherit", markOf(verdict, part))}>{text}</mark>
-            : added && verdict !== "open" ? <s key={i} className="strike strike-in text-missing">{text}</s>
+            return at ? <mark key={i} className={cn("evidence found-in text-inherit", markOf(verdict, part))}>{text}</mark>
+            : added && verdict !== "open" ? <s key={i} className="strike strike-in text-missing">{falling ? <Falling text={text} /> : text}</s>
             : <span key={i}>{text}</span>;
           })}
         </p>
@@ -104,6 +108,18 @@ function Row({ line, heading, ask }: { line: AuditLine; heading: string | null; 
         </div>
       </div>
     </>
+  );
+}
+
+/** Made-up words. Each one stays, struck out, and a copy of it falls off the page. */
+function Falling({ text }: { text: string }) {
+  return text.split(/(\s+)/).map((word, i) =>
+    word.trim() === "" ? word : (
+      <span key={i} className="relative inline-block">
+        {word}
+        <span aria-hidden data-falls={word} style={{ "--w": i / 2, "--swing": `${i % 4 < 2 ? 7 + (i % 5) : -6 - (i % 5)}deg`, "--hinge": i % 4 < 2 ? "0%" : "100%" } as CSSProperties} className="falls text-missing after:content-[attr(data-falls)]" />
+      </span>
+    ),
   );
 }
 

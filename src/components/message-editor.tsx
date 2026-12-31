@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Link2, MessagesSquare, ScanSearch } from "lucide-react";
+import { CircleAlert, FileSearch, Link2, MessagesSquare, ScanSearch } from "lucide-react";
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,11 +26,13 @@ interface Props {
   onSample: (sample: Sample) => void;
   /** Goes back to the reviewed message. Left out before the first review, when there is nothing to go back to. */
   onClose?: () => void;
+  /** Opens the check of a brief that another AI wrote. Left out once there is a review, where the menu has it. */
+  onAudit?: () => void;
   className?: string;
 }
 
 /** The box for the client's message. It opens the workspace, and later takes the place of the message it changes. */
-export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onSubmit, onSample, onClose, className }: Props) {
+export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onSubmit, onSample, onClose, onAudit, className }: Props) {
   const excess = draft.length - MAX_INPUT_CHARS;
   const over = excess > 0;
   const empty = !draft.trim();
@@ -98,7 +100,13 @@ export function MessageEditor({ draft, piiOn, names, proof, error, onChange, onS
           Review Brief
         </Button>
         <p className="text-muted-foreground max-lg:hidden">or press Ctrl+Enter</p>
-        <p id="char-count" className={cn("measure ml-auto", over ? "font-medium text-missing" : "text-muted-foreground", draft.length < MAX_INPUT_CHARS * 0.8 && "sr-only")}>
+        {onAudit && (
+          <Button variant="ghost" onClick={onAudit} className="ml-auto h-11 px-2.5 text-body max-sm:ml-0 max-sm:w-full">
+            <FileSearch aria-hidden />
+            Check another AI’s brief
+          </Button>
+        )}
+        <p id="char-count" className={cn("measure", !onAudit && "ml-auto", over ? "font-medium text-missing" : "text-muted-foreground", draft.length < MAX_INPUT_CHARS * 0.8 && "sr-only")}>
           {draft.length.toLocaleString("en-US")} / {MAX_INPUT_CHARS.toLocaleString("en-US")}
         </p>
       </div>
