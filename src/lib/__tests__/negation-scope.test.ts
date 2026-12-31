@@ -33,6 +33,17 @@ describe("wording that rules something out", () => {
   ])("is not found in: %s", (text, claim) => expect(verdict(text, claim)).toBe("passed"));
 });
 
+describe("a heading that leaves out what stands below it", () => {
+  it.each(["Out of scope:", "Not included:", "Not needed:", "Excluded:", "Exclusions:", "Exclusion:"])("%s", (heading) => {
+    const text = `We need a school site with a photo gallery.\n\n${heading}\n- Mobile app\n- Parent portal`;
+    expect([verdict(text, "Mobile app"), verdict(text, "Parent portal"), verdict(text, "photo gallery")]).toEqual(["negated", "negated", "passed"]);
+  });
+
+  it("does not take the word for a heading inside a sentence", () => {
+    expect(verdict("Our policy page lists exclusions and a contact form.", "contact form")).toBe("passed");
+  });
+});
+
 describe("a cue with its own object", () => {
   it.each([
     ["I want login and online payments, but not a mobile app.", "online payments", "mobile app"],

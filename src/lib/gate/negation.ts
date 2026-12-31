@@ -61,7 +61,7 @@ const CUES = new RegExp(
       "(?:keep|kept|leav(?:e|ing)|left) (?:[\\p{L}-]+ ){1,4}(?:out|off|away)", "(?:want|like) (?:[\\p{L}-]+ ){1,4}gone",
       `(?<!${CAN_NOT} (?:live|do|manage|cope|work|open|run|launch|function|survive) )without(?! (?:fail|delay|doubt|question)(?![\\p{L}]))`, "skip(?:ping)?", "exclud(?:e|es|ed|ing)", "avoid(?:ing)?",
       "never(?! (?:had|been|done|used|tried|owned|made|built|run|hired|ordered)(?![\\p{L}])[^.!?\\n]{0,60}(?<![\\p{L}])before(?![\\p{L}]))", "except", "zero (?:interest|need|use|plans?|desire)", "(?<!(?<![\\p{L}])(?:kids|children|we|they|people|staff|students|pupils|guests|tenants|parents|customers|everyone|everybody) )(?:is|are) out(?! (?:of|on|in|now|there|here|soon|today))",
-      `${MOVES} from(?! (?:the )?\\d)`, "minus(?! \\d)", "out of scope", "leave out", "instead of",
+      `${MOVES} from(?! (?:the )?\\d)`, "minus(?! \\d)", "out of scope", "exclusions?(?=\\s*:)", "leave out", "instead of",
       // Romanised Hindi, as in "online payment nahi chahiye", "blog mat daalna" and "blog ke bina".
       "nah?[ie]e?n?(?= )", "nahi", "nahin", "nhi", `mat(?= ${DO_IT}(?![\\p{L}]))`, "(?<=k[ei] )bina", "chh?od(?:d?o| do| dena| dijiye)", "rehne (?:do|dein|dijiye)", "hata(?:o| do| dena| dijiye)", "rather than", "neither", "nor",
     ].join("|") +

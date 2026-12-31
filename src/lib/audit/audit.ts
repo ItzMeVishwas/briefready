@@ -4,7 +4,7 @@ import { createGate } from "../gate/verifier";
 import { maskPII, unmaskText } from "../pii/masker";
 import { scanAmbiguity } from "../scanner/ambiguity";
 import type { Span } from "../schema";
-import { claimsIn, type Claim } from "./claims";
+import { claimsIn, OUT, type Claim } from "./claims";
 import { clash, figuresIn, tokensOf, type Token } from "./words";
 
 /**
@@ -67,7 +67,6 @@ export interface Audit {
 export const MOST_AUDITED = 120;
 
 const OPEN = /\b(?:to be (?:confirmed|determined|decided|agreed|defined|discussed)|tb[acd]|not (?:yet )?(?:specified|provided|mentioned|stated|given|known|decided|confirmed)|unknown|unspecified)\b/i;
-const OUT = /\b(?:out[- ]of[- ]scope|not (?:be )?(?:included|needed|required|part of)|exclu(?:ded|sions?)|leave out|left out)\b/i;
 const NO = /\b(?:no|not|without|never|don['\u2019]?t|excludes?|excluding|skips?|avoids?)\b/i;
 /** After a comma, these start something new: "No blog please, budget is 40,000". "No blog, online shop or forum" goes on. */
 const NEW_CLAUSE = /(?:[,:(]|\s-|[\u2013\u2014])(?=[^,:(\u2013\u2014]*$)[^,]*\b(?:is|are|was|be|we|i|it|need|needs|want|wants|have|has|will|would|can|could|should|must|let['\u2019]?s|make|add|use|keep|just|only)\b|\bbut\b/i;
@@ -95,6 +94,12 @@ export function auditBrief(message: string, draft: string, { names = [] }: { nam
   const figures = checked.flatMap((result) => result.figures).filter((f) => !seen.has(f.toLowerCase()) && seen.add(f.toLowerCase()));
   return { lines, counts, figures, left: Math.max(0, claims.length - MOST_AUDITED) };
 }
+
+/** With the letters and digits stuck to it: the client wrote "25000rs", and half a word is no quote. */
+const whole = (text: string, [start, end]: Span): Span => {
+  const before = text.slice(0, start).match(/[\p{L}\p{N}]+$/u)?.[0].length ?? 0;
+  return [start - before, end + (text.slice(end).match(/^[\p{L}\p{N}]+/u)?.[0].length ?? 0)];
+};
 
 /** Reads lines against one message, which is prepared only once. */
 function reader(message: string) {
@@ -147,7 +152,7 @@ function reader(message: string) {
       if (!best || length > best.length) best = { last, from, to, length };
     }
     if (!best) return null;
-    const found = { first, last: best.last, ...judge([written[best.from].start, written[best.to].end]) };
+    const found = { first, last: best.last, ...judge(whole(message, [written[best.from].start, written[best.to].end])) };
     // "No online ordering" says nothing about "Online payments". There the client's word goes on to something else.
     const goesOn = (all: Token[], i: number, source: string) => i + 1 < all.length && !all[i + 1].small && /^\s+$/.test(source.slice(all[i].end, all[i + 1].start));
     // Where the line repeats the "no" as well, it says what the client says.

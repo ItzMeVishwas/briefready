@@ -335,10 +335,35 @@ describe("a brief from another AI, written its own way", () => {
     ["The deck is due Monday 10am.", "Due: Monday 10 AM"],
     ["We open on 14th February.", "Launch: 14 February"],
     ["It has a 3D tour.", "3D tour"],
+    ["Budget is 25000rs.", "Budget: ₹25,000"],
+    ["Budget 2000usd max.", "Budget: $2,000"],
+    ["Need it in 2weeks.", "Timeline: 2 weeks"],
+    ["About 5pages.", "5 pages"],
+    ["Reply within 24hrs.", "24 hours"],
   ])("does not cut a number from the letters that belong to it: %s, %s", (message, line) => {
     const { lines, figures } = auditBrief(message, line);
     expect(figures).toEqual([]);
     expect(lines[0].missing.join()).not.toMatch(/\d/);
+  });
+
+  it.each([
+    ["a sentence", "Out of scope:\n- Mobile app\n- Parent portal\n\nContent will be provided by the school in Word files."],
+    ["a sentence under a title", "## Out of scope\n\n- Mobile app\n- Parent portal\n\nContent will be provided by the school in Word files."],
+    ["a named line", "Not required:\n- Mobile app\n- Parent portal\n\nContent: Content will be provided by the school in Word files."],
+    ["a new title", "Out of scope:\n- Mobile app\n- Parent portal\n\n**Content**\nContent will be provided by the school in Word files."],
+  ])("does not carry a list of what is left out into %s after it", (_, draft) => {
+    const message = "We need a site for our school.\n\nNot required at this stage:\n- Mobile app\n- Parent portal\n\nContent will be provided by the school in Word files.";
+    const { lines } = auditBrief(message, draft);
+    expect(lines.map(({ text, verdict, denied }) => [text, verdict, denied])).toEqual([
+      ["Mobile app", "found", false],
+      ["Parent portal", "found", false],
+      ["Content will be provided by the school in Word files.", "found", false],
+    ]);
+  });
+
+  it("keeps a list together that has empty lines between its points", () => {
+    const { lines } = auditBrief("We need a blog and a shop.", "Out of scope:\n\n- Blog\n\n- Shop");
+    expect(lines.map(({ denied }) => denied)).toEqual([true, true]);
   });
 
   it("still holds it against a brief that keeps the wish and drops the no", () => {

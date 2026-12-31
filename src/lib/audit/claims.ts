@@ -13,6 +13,8 @@ export interface Claim {
 
 /** A brief that comes out of a chat has talk around it, which claims nothing. */
 const TALK = /^(?:(?:hello|hi|hey|thanks|thank you)(?![\p{L}-]| (?:page|screen|message|email|note)s?(?![\p{L}]))|(?:how|what) (?:can|would|do|should) (?:i|you)(?![\p{L}])|sure|certainly|absolutely|of course|great|happy to|here(?:['\u2019]s| is| are)\b|let me know|feel free|would you like|do you want|i(?:['\u2019]ve| have|['\u2019]d| hope| can)\b|please (?:let me|review)|if you(?:['\u2019]d| would| want| need))/iu;
+/** Says that something is left out. */
+export const OUT = /\b(?:out[- ]of[- ]scope|not (?:be )?(?:included|needed|required|part of)|exclu(?:ded|sions?)|leave out|left out)\b/i;
 const RULE = /^[\s|:=_*~\-\u2013\u2014]+$/;
 const MARKER = /^(?:[-*+\u2022\u25aa\u25e6\u2013]|\(?\d{1,2}[.)]|\(?[a-z][.)])\s+(?:\[[ x]\]\s+)?/i;
 /** Emoji and other marks in front of the first word. */
@@ -69,6 +71,8 @@ export function claimsIn(draft: string): Claim[] {
       section = bare;
       return;
     }
+    // A list of what is left out is over when text follows it after an empty line.
+    if (section && OUT.test(section) && !heading && !MARKER.test(row) && rows[i - 1] === "" && MARKER.test(rows.slice(0, i).findLast((before) => before !== "") ?? "")) section = null;
     const [, name, rest] = plain.match(/^([^:]{2,40}):\s+(.+)$/) ?? [];
     const label = name && titled(name) ? name : null;
     const text = label ? rest : bare;

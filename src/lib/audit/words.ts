@@ -1,5 +1,5 @@
-/** Words, numbers and the labels that stand in for private details. */
-const WORD = /\[(?:EMAIL|PHONE|NAME)_\d+\]|[$\u20ac\u00a3\u20b9]?\d+(?:[.,]\d+)*(?:%|\s?(?:k|lakhs?|lacs?|crores?|thousand|million|am|pm)(?![\p{L}\p{N}])|\p{L}+)?|[\p{L}\p{M}]+(?:['\u2019]\p{L}+)*/giu;
+/** Words, numbers and the labels that stand in for private details. Only a few letters belong to a number: "14th", "10am", "3D". A unit does not: "2weeks" is "2 weeks". */
+const WORD = /\[(?:EMAIL|PHONE|NAME)_\d+\]|[$\u20ac\u00a3\u20b9]?\d+(?:[.,]\d+)*(?:%|\s?(?:k|lakhs?|lacs?|crores?|thousand|million|am|pm)(?![\p{L}\p{N}])|(?:st|nd|rd|th|d)(?![\p{L}\p{N}]))?|[\p{L}\p{M}]+(?:['\u2019]\p{L}+)*/giu;
 
 /** What the word or letter behind an amount multiplies it by: "25k", "1.5 lakh". */
 const TIMES: Array<[RegExp, number]> = [[/\d\s?(?:k|thousand)$/i, 1e3], [/\d\s?(?:lakhs?|lacs?)$/i, 1e5], [/\d\s?crores?$/i, 1e7], [/\d\s?million$/i, 1e6]];
