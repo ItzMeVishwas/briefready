@@ -104,7 +104,8 @@ export function StoryCanvas({ phrases, beats, beat, guesses, gone, tried, seen, 
       let hurried = false;
       const follow = () => {
         const on = wide && gone.get() > HURRY;
-        turn({ gone: gone.get(), tried: tried.get(), seen: seen.get() });
+        // A small stage scrolls away with the page and shows nothing after the opening, so nothing has to leave it.
+        turn({ gone: wide ? gone.get() : 0, tried: tried.get(), seen: seen.get() });
         if (on && !hurried) stage.seek(1, started);
         hurried = on;
         stage.wake();

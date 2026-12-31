@@ -49,7 +49,7 @@ export function Overlay({ open, onClose, title, description, placement, children
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={BACKDROP} />
-        <Dialog.Content {...returnFocus} className={cn(SURFACE, "lit flex flex-col", PLACEMENT[placement])}>
+        <Dialog.Content {...returnFocus} className={cn(SURFACE, "lit flex flex-col low:overflow-y-auto", PLACEMENT[placement])}>
           <Glass />
           <div className="relative flex items-start gap-4 border-b px-5 py-4">
             <div className="mr-auto min-w-0">
@@ -63,7 +63,7 @@ export function Overlay({ open, onClose, title, description, placement, children
             </Dialog.Close>
           </div>
           {/* Focusable, so it can be scrolled with the arrow keys when nothing inside takes focus. */}
-          <div tabIndex={0} role="group" aria-label={title} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">{children}</div>
+          <div tabIndex={0} role="group" aria-label={title} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 low:flex-none low:overflow-visible focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -7,11 +7,21 @@ const CHECKLIST_DIMENSIONS: DimensionId[] = ["deliverables", "features", "conten
 export const SAYS_NO = /^(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never)\b/i;
 
 export const NOT_INCLUDED = "Not included: ";
+/** "Don't change the logo": it is very much part of the site, only nobody touches it. */
+export const STAYS = "Stays as it is: ";
+const LEADS = [NOT_INCLUDED, STAYS];
+
+/** What a line rules out, without the words in front that say so. Null when it rules nothing out. */
+export const ruledOutBy = (line: string): string | null => {
+  const lead = LEADS.find((l) => line.startsWith(l));
+  return lead ? line.slice(lead.length) : null;
+};
+export const exclusionLine = (words: string, stays?: boolean) => (SAYS_NO.test(words) ? words : (stays ? STAYS : NOT_INCLUDED) + words);
 
 /** An exclusion the user confirmed must read as one, never as something to build. */
-export function itemText({ label, exclusionFlag }: Pick<ReviewItem, "label" | "exclusionFlag">): string {
+export function itemText({ label, exclusionFlag, stays }: Pick<ReviewItem, "label" | "exclusionFlag"> & { stays?: boolean }): string {
   if (!label) return "";
-  return exclusionFlag && !SAYS_NO.test(label) ? NOT_INCLUDED + label : label;
+  return exclusionFlag ? exclusionLine(label, stays) : label;
 }
 
 const confirmed = (items: ReviewItem[]) => items.filter((i) => i.status === "Confirmed" && i.label);

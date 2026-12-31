@@ -24,7 +24,7 @@ const REPAIR_OR_MOVE = new RegExp(
 );
 const THING =
   "system|platform|portal|tool|software|site|page|video|trailer|tracker|spreadsheet|calculator|flyer|leaflet|poster|banner|presentation|pitch deck|illustrations?|infographic|plugin|extension|invitations?|" +
-  "films?|reels|(?:pitch |investor )?deck|(?:menu|box|boxes|label|packaging|invitation|t-?shirt|brand|sari|cover) design|headshots|portraits?|case stud(?:y|ies)|voice[- ]?over|podcast|stickers?|mood ?boards?|animation|jingle|resume|newsletter|articles|show ?reel|menu cards?";
+  "films?|reels|(?:pitch |investor )?deck|(?:menu|box|boxes|label|packaging|invitation|t-?shirt|brand|sari|cover) design|headshots|portraits?|case stud(?:y|ies)|voice[- ]?over|podcast|stickers?|mood ?boards?|animation|jingle|resume|newsletter|articles|show ?reel|menu cards?|livery|(?:van|car|vehicle|truck|bus|window|shop ?front) (?:wraps?|graphics|livery|signs?|signage)|signage|uniforms?";
 /** "Investor deck, 12 slides", "Headshots for 22 staff": a message that opens with the thing itself. */
 const OPENS_WITH = new RegExp(
   `^\\s*(?:(?:hi|hello|hey|good (?:morning|afternoon|evening|day)|morning)(?![\\p{L}])[^.,!?\\n]{0,20}[.,!?]\\s*)?((?:(?!(?:i|we|you|my|our|the|this|that|it|old|please|pls|need|needs|want|can|could|and|no|not|is|are|for|of|to|your|about)(?![\\p{L}]))[\\p{L}'\\u2019-]+ ){0,3}?(?:${THING}))(?= for (?!sale)|\\s*(?:[,.\\n]|$))`,

@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { inventedFor } from "@/lib/redteam/invented";
 import { briefRows, type WorkspaceState } from "@/lib/workspace/state";
 import { Overlay } from "./overlay";
-import { AddedByYou, StatusBadge, ToBeConfirmedBadge } from "./status-badge";
+import { AddedByYou, SettledByYou, StatusBadge, ToBeConfirmedBadge } from "./status-badge";
 
 export function InventedDrawer({ open, onClose, state }: { open: boolean; onClose: () => void; state: WorkspaceState }) {
   return (
@@ -68,7 +68,7 @@ function Comparison({ state, text }: { state: WorkspaceState; text: string }) {
                 ) : (
                   <>
                     <span className="break-words whitespace-pre-line text-foreground">{row.text}</span>
-                    {row.byUser ? <AddedByYou /> : <StatusBadge status="Confirmed" />}
+                    {row.added ? <AddedByYou /> : row.byUser ? <SettledByYou /> : <StatusBadge status="Confirmed" />}
                   </>
                 )}
               </dd>

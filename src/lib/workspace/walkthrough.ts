@@ -15,6 +15,8 @@ export interface OpenPoint {
   why: string;
   /** The client says they do not have it. */
   lacking: boolean;
+  /** The client wants it kept as it is. */
+  stays: boolean;
   /** What the client would be asked, or null when there is nothing to ask. */
   question: Question | null;
   decision: "open" | "asked" | "settled";
@@ -44,6 +46,7 @@ export function openPoints(state: WorkspaceState): OpenPoint[] {
           ? `The AI claimed \u201c${blockedClaim}\u201d. The message does not say that.`
           : item.exclusionFlag ? item.reason! : (vague?.risk ?? item.reason ?? "Mentioned, but not specific enough to build from."),
         lacking: item.reason === NOT_YET,
+        stays: item.stays === true,
         question: questionFor({ ...state, overrides: {} }, id),
         decision: settled ? "settled" : state.asked.includes(id) ? "asked" : "open",
       };
@@ -60,9 +63,16 @@ export interface Choice {
 }
 
 /** The ways to decide a point. The first is the one that promises least. */
-export function choicesFor({ id, kind, question, lacking }: OpenPoint): Choice[] {
+export function choicesFor({ id, kind, question, lacking, stays }: OpenPoint): Choice[] {
   const ask: Choice[] = question ? [{ id: "ask", label: "Ask the client", means: question.text, action: { type: "ask", id } }] : [];
   const confirm = (excluded?: boolean): Action => ({ type: "override", id, status: "Confirmed", ...(excluded !== undefined && { excluded }) });
+  if (stays) {
+    return [
+      { id: "out", label: "Keep it as it is", means: "The brief will say that nobody changes it.", action: confirm(true) },
+      { id: "in", label: "Work on it too", means: "It goes into the brief as something to do.", action: confirm(false) },
+      ...ask,
+    ];
+  }
   if (kind === "exclusion") {
     return [
       { id: "out", label: "Leave it out", means: "The brief will say it is not included.", action: confirm(true) },

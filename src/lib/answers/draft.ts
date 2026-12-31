@@ -1,4 +1,4 @@
-import { NOT_INCLUDED, SAYS_NO } from "../composer/brief";
+import { exclusionLine } from "../composer/brief";
 import { firstAsked } from "../composer/questions";
 import { DIMENSIONS } from "../dimensions";
 import type { Clarity, ClarityState } from "../workspace/clarity";
@@ -23,8 +23,8 @@ export function dayInWords(value: string): string | null {
   return day && !Number.isNaN(day.getTime()) ? DAY.format(day) : null;
 }
 
-export const choiceWords = (choice: "in" | "out", saysNo: boolean) =>
-  saysNo ? (choice === "out" ? "That is right" : "This has changed") : choice === "out" ? "Leave it out" : "Include it";
+export const choiceWords = (choice: "in" | "out", saysNo: boolean, stays?: boolean) =>
+  stays ? (choice === "out" ? "Keep it as it is" : "Work on it too") : saysNo ? (choice === "out" ? "That is right" : "This has changed") : choice === "out" ? "Leave it out" : "Include it";
 
 /** The answer as it will be sent, or an empty text. */
 export function answerText(question: AskQuestion, draft: Draft): string {
@@ -49,9 +49,9 @@ export function replyOf(ask: Ask, draft: Draft): Reply | null {
   const answers = ask.questions.flatMap((q): Reply["answers"] => {
     const common = { id: q.id, question: q.text };
     if (q.form === "choice") {
-      return q.things.flatMap(({ words, no }, i) => {
+      return q.things.flatMap(({ words, no, stays }, i) => {
         const choice = draft[thingKey(q.id, i)];
-        return choice === "in" || choice === "out" ? [{ ...common, text: choiceWords(choice, no), thing: words, choice }] : [];
+        return choice === "in" || choice === "out" ? [{ ...common, text: choiceWords(choice, no, stays), thing: words, choice }] : [];
       });
     }
     const text = answerText(q, draft);
@@ -66,7 +66,7 @@ const quotedIn = (question: string) => question.match(/"[^"]*"(?:(?:, | and )"[^
 /** The line an answer adds to the brief. */
 export const lineOf = ({ id, text: question }: AskQuestion, text: string) => answerLine(firstAsked(id), question, text, { words: quotedIn(question) });
 
-const thingLine = (words: string, choice: string) => (choice === "in" ? words : SAYS_NO.test(words) ? words : NOT_INCLUDED + words);
+const thingLine = (words: string, choice: string, stays?: boolean) => (choice === "in" ? words : exclusionLine(words, stays));
 
 export interface SoFar {
   clarity: Clarity;
@@ -86,10 +86,10 @@ export function briefSoFar(ask: Ask, draft: Draft): SoFar {
         return [{ progress, extra: q.extra, lines: progress === "clear" ? [lineOf(q, answerText(q, draft))] : [] }];
       }
       // One question can ask about things of several parts.
-      const things = q.things.map(({ words, part = q.part }, i) => ({ words, part, choice: draft[thingKey(q.id, i)] }));
+      const things = q.things.map(({ words, stays, part = q.part }, i) => ({ words, stays, part, choice: draft[thingKey(q.id, i)] }));
       const here = things.filter((t) => t.part === id);
       // They are read together, under the question's own part, unless that would leave another part without a line.
-      const shown = things.filter((t) => (says(t.part) ? q.part : t.part) === id).flatMap((t) => (t.choice ? [thingLine(t.words, t.choice)] : []));
+      const shown = things.filter((t) => (says(t.part) ? q.part : t.part) === id).flatMap((t) => (t.choice ? [thingLine(t.words, t.choice, t.stays)] : []));
       return here.length + shown.length === 0 ? [] : [{ progress: here.every((t) => t.choice) ? "clear" : "empty", lines: shown }];
     });
     const own = asked.flatMap((q) => q.lines);

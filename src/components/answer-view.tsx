@@ -196,13 +196,13 @@ function Field({ question, draft, onSet }: { question: AskQuestion; draft: Draft
   if (form === "choice") {
     return (
       <ul className="space-y-3">
-        {things.map(({ words, no }, i) => (
+        {things.map(({ words, no, stays }, i) => (
           <li key={words} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card p-3 pl-4">
             <span className="min-w-0 font-client text-xl text-foreground">{`\u201c${words}\u201d`}</span>
             <Segmented
               name={thingKey(id, i)}
               label={words}
-              options={(["out", "in"] as const).map((choice) => ({ id: choice as string, content: choiceWords(choice, no) }))}
+              options={(["out", "in"] as const).map((choice) => ({ id: choice as string, content: choiceWords(choice, no, stays) }))}
               value={draft[thingKey(id, i)] ?? ""}
               onChange={(choice) => onSet({ [thingKey(id, i)]: choice }, true)}
               className="max-sm:w-full"
@@ -306,7 +306,7 @@ function SendBack({ ask, draft, headingRef, onEdit }: { ask: Ask; draft: Draft; 
         {!reply ? "Nothing is answered yet" : answered === ask.questions.length ? "That is everything. Send it back" : `${answered} of ${ask.questions.length} answered. Send them back`}
       </h1>
       <p className="mt-3 max-w-[58ch] text-base leading-relaxed text-body">
-        {reply ? "Copy your answers and paste them where you got this link. This page cannot send anything by itself." : "Go back to a question, or close this page. Nothing was sent."}
+        {reply ? (mine ? "You are trying this out as your client. Your client copies the answers and sends them back to you. You can put yours straight into the workspace." : "Copy your answers and paste them where you got this link. This page cannot send anything by itself.") : "Go back to a question, or close this page. Nothing was sent."}
       </p>
       {reply && (
         <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -326,7 +326,7 @@ function SendBack({ ask, draft, headingRef, onEdit }: { ask: Ask; draft: Draft; 
           const state = progressOf(q, draft);
           const Icon = { clear: CircleCheck, open: CircleHelp, empty: CircleDashed }[state];
           const text = q.form === "choice"
-            ? q.things.flatMap(({ words, no }, k) => (draft[thingKey(q.id, k)] ? [`${words}: ${choiceWords(draft[thingKey(q.id, k)] as "in" | "out", no).toLowerCase()}`] : [])).join(", ")
+            ? q.things.flatMap(({ words, no, stays }, k) => (draft[thingKey(q.id, k)] ? [`${words}: ${choiceWords(draft[thingKey(q.id, k)] as "in" | "out", no, stays).toLowerCase()}`] : [])).join(", ")
             : answerText(q, draft);
           return (
             <li key={q.id} className="border-b">

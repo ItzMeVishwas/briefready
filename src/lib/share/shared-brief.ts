@@ -1,5 +1,5 @@
 import { z } from "../zod";
-import { itemText, NOT_INCLUDED, SAYS_NO } from "../composer/brief";
+import { itemText, ruledOutBy, SAYS_NO } from "../composer/brief";
 import { hider } from "../composer/proof-report";
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";
 import { normalizeText } from "../gate/normalize";
@@ -119,11 +119,11 @@ const same = (a: string, b: string) => normalizeText(a).norm.trim() === normaliz
 function prove(message: string, gate: Gate, dimension: DimensionId, { text, at, to }: SharedBrief["parts"][number]["lines"][number]): Proof {
   if (!at) return to ? "answer" : "sender";
   if (at[1] > message.length || at[0] >= at[1] || cutsWord(message, at)) return "not found";
-  const prefixed = text.startsWith(NOT_INCLUDED);
-  const claim = prefixed ? text.slice(NOT_INCLUDED.length) : text;
+  const ruledOut = ruledOutBy(text);
+  const claim = ruledOut ?? text;
   if (!same(labelFromQuote(message.slice(...at)), labelFromQuote(claim))) return "not found";
   const { exclusionFlag } = gate.verifySpan(dimension, at);
-  if (prefixed) return exclusionFlag ? "found" : "not found";
+  if (ruledOut !== null) return exclusionFlag ? "found" : "not found";
   return exclusionFlag && !SAYS_NO.test(claim) ? "ruled out" : "found";
 }
 

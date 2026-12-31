@@ -172,7 +172,7 @@ Today's closest features do less. The answer link only takes answers to the ques
 | Answer link | Your message to the client can carry a link. It opens a page that asks one question at a time and shows the brief filling up. No account is needed. |
 | QR code | Shows the answer link as a code for a phone's camera, for a client who sits next to you. It is drawn in the browser, so the link goes to no other service. It appears when the link is short enough to scan, up to 1,400 characters. |
 | Reminder | A short, friendly message to copy for a client who has not answered, with the number of open questions and the link. Without the link, it repeats the three that matter most. The app never sends it. |
-| Vague answers come back | The rules that read the message also read the client's answer as they type. "Soon" is asked for a date, and "something modern" for an example, before it ever reaches you. So are a question back, a bare date where none was asked for, and a word or two that name nothing from a project. |
+| Vague answers come back | The rules that read the message also read the client's answer as they type. "Soon" is asked for a date, and "something modern" for an example. A question back, "whatever works", a bare date where none was asked for, and a word or two that name nothing from a project get the same treatment. The client sees it while still on the page, and whatever is sent anyway stays `Unclear`. |
 | Answers as proof | The client's answers come back in a second link. You see each one against its question before you add it. In the brief it is marked as the client's answer, never as a quote from the message, and a vague one stays `Unclear`. |
 | Live reading | While you type or paste, the built-in rules fill in the seven parts beside the box. This happens in your browser, before anything is sent. |
 | Open points | Everything the gate could not confirm, one at a time, with the client's words lit in the message and the reason it is open. Keys 1 to 3 choose, arrows move. |
@@ -204,7 +204,7 @@ These features run in the browser. None of them calls an AI model.
 | Evidence map | The whole message as one strip, showing which parts are quoted. Point at it for the share. |
 | X-Ray | Dims everything in the message that no review item quotes and no vague term marks. |
 | Generic AI Diff | Typical guesses beside the verified brief. The guesses are examples written for this app, not output from another AI, and each one is checked live against the message. |
-| Readiness verdict | How many of the seven parts are settled or partly settled, "Ready to price" once all of them are, and a jump to the questions that close them. |
+| Readiness verdict | How many of the seven parts are settled or partly settled, "Ready to price" once all of them are (without an AI it says "Check it against the message" instead, because the built-in rules can miss a detail), and a jump to the questions that close them. |
 | Brief citations | A quote mark beside each proven brief line. Point at it to light up the words. |
 | Attack lab with your own claim | Type anything the client never said and select **Test Against Gate**. The answer says whether it was blocked, held or found, and why. |
 | Proof report | One copy of the brief with every quote, its position and the checks it passed, plus the engine, the time and a SHA-256 fingerprint of the message. Personal details stay as tokens while PII Guard is on. |
@@ -245,7 +245,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 2,456 tests in 91 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,503 tests in 92 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
@@ -270,7 +270,7 @@ An AI security agent attacked the app on the night of 30 December 2026. It repor
 - **Type.** Schibsted Grotesk for the interface, Newsreader for the client's own words, and Martian Mono for measurements. So it is always clear who is speaking.
 - **Motion has a job.** Lines of the brief that changed light up when you open it, because a change that happens out of sight is missed. On a phone, questions and open points can be swiped, and a card that cannot go further pulls back. The stages of a review show real counts, with no pretended waiting. The page never takes over the scrolling.
 - **Reduced motion.** With that setting on, scenes stand still and nothing slides or springs.
-- **Access.** The whole path works from the keyboard, focus stays visible, and buttons on phones are at least 44 pixels high. Every screen is scanned with axe in both themes and at several sizes.
+- **Access.** The whole path works from the keyboard, focus stays visible, and buttons on phones are at least 44 pixels high. The pages stay readable at 400% zoom and with wider text spacing. Every screen is scanned with axe in both themes and at several sizes.
 
 ## Known limits
 

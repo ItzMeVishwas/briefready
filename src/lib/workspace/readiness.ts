@@ -1,3 +1,4 @@
+import { itemText } from "../composer/brief";
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";
 import { RULES_ONLY_ENGINE } from "../fallback/rulesOnly";
 import { scopeClarity } from "./clarity";
@@ -10,6 +11,8 @@ export interface Readiness {
   total: number;
   /** Questions ticked for the message to the client. */
   questions: number;
+  /** No AI has read the message. The built-in rules know common wording only, so a detail may be missing without a word. */
+  byRules: boolean;
 }
 
 /** Whether the work can be priced from the brief yet. Every part must be settled. */
@@ -20,6 +23,7 @@ export function readiness(state: WorkspaceState): Readiness {
     open: total - settled,
     total,
     questions: questionRows(state).filter((q) => q.included).length,
+    byRules: state.reviewed?.response.telemetry.engine === RULES_ONLY_ENGINE,
   };
 }
 
@@ -48,17 +52,16 @@ export interface Citation {
   line: number;
 }
 
-/** The proof behind each brief field. A line the user rewrote is theirs, so it cites nothing. */
+/** The proof behind each brief field. A line the user rewrote is theirs, so it cites nothing. The lines around it keep their proof. */
 export function briefCitations(state: WorkspaceState): Record<DimensionId, Citation[]> {
   const settled = effectiveItems(state).filter((i) => i.status === "Confirmed" && i.label);
   return Object.fromEntries(
     DIMENSION_IDS.map((id) => [
       id,
-      state.briefEdits[id] !== undefined
-        ? []
-        : settled
-            .filter((i) => i.dimension === id)
-            .flatMap((i, line) => (i.span ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
+      settled
+        .filter((i) => i.dimension === id)
+        .map((i, line) => ({ i, line: state.briefEdits[id] === undefined ? line : state.briefEdits[id].split("\n").findIndex((l) => l.trim() === itemText(i)) }))
+        .flatMap(({ i, line }) => (i.span && line >= 0 ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
     ]),
   ) as Record<DimensionId, Citation[]>;
 }

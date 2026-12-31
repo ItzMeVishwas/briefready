@@ -6,6 +6,8 @@
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 /* A laptop window: wide, but with little height left under the browser's own bars. */
 @custom-variant short (@media (width >= 80rem) and (height < 50rem));
+/* A phone held sideways, or a page at 400% zoom. Nothing but the steps may stay on screen there. */
+@custom-variant low (@media (height < 26rem));
 /* Room for a scene that stays in place while the page scrolls, and a reader who does not mind it. `story.tsx` asks the same. */
 @custom-variant pinned (@media (width >= 64rem) and (height >= 36rem) and (prefers-reduced-motion: no-preference));
 

@@ -12,7 +12,7 @@ import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
-import { LEFT_ALONE, LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
+import { labelFromQuote, LEFT_ALONE, LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
 import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
@@ -29,7 +29,7 @@ import { GatePill } from "./gate-pill";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
-import { AddedByYou, badgeClass, ClientsAnswer, ExclusionFlag, statusClass, StatusIcon, statusTone } from "./status-badge";
+import { AddedByYou, badgeClass, ClientsAnswer, ExclusionFlag, SettledByYou, statusClass, StatusIcon, statusTone } from "./status-badge";
 
 export type StatusFilter = "all" | Status;
 
@@ -304,7 +304,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
             </motion.span>
           )}
           {item.answer && <ClientsAnswer />}
-          {fromUser(item) && <AddedByYou />}
+          {fromUser(item) && (item.picked || item.label !== labelFromQuote(item.sourceQuote ?? "") ? <AddedByYou /> : <SettledByYou />)}
           {item.exclusionFlag && <ExclusionFlag />}
           {item.blockedClaim && (
             <span className={cn(badgeClass, statusClass("Missing"), "max-w-full whitespace-normal")}>
@@ -386,7 +386,12 @@ function StatusMenu({ item, dimension, onChoose, focusOnClose }: {
 }) {
   const flagged = item.exclusionFlag;
   const options: Array<{ status: Status; text: string; means: string; excluded?: boolean }> = [
-    ...(flagged
+    ...(item.stays
+      ? ([
+          { status: "Confirmed", text: "Confirmed: keep it as it is", means: "The client wants nobody to change it", excluded: true },
+          { status: "Confirmed", text: "Confirmed: work on it", means: "The client does want it changed", excluded: false },
+        ] as const)
+      : flagged
       ? ([
           { status: "Confirmed", text: "Confirmed: leave it out", means: "The client does not want it", excluded: true },
           { status: "Confirmed", text: "Confirmed: include it", means: "The client does want it", excluded: false },

@@ -28,7 +28,7 @@ export function askOf(state: WorkspaceState): Ask | null {
     const own = about.get(id) ?? [];
     const { form } = kindOf(firstAsked(id), text);
     const part = partOf(firstAsked(id), text, own);
-    const things = form === "choice" ? own.map((i) => ({ words: i.sourceQuote!, no: saysNo(i.sourceQuote!), ...(i.dimension !== part && { part: i.dimension }) })) : [];
+    const things = form === "choice" ? own.map((i) => ({ words: i.sourceQuote!, no: saysNo(i.sourceQuote!), ...(i.dimension !== part && { part: i.dimension }), ...(i.stays && { stays: true as const }) })) : [];
     const extra = own.length > 0 ? own.every((i) => i.status === "Confirmed") : id.startsWith("user-");
     return { id, text, form, part, things, ...(extra && { extra: true as const }) };
   });

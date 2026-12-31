@@ -22,7 +22,7 @@ function collect(state: WorkspaceState) {
     return {
       part: label,
       lines: (rewritten && !row.unresolved ? row.text.split("\n").filter((l) => l.trim()) : rewritten ? [] : proven.map(itemText)).map(hide),
-      addedByYou: rewritten || proven.some(fromUser),
+      addedByYou: row.added,
       fromAnswers: !rewritten && proven.some((i) => i.answer && !i.byUser),
       // A line the user rewrote settles its part, whatever the message left open.
       open: rewritten && !row.unresolved ? [] : own.filter((i) => i.status === "Unclear" && !i.exclusionFlag),

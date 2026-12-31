@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleDashed, CircleHelp, UserPen } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleHelp, UserCheck } from "lucide-react";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DimensionId } from "@/lib/dimensions";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { AnimatedNumber } from "./animated-number";
 
 export const CLARITY_LOOK: Record<ClarityState, { word: string; className: string; icon: typeof CircleCheck }> = {
   confirmed: { word: "Confirmed", className: "text-confirmed", icon: CircleCheck },
-  user: { word: "Added by you", className: "text-primary", icon: UserPen },
+  user: { word: "Settled by you", className: "text-primary", icon: UserCheck },
   unclear: { word: "Unclear", className: "text-unclear", icon: CircleHelp },
   missing: { word: "Missing", className: "text-missing", icon: CircleDashed },
 };

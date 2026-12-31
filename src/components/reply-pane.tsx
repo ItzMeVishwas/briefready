@@ -100,7 +100,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
           )}
           {link && (
             <Button asChild variant="ghost" className="ml-auto h-9 px-3 text-primary max-lg:h-11 max-sm:px-2">
-              <Link href={link.slice(link.indexOf("/answer"))} transitionTypes={TO_WORKSPACE} data-try-answers><span className="sm:hidden">Try It</span><span className="max-sm:hidden">Try It as Your Client</span><ArrowRight aria-hidden /></Link>
+              <Link href={link.slice(link.indexOf("/answer"))} transitionTypes={TO_WORKSPACE} data-try-answers>Try It as Your Client<ArrowRight aria-hidden /></Link>
             </Button>
           )}
         </div>

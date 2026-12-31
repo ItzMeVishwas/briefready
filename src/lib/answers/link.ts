@@ -23,7 +23,7 @@ const askSchema = z.strictObject({
         form: z.enum(["text", "date", "choice"]),
         part: z.enum(DIMENSION_IDS),
         /** The client's words that are in or out, for a choice. `no` when they already say no, as in "no blog". */
-        things: z.array(z.strictObject({ words: line, no: z.boolean(), /** When it belongs to another part than the question. */ part: z.enum(DIMENSION_IDS).optional() })).max(40),
+        things: z.array(z.strictObject({ words: line, no: z.boolean(), /** When it belongs to another part than the question. */ part: z.enum(DIMENSION_IDS).optional(), /** When they want it kept the way it is. */ stays: z.literal(true).optional() })).max(40),
         /** Asks for more about something that is clear already, so its part does not wait for the answer. */
         extra: z.literal(true).optional(),
       }),

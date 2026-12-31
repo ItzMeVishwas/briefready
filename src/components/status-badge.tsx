@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleDashed, CircleHelp, MessageCircleReply, UserPen, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, CircleHelp, MessageCircleReply, UserCheck, UserPen, type LucideIcon } from "lucide-react";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
 import type { Status } from "@/lib/schema";
 import { cn } from "@/lib/utils";
@@ -47,11 +47,22 @@ export const ToBeConfirmedBadge = () => (
   </span>
 );
 
+/** Words the user wrote. */
 export function AddedByYou() {
   return (
     <span className={cn(badgeClass, "border-border bg-recessed text-primary")}>
       <UserPen aria-hidden className="size-3.5" />
       Added by you
+    </span>
+  );
+}
+
+/** The user decided, and the words are still the client's. */
+export function SettledByYou() {
+  return (
+    <span className={cn(badgeClass, "border-border bg-recessed text-primary")}>
+      <UserCheck aria-hidden className="size-3.5" />
+      Settled by you
     </span>
   );
 }

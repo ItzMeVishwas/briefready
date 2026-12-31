@@ -50,7 +50,7 @@ export function Desk({ messages, shown, claim, reading, run, mark }: {
   const first = boxes.at(0);
 
   const { scrollYProgress } = useScroll({ target: box, offset: ["start end", "center center"] });
-  const lean = useTransform(scrollYProgress, [0, 1], [48, wide ? 15 : 9]);
+  const lean = useTransform(scrollYProgress, [0, 0.8, 1], wide ? [48, 21.6, 15] : [34, 0, 0]);
   const turn = useTransform(scrollYProgress, [0, 1], wide ? [-24, -11] : [0, 0]);
 
   // Letters are measured in a copy that is not tilted, because a tilted box has no useful edges.

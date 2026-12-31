@@ -32,6 +32,10 @@ const DO_IT = "(?:karna|karo|dalna|daalna|dalo|daalo|rakhna|banana|lagana|dena)"
 /** "We can't live without the booking part" asks for it twice over. */
 const CAN_NOT = "(?:can'?t|cannot|can not|couldn'?t)";
 
+/** "His no is 98450 11223", "no: +91 98450 11223": short for number. */
+const A_NUMBER = "(?:\\s?[:-]| is)? ?(?:\\[phone|\\+?\\d(?:[ -]?\\d){6,})";
+const WHOSE_NUMBER = "gst|pan|vat|phone|mobile|contact|whatsapp|order|invoice|account|serial|roll|reg|registration|house|flat|id|his|her|my|our|their|your|office|home|tel|cell";
+
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
   "(?<![\\p{L}\\p{N}])(?:" +
@@ -39,7 +43,7 @@ const CUES = new RegExp(
       `(?:don'?t|do not)(?! forget| rush| know(?![\\p{L}])| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
       `(?:doesn'?t|does not)(?!${NEED_TO_BE}|${FAULT})`, "won'?t", "will not",
       "(?:ha(?:ve|s)n'?t|ha(?:ve|s) not) got(?! (?:(?:[\\p{L}-]+ ){1,3}yet|(?:much |any |a lot of |enough )?(?:time|money))(?![\\p{L}]))",
-      "(?<!(?:wouldn'?t|would not|won'?t|couldn'?t) say )(?<!(?:gst|pan|vat|phone|mobile|contact|whatsapp|order|invoice|account|serial|roll|reg|registration|house|flat|id) )no(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)",
+      `(?<!(?:wouldn'?t|would not|won'?t|couldn'?t) say )(?<!(?<![\\p{L}])(?:${WHOSE_NUMBER}) )no(?!${A_NUMBER})(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)`,
       `not(?! (?:say no to|(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
       `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! say no to| (?:\\w+ )?more than|${BIG_JOB})`,
       `(?:can'?t|cannot)(?! (?:live|do|manage|cope|work|open|run|launch|function|survive) without| (?:wait|spend|pay|go)(?![\\p{L}])|${TIGHT}| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
@@ -311,7 +315,7 @@ const NOTHING_TO_BUILD =
   "(?:worry|worries|problems?|ideas?|rush|hurry|thanks?|issues?|doubts?|pressure|stress|limits?|preferences?|deadlines?|budget|clue|experience|trouble|delays?|time|money|need|way|one|matter|longer|more|less|fewer|later|earlier|than|further|surprises?|hidden|extra|fuss|frills|strings|anything|something|nothing|everything|much|many|too|very|really|it|that|this|them|those|these|you|me|us|him|her|people|to|be|being|is|are|not|if|any|such|big|fancy|exceptions?|questions?|changes?|break|compromise|cost|charge|fees?|access|(?!(?:booking|landing|pricing|shipping|billing|messaging|streaming|tracking|marketing|hosting|listing|rating|training)s?(?![\\p{L}]))[\\p{L}]+ing)(?![\\p{L}])";
 const REFUSES = new RegExp(
   "(?:^|[.!?;,:(]\\s*|\\n\\s*|(?<![\\p{L}])(?:and|but|so|with|also|we|i|please|pls)\\s+)" +
-    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want|include|add)|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
+    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want|include|add)|(?:we|i)(?:['\u2019](?:re|m)| are| am) not (?:doing|offering)(?! (?:well|great|good|badly|bad|ok(?:ay)?|business)(?![\\p{L}]))|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
     `((?:(?!${NOTHING_TO_BUILD})[\\p{L}][\\p{L}-]*(?: (?!(?:for|yet|at|right|please|pls|this|either|needed|required|necessary|thanks|now|because|since|as)(?![\\p{L}]))(?=[\\p{L}]))?){1,3})` +
     "(?=\\s+(?:for now|yet|at the moment|right now|please|pls|this time|either|needed|required|necessary|thanks)(?![\\p{L}])|\\s*(?:[.,;!?\\n)]|$))",
   "giu",

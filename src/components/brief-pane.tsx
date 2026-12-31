@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { changedLines } from "@/lib/workspace/changed-lines";
 import { scopeClarity } from "@/lib/workspace/clarity";
 import { briefCitations, readiness, type Citation } from "@/lib/workspace/readiness";
-import { briefDocument, briefRows, checklistRows, type WorkspaceState } from "@/lib/workspace/state";
+import { briefDocument, briefRows, checklistRows, isWrittenByHand, type WorkspaceState } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { AddRow } from "./add-row";
 import { ClarityRing } from "./clarity-ring";
@@ -23,7 +23,7 @@ import { CopyButton } from "./copy-button";
 import { EditableText } from "./editable-text";
 import { ListRow, ListSection } from "./list-section";
 import { Pane } from "./pane";
-import { AddedByYou, ClientsAnswer, ToBeConfirmedBadge } from "./status-badge";
+import { AddedByYou, ClientsAnswer, SettledByYou, ToBeConfirmedBadge } from "./status-badge";
 
 export const BRIEF_TITLE = "Project brief";
 
@@ -42,6 +42,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
 }) {
   const brief = useMemo(() => briefRows(state), [state]);
   const checklist = useMemo(() => checklistRows(state), [state]);
+  const byHand = useMemo(() => isWrittenByHand(state), [state]);
   const cited = useMemo(() => briefCitations(state), [state]);
   const verdict = useMemo(() => readiness(state), [state]);
   const clarity = useMemo(() => scopeClarity(state), [state]);
@@ -60,8 +61,8 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
       toolbar={
         <div data-ready={verdict.ready} className="flex w-full flex-wrap items-center gap-x-2">
           <ClarityRing clarity={clarity} onJump={onJump} />
-          {/* The count beside it already says what is open, so only the good news needs words. */}
-          <p role="status" className="text-body">{verdict.ready && "Ready to price"}</p>
+          {/* The count beside it already says what is open, so only the good news needs words. The rules can miss a detail, so they promise less. */}
+          <p role="status" className="text-body">{verdict.ready && (verdict.byRules ? "Check it against the message" : "Ready to price")}</p>
           <Button variant="ghost" onClick={onCompare} aria-label="Generic AI Diff: see what generic AI would invent" className="-mr-2 ml-auto h-9 px-2 text-body max-lg:h-10">
             <GitCompareArrows aria-hidden />
             Generic AI Diff
@@ -110,7 +111,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
               {(row.byUser || row.answers.length > 0) && (
                 <div className={cn("flex flex-wrap gap-1.5 px-2 pb-1", lines && "col-span-2")}>
                   {row.answers.length > 0 && <ClientsAnswer question={row.answers.map((a) => a.question).join(" ")} />}
-                  {row.byUser && <AddedByYou />}
+                  {row.added ? <AddedByYou /> : row.byUser && !row.unresolved && <SettledByYou />}
                 </div>
               )}
             </dd>
@@ -119,7 +120,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
         })}
       </dl>
       <p className="mt-4 max-w-[60ch] leading-relaxed text-muted-foreground">
-        Select a line to edit it. The numbers are where its proof sits in the client’s message.
+        Select a line to edit it. The mark beside it opens its proof in the client’s message.
       </p>
 
       <ListSection
@@ -140,7 +141,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
               <ListRow
                 name={`checklist item: ${row.text}`}
                 text={row.text}
-                byUser={row.byUser}
+                byUser={row.byUser && (byHand(row.text) || state.cited.some((c) => c.id === row.id))}
                 struck={row.done}
                 onSave={(text) => dispatch({ type: "editCheck", id: row.id, text })}
                 onRemove={() => dispatch({ type: "removeCheck", id: row.id })}

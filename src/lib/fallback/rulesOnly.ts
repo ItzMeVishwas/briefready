@@ -115,9 +115,14 @@ const WITHOUT_MODEL: Partial<Record<DimensionId, string[]>> = {
   ],
   constraints: [
     `(?<!budget (?:(?:of|is) )?)(?:(?:about|around|roughly|approx\\.?|up to) )?(?:\\d{1,3}(?:,\\d{3})+|\\d+)[ -]${COUNTED}(?: each)?`,
+    `${COUNT} rounds? of (?:changes|revisions|edits|feedback)`,
     "(?<!(?:rs|inr) )a[3-6](?:,? (?:double[- ]sided|single[- ]sided|both sides|portrait|landscape))?", "(?:srt|svg|png|pdf|jpe?g|psd|eps|mp4|mp3|wav|vector|source) files?", "print[- ]ready (?:pdfs?|files?|artwork)",
   ],
-  done: ["(?:approved|good to go) (?:when|once|if)[^.!?]{3,80}"],
+  done: [
+    "(?:approved|good to go) (?:when|once|if)[^.!?]{3,80}",
+    // "Once Karen has approved the proofs in writing we're done"
+    "(?:once|when|after|as soon as) [^.!?\\n]{8,80}?,? (?:we're|we are|it's|it is|you're|you are|that's|the (?:job|project|work) is) (?:all )?(?:done|finished|complete)(?=\\s*(?:[.,;!?\\n]|$))",
+  ],
 };
 
 /** What the client promises to hand over, such as "I will send the logo". */
@@ -141,12 +146,13 @@ export function rulesOnly(text: string, alone = false): Proposal[] {
       .sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
     const kept: typeof spans = [];
     for (const s of spans) if (!kept.some((k) => s[0] < k[1] && s[1] > k[0])) kept.push(s);
-    // A quote stands for every place it is found in, so once is enough.
+    // A quote stands for every place it is found in, so once is enough. "Flyers" in the subject and "a flyer" below are one thing.
+    const thing = (quote: string) => normal(quote).replace(/(?<=\p{L}{3})s$/u, "");
     const said = new Set<string>();
     return kept
       .sort((a, b) => a[0] - b[0])
       .map(([start, end]) => text.slice(start, end).trim())
-      .filter((quote) => !said.has(normal(quote)) && said.add(normal(quote)))
+      .filter((quote) => !said.has(thing(quote)) && said.add(thing(quote)))
       .map((quote): Proposal => ({ dimension, claim: quote, status: "Confirmed", sourceQuote: quote }));
   });
   const promised = proposals.filter((p) => p.dimension === "responsibilities" && SUPPLIES.test(p.sourceQuote!));

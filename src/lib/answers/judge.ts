@@ -26,9 +26,12 @@ const UNDECIDED =
 const LEFT_TO_YOU = /\b(?:up to (?:you|u)|(?:you|u) decide(?! (?:on|about|the|which|whether)\b)|(?:your|ur) (?:call|choice)|whatever (?:you|u) (?:think|like|suggest|want|prefer|feel)|as (?:you|u) (?:like|think|want)|surprise (?:me|us)|(?:aap|tum) (?:hi )?(?:decide|dekh|bata))\b|^(?:(?:you|u) (?:can )?(?:choose|pick))[\s.!]*$/i;
 /** "When it looks good": nobody can tell when that is. "When Asha is happy with the three test orders" can be checked. */
 const HAPPY_END =
-  /^(?:(?:when|once|if|after|whenever|as soon as) )?(?:(?:it|that|this|everything|all|(?:the|my|our) (?:site|website|work|design|page|logo|app|result))(?:['\u2019]s| is| are| looks?| feels?| seems?)|(?:i|we)(?:['\u2019]m|['\u2019]re| am| are)?(?: feel)?) (?:(?:all|really|very|so|just|totally|finally) )*(?:good|great|nice|fine|right|perfect|ok(?:ay)?|cool|amazing|happy|satisfied|pleased|(?:like|love) it)(?: (?:with (?:it|everything|the (?:result|work|design|site|look))|to (?:me|us)|enough))*[\s.!]*$/i;
+  /^(?:(?:when|once|if|after|whenever|as soon as) )?(?:(?:it|that|this|everything|all|(?:the|my|our) (?:site|website|work|design|page|logo|app|result))(?:['\u2019]?s| is| are| looks?| feels?| seems?)|(?:i|we|he|she|they|(?:the|my|our) (?:wife|husband|partner|boss|owner|manager|client|team|family|sister|brother|mother|mum|mom|father|dad|son|daughter|friends?|cousin))(?:['\u2019]?(?:m|re|s)| am| are| is)?(?: feels?)?) (?:(?:all|really|very|so|just|totally|finally) )*(?:good|great|nice|fine|right|perfect|ok(?:ay)?|cool|amazing|happy|satisfied|pleased|(?:like|love)s? it)(?: (?:with (?:it|everything|the (?:result|work|design|site|look))|to (?:me|us)|enough))*[\s.!]*$/i;
 /** "The usual ones" */
 const THE_USUAL = /^(?:(?:just|only) )?(?:the )?(?:(?:usual|normal|standard|basic|regular|typical)(?: (?:ones?|stuff|things?|pages?|features?))?|basics)[\s.!]*$/i;
+/** "Whatever works", "as many as needed": an answer in form, with no end to it. */
+const NO_END =
+  /^(?:(?:just|honestly|really) )?(?:whatever(?: (?:works|goes|fits|it takes|(?:is|you|we) (?:best|needed|necessary|easiest|fine|good|normal|need)))?|any(?:thing|\s?one)?(?: (?:is |will )?(?:works?|goes|fine|good|ok(?:ay)?|do))?|as (?:many|much|long|often) as (?:is |are )?(?:it takes|needed|necessary|required|possible|we (?:need|want|like)))[\s.!]*$/i;
 const NO_DATE = /\b(?:no (?:fixed |hard |real |set )?(?:deadline|date|rush|hurry)|not (?:in a (?:hurry|rush)|urgent))\b/i;
 /** "You wrote \u201cby next week\u201d. Which exact date is that?" can only be answered with a date. */
 const ASKS_FOR_A_DAY = /\b(?:which|what) (?:exact )?(?:date|day)\b/i;
@@ -44,6 +47,13 @@ const NUDGE: Record<VagueCategory, string> = {
   "soft-date": "could be several days. Which date should we plan for?",
   budget: "is different for everyone. What is the most you want to spend?",
 };
+/** "A few", "something like" and "etc" leave open how many, which one and what else. Only "simple" leaves open what to cut. */
+const SIZES: Array<[RegExp, string]> = [
+  [/^(?:a few|a couple of|not too many)/i, "could be two or ten. How many is it?"],
+  [/^(?:something like|some kind of)/i, "could be many things. Which one do you mean?"],
+  [/^(?:etc|and so on|and more)/i, "leaves the rest open. What else belongs on the list?"],
+];
+const nudgeFor = (term: string, category: VagueCategory) => (category === "scope" && SIZES.find(([is]) => is.test(term))?.[1]) || NUDGE[category];
 
 /**
  * Whether an answer is enough to plan on, by the rules the client's message went through: no open words, no doubt,
@@ -61,6 +71,7 @@ export function judgeAnswer(id: string, answer: string, question = ""): Verdict 
   const doubt = text.match(UNDECIDED);
   if (doubt) return open("The client has not decided on this.", "Still thinking? Choose \u201cNot sure yet\u201d, and it stays open.", doubt[0]);
   if (part === "done" && HAPPY_END.test(text)) return open("Nobody can check this, so nobody can say when the work is done.", "What will you check, and who gives the final yes?", text);
+  if (NO_END.test(text)) return open("This sets no limit, so it cannot be planned or priced.", "Can you say which ones, or how many?", text);
   if (THE_USUAL.test(text)) return open(`\u201c${text}\u201d means something else to everyone.`, "Which ones? Can you name them?", text);
   if (needs === "day" && NO_DATE.test(text)) return CLEAR;
   if (needs !== "day" && isKnown(id, question) && !ASKS_FOR_A_DAY.test(question) && onlyADay(text)) return open("There is only a date in this answer.", "This is a date, and the question is about something else. Can you read it again?");
@@ -71,7 +82,7 @@ export function judgeAnswer(id: string, answer: string, question = ""): Verdict 
   const shown = needs === "reference" && REFERENCE.test(text) ? [] : vague;
   if (shown.length > 0) {
     const [{ term, category }] = shown;
-    return open(`\u201c${term}\u201d: ${vagueCause(shown[0])}`, `\u201c${term}\u201d ${NUDGE[category]}`, term);
+    return open(`\u201c${term}\u201d: ${vagueCause(shown[0])}`, `\u201c${term}\u201d ${nudgeFor(term, category)}`, term);
   }
   if (needs === "day" && (dateKey(text)?.kind ?? "weekday") === "weekday") return open("There is no calendar date in this answer.", "Which day of which month?");
   if (needs === "amount" && !AMOUNT.test(text)) return open("There is no amount in this answer.", "Can you give a number, even a rough upper limit?");

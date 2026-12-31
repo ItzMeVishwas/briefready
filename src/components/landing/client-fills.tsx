@@ -53,7 +53,7 @@ export function ClientFills({ track, beats, at, onMove, offered, pinned, live }:
           <div className="col-span-12 lg:col-span-4 lg:max-xl:col-span-5 pinned:pointer-events-auto">
             <h2 id="fills-title" className="display text-[clamp(2rem,4.4vw,3.75rem)] short:text-[2.5rem]">Then your client fills the gaps.</h2>
             <p className="mt-5 max-w-[48ch] text-base leading-relaxed text-body short:mt-4 short:text-sm">
-              The questions travel as one link. Your client answers on their phone, with no account. An answer that is too vague comes back to them, before it ever reaches you.
+              The questions travel as one link. Your client answers on their phone, with no account. An answer that is too vague is asked again on the spot, while they are still there.
             </p>
             <p role="status" className="mt-8 flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground pinned:mt-[clamp(1rem,5svh,3rem)]">
               {whole ? "All seven parts are clear. Ready to price." : `${beat.settled} of ${beat.parts.length} parts are clear`}
