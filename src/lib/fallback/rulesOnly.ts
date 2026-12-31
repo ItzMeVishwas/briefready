@@ -27,8 +27,8 @@ const SUM = "(?:\\d{1,3}(?:,\\d{2,3})+|\\d+(?:\\.\\d+)? ?(?:k|l|lakhs?|lacs?|cro
 const NO_COUNT = "(?! ?(?:-|to) ?\\d)(?! ?(?:rs|inr|rupees|usd|dollars|eur|euros?|gbp|pounds|words|people|users|visitors|customers|products|pages|photos|items|hours|days|weeks)\\b)";
 const BARE_BUDGET = `budget(?:'s)?:?(?: (?:is|strict|fixed|of|will be|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?|between))*:? ?(?:\\d{1,3} ?- ?)?${SUM}(?: ?(?:-|to|and) ?${SUM})?${NO_COUNT}(?: max(?:imum)?)?|${SUM} budget`;
 const OS = "(?:ios|iphones?|ipads?|android)";
-/** "Can pay 8k", "happy to spend up to 90k", but not "can pay 5000 artists". */
-const CAN_PAY = `(?<!(?:they|members|customers|users|people|visitors|guests|clients|students|parents) )(?:can|could|will|happy to|able to|willing to|ready to) (?:pay|spend)(?: you)?(?: (?:up to|around|about|roughly|max(?:imum)?|at most))* (?:\\d{1,3} ?- ?)?${SUM}(?: ?(?:-|to) ?${SUM})?${NO_COUNT}(?! (?!(?:for|per|a|on|in|to|at|if|but|and|or|all|total|max|each|now|then|upfront|maximum)\\b)[a-z])`;
+/** "We can pay 8k", "Happy to spend up to 90k". Not "can pay 5000 artists", and not what the client's own customers pay. */
+const CAN_PAY = `(?:(?:we|i)(?:['\u2019](?:m|re|d be)| am| are| would be)? |(?<=(?:^|[.!?;,:(\\n]) *))(?:can|could|will|happy to|able to|willing to|ready to) (?:pay|spend)(?: you)?(?: (?:up to|around|about|roughly|max(?:imum)?|at most))* (?:\\d{1,3} ?- ?)?${SUM}(?: ?(?:-|to) ?${SUM})?${NO_COUNT}(?! ?%)(?! (?!(?:for|per|a|on|in|to|at|if|but|and|or|all|total|max|each|now|then|upfront|maximum)\\b)[a-z])`;
 const PLATFORMS = `${OS} first(?:,? (?:and |then )?${OS}(?: (?:later|next|second|after))?)?|${OS}(?:(?:, ?| and | & | ?/ ?)${OS})*(?: only)?`;
 /** Up to two describing words, so "student testimonials" is kept whole. */
 const NOUN = "(?:(?!(?:a|an|and|the|with|for|or|my|our|your|need|needs|want|include|add|some|any|of|to|in|on|is|are|like|then|also|we|have|has|make|build|simple|basic|modern|clean|nice|quick|fresh|sleek|minimal|no|not|without|skip|don't|i|you|they|will|can|should|must|send|provide|supply|share|give|write|upload|post)\\b)[\\p{L}]+[ -]){0,2}";

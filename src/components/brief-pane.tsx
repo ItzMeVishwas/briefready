@@ -80,7 +80,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
             {verdict.questions > 0 ? <span><span className="max-sm:sr-only">Ask {verdict.questions} </span>{verdict.questions === 1 ? "Question" : "Questions"}</span> : "Write the Reply"}
             <ArrowRight aria-hidden />
           </Button>
-          {hasDetails && <p data-real-details className="basis-full text-sm text-body">Copy Brief keeps the real personal details. Everything under Export hides them.</p>}
+          {hasDetails && <p data-real-details className="basis-full text-sm text-body">Copy Brief shows the details PII Guard hides. Everything under Export keeps them hidden.</p>}
         </div>
       }
       bodyClassName="@container"
@@ -166,11 +166,11 @@ function ExportMenu({ state, hides, getReport, onNotice }: { state: WorkspaceSta
   const kinds: Array<{ name: string; label: string; means: string; icon: LucideIcon; text: () => string | Promise<string> }> = [
     {
       name: "Brief link", label: "Copy Brief Link", icon: Link2, text: () => briefLink(state),
-      means: `A read-only page to send. Personal details are ${state.piiOn ? "hidden" : "included"}`,
+      means: `A read-only page to send. ${state.piiOn ? "What PII Guard hides stays hidden" : "Personal details are included"}`,
     },
-    { name: "Markdown", label: "Copy as Markdown", means: `For a document or a ticket${hides ? ". Personal details are hidden" : ""}`, icon: FileText, text: () => briefMarkdown(state) },
-    { name: "JSON receipt", label: "Copy JSON Receipt", means: `For software, with every position${hides ? ". Personal details are hidden" : ""}`, icon: Braces, text: async () => jsonReceipt(state, await fingerprint(state)) },
-    { name: "Proof report", label: "Copy Proof Report", means: `How each quote was checked${hides ? ". Personal details are hidden" : ""}`, icon: FileCheck2, text: getReport },
+    { name: "Markdown", label: "Copy as Markdown", means: `For a document or a ticket${hides ? ". What PII Guard hides stays hidden" : ""}`, icon: FileText, text: () => briefMarkdown(state) },
+    { name: "JSON receipt", label: "Copy JSON Receipt", means: `For software, with every position${hides ? ". What PII Guard hides stays hidden" : ""}`, icon: Braces, text: async () => jsonReceipt(state, await fingerprint(state)) },
+    { name: "Proof report", label: "Copy Proof Report", means: `How each quote was checked${hides ? ". What PII Guard hides stays hidden" : ""}`, icon: FileCheck2, text: getReport },
   ];
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>

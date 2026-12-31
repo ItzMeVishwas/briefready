@@ -563,7 +563,7 @@ export function Workspace() {
           { id: "copy-json", label: "Copy JSON Receipt", keywords: "clipboard export software data offsets", icon: Braces, run: () => void copy("JSON receipt", fingerprint(state).then((hash) => jsonReceipt(state, hash))) },
           { id: "copy-brief", label: "Copy Brief", keywords: "clipboard text", icon: FileText, run: () => {
             const text = formatBrief(briefDocument(state));
-            void copy("Brief", text, briefHtml(briefDocument(state)), hider(state)(text) === text ? "" : ", with the real personal details");
+            void copy("Brief", text, briefHtml(briefDocument(state)), hider(state)(text) === text ? "" : ", with the details PII Guard hides");
           } },
           {
             id: "copy-questions",

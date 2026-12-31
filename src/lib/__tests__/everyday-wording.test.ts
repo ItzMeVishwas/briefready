@@ -96,6 +96,8 @@ describe("the built-in rules", () => {
     ["Something warm. Can pay 8k.", "8k"],
     ["We can spend up to 90k on this.", "90k"],
     ["Happy to pay 1200 for a good one.", "1200"],
+    ["need a logo pls, can pay 2k", "2k"],
+    ["I'd be happy to pay 30k for this.", "30k"],
     ["I'm happy to pay you around 1.5 lakh.", "1.5 lakh"],
   ])("find the budget in: %s", (text, amount) => {
     const found = rulesOnly(text).filter((p) => p.dimension === "constraints").map((p) => p.sourceQuote);
@@ -108,6 +110,14 @@ describe("the built-in rules", () => {
     "A run of 5k and 10k in March.",
     "It should handle 20k visitors.",
     "With this portal we can pay 5000 artists on time.",
+    // What the client's own customers pay is no budget.
+    "Shoppers can pay 999 on delivery.",
+    "Each guest will pay 1500 at the door.",
+    "Buyers can pay 5k in advance.",
+    "You can pay 500 at the counter.",
+    "The app shows who can pay 5000 or more.",
+    "We will pay 100% upfront.",
+    "We can spend 200 long days with you.",
     "Members can spend 300 hours a year here.",
     // Money or metres: nobody can tell, so nobody is told.
     "Site for our run, before Diwali, 30k",
