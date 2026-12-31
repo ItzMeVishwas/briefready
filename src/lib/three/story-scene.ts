@@ -517,7 +517,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         const z = half.z + 0.12 + (since > 0 ? 0.3 * (1 - Math.exp(-since * 9)) : 0);
         const toEye = (from: number, eye: number) => mix(from, eye, left * 0.5);
         plate.position.set(
-          toEye(x + arm, camera.position.x) - left * 0.5 - arm * Math.cos(turn),
+          toEye(x + arm, camera.position.x) - left * 1.2 - arm * Math.cos(turn),
           toEye(middle.y, camera.position.y) + left * 0.6,
           toEye(z, camera.position.z) + arm * Math.sin(turn),
         );

@@ -2,6 +2,7 @@ import type { DimensionId } from "../dimensions";
 import { findQuoteSpans, hasSubstance } from "../gate/verifier";
 import { scanAmbiguity } from "../scanner/ambiguity";
 import { normal, normalizeText } from "../gate/normalize";
+import { withReadableNames } from "../pii/hidden-names";
 import type { Proposal, Span } from "../schema";
 import { onceEach, rulesOnly } from "./rulesOnly";
 
@@ -92,6 +93,10 @@ function pieces(text: string, [start, end]: Span): Span[] {
 }
 
 export function withoutModel(text: string): Proposal[] {
+  return withReadableNames(text, asksIn);
+}
+
+function asksIn(text: string): Proposal[] {
   const source = normalizeText(text);
   const known = rulesOnly(text, true).map((proposal) => ({ proposal, spans: findQuoteSpans(text, proposal.sourceQuote!, source) }));
   const added: Array<{ dimension: DimensionId; span: Span }> = [];

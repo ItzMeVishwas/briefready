@@ -9,6 +9,7 @@ import { normal } from "./gate/normalize";
 import { wordsBefore } from "./gate/sentences";
 import { createGate, DATE_CLASH, findQuoteSpans, hasSubstance, INSTRUCTION, labelFromQuote, LEFT_ALONE, LEFT_OUT, MOVED_FROM, summarize, type Gate } from "./gate/verifier";
 import { isLeftOutMoment, scanAmbiguity, vagueCause } from "./scanner/ambiguity";
+import { withReadableNames } from "./pii/hidden-names";
 import type { Proposal, ReviewItem, ReviewResponse, Span, VagueTerm } from "./schema";
 
 export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
@@ -19,6 +20,12 @@ export type ReviewCore = Pick<ReviewResponse, "items" | "vagueTerms"> & {
 
 /** Runs proposals through the gate, then guarantees all 7 dimensions and every vague term are covered. */
 export function buildReview(text: string, claims: Proposal[]): ReviewCore {
+  return withReadableNames(text, (message, readable) =>
+    review(message, claims.map((c) => ({ ...c, claim: c.claim && readable(c.claim), sourceQuote: c.sourceQuote && readable(c.sourceQuote) }))),
+  );
+}
+
+function review(text: string, claims: Proposal[]): ReviewCore {
   const vagueTerms = scanAmbiguity(text);
   const gate = createGate(text, vagueTerms);
   const leftOut = [...createNegationGuard(text).leftOut, ...findNotRequired(text)];

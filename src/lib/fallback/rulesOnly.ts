@@ -88,7 +88,7 @@ const RULES: Record<DimensionId, string[]> = {
     "(?:by|before) (?:black friday|cyber monday|christmas|diwali|eid|easter|thanksgiving|halloween|holi|new year(?:'s eve)?|valentine'?s day)",
   ],
   responsibilities: [
-    "(?:(?:dr|mr|mrs|ms|prof)\\.? )?(?:[\\p{L}]+ (?:in|from) )?[\\p{L}]+(?: [\\p{L}]+)? (?:signs? off|(?:will|must|has to) (?:sign off|approve)|approves)[^.!?,;]{0,40}",
+    "(?:(?:my|our) [\\p{L}]+ )?(?:(?:dr|mr|mrs|ms|prof)\\.? )?[\\p{L}]+(?: [\\p{L}]+)?(?: (?:in|from) [\\p{L}]+(?: [\\p{L}]+)?)? (?:signs? off|(?:will|must|has to) (?:sign off|approve)|approves)[^.!?,;]{0,40}",
     `(?:${HANDS_OVER})?(?:(?:i|we|you)'ll|(?:i|we|you|my (?:sister|brother|partner|team|wife|husband|assistant|designer)|our (?:team|designer|manager)) (?:will|can|should|must)) (?:send|provide|supply|write|handle|share|approve|host|maintain|manage|update)[^.!?,;\\n]{0,60}(?:(?<=(?<![\\p{L}])(?:by|before|until|in|the|end|end of|start of|of|on|next|this)) [^ .!?,;\\n]+){0,3}`,
   ],
   constraints: [
