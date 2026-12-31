@@ -50,6 +50,8 @@ The model only suggests points and quotes. It does not decide what is Confirmed 
 
 - **Daytime work, 31 December 2026:** Vishwas Cheedalla asked for better 3D in the light theme, more 3D and motion, and a major feature that sets the product apart, and left the choices to Claude Code. Claude Code rebuilt the light glass, made the 3D block something you can take hold of and turn, and chose and built "Check Another AI's Brief". That check calls no AI model: it compares words. In the afternoon Vishwas asked for one more round on the 3D with no new features, and for two harsh reviews before submitting. Last, Vishwas asked for one more review of the features, the interface and the code, and left it to Claude Code whether Copy Brief should show the details PII Guard hides. Claude Code did that work too. It kept them in Copy Brief and made the page say so.
 
+- **Last checks, 31 December 2026:** Vishwas Cheedalla asked for one more full check with the skills that fit. Claude Code read public checklists for web quality, web performance and exploratory testing (Addy Osmani, Cloudflare, Vercel), ran the whole path in the engines of Chrome, Firefox and Safari, reviewed the day's code, and fixed what it found.
+
 ## Example content
 
 The guesses in "Generic AI Diff", the example briefs in "Check Another AI's Brief" and the attacks in "Try to Break the Gate" were written by Claude Code as examples. They are not output from another AI product, and the app says so on screen for the guesses and the briefs.

@@ -36,12 +36,15 @@ export function briefText(items: ReviewItem[], dimension: DimensionId): string {
 const THEIRS_ALREADY =
   /(?<![\p{L}])(?:(?:is|are) (?:all |already |now )*(?:ready|done|finished|available|written|taken)(?![\p{L}-])|(?:we|i)(?:['’]ve| have)(?: already)?(?: got)? (?!(?:to|no|not|yet|never)(?![\p{L}])))/iu;
 
+/** "Photos to edit", "menus that need typing up": there, but not finished. "To send" and "to share" is the client's part. */
+const STILL_WORK = /(?<![\p{L}])(?:(?:needs?|needing)(?![\p{L}])|to (?!(?:use|send|share|give|show|go)(?![\p{L}])))/iu;
+
 export function checklistItems(items: ReviewItem[]): ReviewItem[] {
   // Photos the client has promised to send are theirs to do, not work to tick off.
   const promised = items.filter((i) => i.dimension === "responsibilities" && i.span && SUPPLIES.test(i.sourceQuote ?? ""));
   const isSupplied = ({ dimension, span }: ReviewItem) =>
     dimension === "content" && span !== null && promised.some((p) => p.span![0] <= span[0] && p.span![1] >= span[1]);
-  const isReady = ({ dimension, sourceQuote }: ReviewItem) => dimension === "content" && THEIRS_ALREADY.test(sourceQuote ?? "");
+  const isReady = ({ dimension, sourceQuote }: ReviewItem) => dimension === "content" && THEIRS_ALREADY.test(sourceQuote ?? "") && !STILL_WORK.test(sourceQuote ?? "");
   return confirmed(items).filter((i) => CHECKLIST_DIMENSIONS.includes(i.dimension) && !i.exclusionFlag && !isSupplied(i) && !isReady(i));
 }
 

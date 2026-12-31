@@ -251,7 +251,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 2,796 tests in 101 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,805 tests in 102 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
@@ -276,7 +276,7 @@ An AI security agent attacked the app on the night of 30 December 2026. It repor
 - **Type.** Schibsted Grotesk for the interface, Newsreader for the client's own words, and Martian Mono for measurements. So it is always clear who is speaking.
 - **Motion has a job.** Lines of the brief that changed light up when you open it, because a change that happens out of sight is missed. On a phone, questions and open points can be swiped, and a card that cannot go further pulls back. The stages of a review show real counts, with no pretended waiting. The page never takes over the scrolling.
 - **Reduced motion.** With that setting on, scenes stand still and nothing slides or springs.
-- **Access.** The whole path works from the keyboard, focus stays visible, and buttons on phones are at least 44 pixels high. The pages stay readable at 400% zoom and with wider text spacing. Every screen is scanned with axe in both themes and at several sizes.
+- **Access.** The whole path works from the keyboard, focus stays visible and clear of the bars on a phone, Windows high contrast keeps the state of every switch, and buttons on phones are at least 44 pixels high. The pages stay readable at 400% zoom and with wider text spacing. Every screen is scanned with axe in both themes and at several sizes.
 
 ## Known limits
 
@@ -328,6 +328,7 @@ Earlier runs, on 30 December 2026:
 - The rate limit and the 60-second result cache live in memory, per server instance.
 - A saved sample answer can be up to a day old, or longer while a new one is being fetched. The app shows its age.
 - The fingerprint in the proof report needs a secure page (`https` or `localhost`). Without one the report leaves it out.
+- The app is in English only, and it asks the browser not to translate it. In a simulated translation the pages stopped working, and a client's words are proof only as they were written. This was found by simulation, not in Chrome's own translator.
 - Vague terms, negation cues and the built-in rules are written for English. A few common Hinglish phrases are known ("nahi chahiye", "mat dalna", "jaldi", "sasta"). Other languages are not. When no AI answers and the rules find nothing, the app says that they only read English, and does not claim that the message holds no request.
 
 ## What people have tried

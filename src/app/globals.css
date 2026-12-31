@@ -138,6 +138,12 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+/* On a phone the workspace has a bar at the top and one at the bottom. What the keyboard reaches stops between them. */
+@media (width < 64rem) {
+  :root:has([data-pane-body]) {
+    scroll-padding: 4rem 0 8.5rem;
+  }
+}
 :root[data-theme="light"] {
   color-scheme: light;
   --confirmed-tone: #10b981;
@@ -1259,6 +1265,28 @@ html:active-view-transition-type(to-landing)::view-transition-new(gate-edge) {
 .scope-stage[data-closed] .scope-plate {
   transition: transform 900ms var(--ease-spring), background-color 350ms;
   transition-delay: calc(var(--level) * 45ms);
+}
+
+/* Windows high contrast takes the fills away. A line and the system's own colours say the same. */
+@media (forced-colors: active) {
+  .bg-action:not(:focus-visible) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+  [data-slot="switch"] {
+    border-color: ButtonText;
+  }
+  [data-slot="switch"][data-state="checked"] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  [data-slot="switch-thumb"] {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  [data-slot="switch-thumb"][data-state="checked"] {
+    background: HighlightText;
+  }
 }
 
 /* Loops stop completely. State changes still happen, without travel. */

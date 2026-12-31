@@ -27,6 +27,13 @@ describe("instead of and rather than", () => {
   ])("still rule out what follows: %s", (text, quote) => expect(labelled(text, quote)).toBe("held back"));
 });
 
+describe("material the client has", () => {
+  const list = (text: string) => checklistItems(buildReview(text, [{ dimension: "content", claim: text, status: "Confirmed", sourceQuote: text }]).items).map((i) => i.sourceQuote);
+
+  it.each(["We have photos to edit and upload", "We have menus in Word that need typing up"])("stays on the checklist with work to do: %s", (text) => expect(list(text)).toEqual([text]));
+  it.each(["We have the logo", "Photos are ready", "We have photos to share"])("is nothing to tick off: %s", (text) => expect(list(text)).toEqual([]));
+});
+
 describe("a drop-off is a place or a number, not a refusal", () => {
   it.each([
     ["An app with pickup and drop-off for our laundry.", "pickup and drop-off"],
@@ -115,6 +122,8 @@ describe("the built-in rules", () => {
     "Each guest will pay 1500 at the door.",
     "Buyers can pay 5k in advance.",
     "You can pay 500 at the counter.",
+    "Customers pick a slot, can pay 2000 at the counter.",
+    "Members log in, can pay 5k in advance.",
     "The app shows who can pay 5000 or more.",
     "We will pay 100% upfront.",
     "We can spend 200 long days with you.",

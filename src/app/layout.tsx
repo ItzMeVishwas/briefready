@@ -17,13 +17,16 @@ export const metadata: Metadata = {
     "Paste a messy client message. BriefReady shows the exact words behind every confirmed detail and writes a question for every gap.",
   openGraph: { type: "website", siteName: "BriefReady" },
   twitter: { card: "summary_large_image" },
+  // For Chrome, together with translate="no" below.
+  other: { google: "notranslate" },
 };
 
 export const viewport: Viewport = { themeColor: BAR.dark };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
+    // A translated page breaks: the browser swaps the text React is keeping, and a client's words are proof only as written.
+    <html lang="en" translate="no" data-theme="dark" suppressHydrationWarning className={`${schibsted.variable} ${newsreader.variable} ${martian.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `${themeScript};${earlyScript}` }} />
       </head>

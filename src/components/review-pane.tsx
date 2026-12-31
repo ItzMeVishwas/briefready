@@ -149,7 +149,7 @@ export function ReviewPane({
           const own = shown.filter((i) => i.dimension === d.id);
           if (own.length === 0) return null;
           return (
-            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="relative border-b py-1 last:border-b-0 max-lg:scroll-mt-16 @max-lg:pt-2">
+            <section key={d.id} data-dimension={d.id} aria-labelledby={`dim-${d.id}`} className="relative border-b py-1 last:border-b-0 @max-lg:pt-2">
               <h3 id={`dim-${d.id}`} className="pointer-events-none z-1 flex items-center font-normal text-muted-foreground @lg:absolute @lg:top-1 @lg:left-0 @lg:h-9 max-lg:@lg:h-11">{d.label}</h3>
               <ul>
                 {own.map((item) => (
