@@ -3,6 +3,7 @@ import {
   type Material, type Object3D,
 } from "three";
 import { createDetail } from "./detail";
+import { createHold } from "./feel";
 
 /** What a stage element reports in `data-webgl`. Only "ready" means the 3D scene is on screen. */
 export type StageStatus = "loading" | "ready" | "static" | "unavailable";
@@ -11,6 +12,12 @@ export type StageStatus = "loading" | "ready" | "static" | "unavailable";
 export interface Pointer {
   x: number;
   y: number;
+}
+
+/** The pointer, and what a hand on the glass does to it. Both stay 0 where nobody can take hold of the scene. */
+export interface Hand extends Pointer {
+  turn: number;
+  lean: number;
 }
 
 /** The layer of everything that is traced ray by ray. It can be drawn in less detail than the words in front of it. */
@@ -28,9 +35,11 @@ export interface StageScene {
    * time since the last frame, and `ratio` is how many pixels of glass are drawn for one pixel of the page.
    * Returns whether something besides the timeline is still moving.
    */
-  update: (time: number, pointer: Pointer, scroll: number, step: number, ratio: number) => boolean;
+  update: (time: number, pointer: Hand, scroll: number, step: number, ratio: number) => boolean;
   /** Which of its parts lies under a point on the canvas, given from -1 to 1 with y upwards. */
   pick?: (x: number, y: number) => number | null;
+  /** Whether there is something to take hold of at such a point. Without it the scene cannot be turned. */
+  solid?: (x: number, y: number) => boolean;
   dispose?: () => void;
 }
 
@@ -66,6 +75,8 @@ export interface Stage {
 const MAX_PIXEL_RATIO = 2;
 /** How long the scene has to stand still before it is drawn once more in full detail. */
 const REST_MS = 250;
+/** How many pixels a press may wander and still be a press. */
+const SLOP = 6;
 
 /** Draws the glass in fewer pixels, spreads it over the canvas, and puts everything else on top at full sharpness. */
 function createRough() {
@@ -140,7 +151,12 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   host.append(canvas);
 
   const goal: Pointer = { x: 0, y: 0 };
-  const pointer: Pointer = { x: 0, y: 0 };
+  const pointer: Hand = { x: 0, y: 0, turn: 0, lean: 0 };
+  const hold = createHold();
+  /** The finger or button that is down on the glass, and whether it has begun to turn it. */
+  let grip: { id: number; x: number; turning: boolean } | null = null;
+  /** A turn ends with a click of its own, which chooses nothing. */
+  let turned = false;
   let frame = 0;
   let last = 0;
   let time = 0;
@@ -180,8 +196,11 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     const follow = 1 - Math.exp(-Math.min(gap, 50) / 220);
     pointer.x += (goal.x - pointer.x) * follow;
     pointer.y += (goal.y - pointer.y) * follow;
+    const swinging = hold.step(step);
+    pointer.turn = hold.turn;
+    pointer.lean = hold.lean;
     const box = host.getBoundingClientRect();
-    const busy = stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))), step, ratio * fine);
+    const busy = stage.update(time, pointer, Math.min(1, Math.max(0, -box.top / Math.max(1, box.height))), step, ratio * fine) || swinging;
     if (time !== before) onProgress?.(stage.duration ? time / stage.duration : 0);
     if (motion !== "done" && glideTo === null && time >= stage.duration) setMotion("done");
     if (fine === 1) {
@@ -194,7 +213,7 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
       onStatus("ready");
     }
     // Asked after each frame, because the scene can move under a mouse that stays still.
-    if (over) point(over);
+    if (over && !grip?.turning) point(over);
     if (motion === "playing" || busy) detail.took(gap);
     const settling = Math.abs(goal.x - pointer.x) + Math.abs(goal.y - pointer.y) > 0.004;
     if ((motion === "playing" && started) || glideTo !== null || busy || settling) schedule();
@@ -210,9 +229,9 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   };
   const point = ({ x, y }: Pointer) => {
     const part = stage.pick?.(x, y) ?? null;
+    host.style.cursor = part !== null ? "pointer" : stage.solid?.(x, y) ? "grab" : "";
     if (part === under) return;
     under = part;
-    host.style.cursor = part === null ? "" : "pointer";
     onOver?.(part);
     if (part !== null) onPick?.(part);
   };
@@ -282,7 +301,39 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     over = under = null;
     host.style.cursor = "";
   };
+  const onDown = (event: PointerEvent) => {
+    turned = false;
+    if (event.button || grip) return;
+    const { x, y } = place(event);
+    if (stage.solid?.(x, y)) grip = { id: event.pointerId, x: event.clientX, turning: false };
+  };
+  const onDrag = (event: PointerEvent) => {
+    if (event.pointerId !== grip?.id) return;
+    if (!grip.turning) {
+      if (Math.abs(event.clientX - grip.x) < SLOP) return;
+      grip.turning = turned = true;
+      hold.take(event.clientX);
+      host.setPointerCapture(event.pointerId);
+      host.style.cursor = "grabbing";
+    }
+    hold.move(event.clientX);
+    schedule();
+  };
+  const onLetGo = (event: PointerEvent) => {
+    if (event.pointerId !== grip?.id) return;
+    if (grip.turning) {
+      hold.release();
+      host.style.cursor = "";
+      schedule();
+    }
+    grip = null;
+  };
+  /** Or a hand that turns the glass would mark the words beside it. */
+  const onPress = (event: MouseEvent) => {
+    if (grip) event.preventDefault();
+  };
   const onClick = (event: MouseEvent) => {
+    if (turned) return;
     under = null;
     point(place(event));
     if (under !== null) onTap?.(under);
@@ -307,6 +358,15 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   host.addEventListener("pointermove", onHover, { passive: true });
   host.addEventListener("pointerleave", onOut);
   host.addEventListener("click", onClick);
+  if (stage.solid) {
+    // A finger still scrolls the page up and down.
+    host.style.touchAction = "pan-y pinch-zoom";
+    host.addEventListener("pointerdown", onDown);
+    host.addEventListener("mousedown", onPress);
+    host.addEventListener("pointermove", onDrag);
+    host.addEventListener("pointerup", onLetGo);
+    host.addEventListener("pointercancel", onLetGo);
+  }
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 
@@ -327,6 +387,12 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     host.removeEventListener("pointermove", onHover);
     host.removeEventListener("pointerleave", onOut);
     host.removeEventListener("click", onClick);
+    host.removeEventListener("pointerdown", onDown);
+    host.removeEventListener("mousedown", onPress);
+    host.removeEventListener("pointermove", onDrag);
+    host.removeEventListener("pointerup", onLetGo);
+    host.removeEventListener("pointercancel", onLetGo);
+    host.style.touchAction = "";
     onOut();
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);

@@ -5,6 +5,7 @@ import type { Theme } from "../theme/theme";
 import type { GlassPart } from "../workspace/glass";
 import { BARS, COLUMN, distanceFor, DESK, Glass, Words } from "./bars";
 import { Engraving } from "./engraving";
+import { ripple, WAVE } from "./feel";
 import { createPalette, repaint } from "./palette";
 import { GLASS, type StageScene } from "./stage";
 
@@ -76,6 +77,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
   ray.layers.enable(GLASS);
   let clock = 0;
   let closed = 0;
+  let complete = false;
   let gaze = 0;
   let far = 16;
   let size = { width: 1, height: 1, above: 0, below: 0 };
@@ -109,6 +111,10 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
       const bar = meshes.indexOf(ray.intersectObjects(meshes)[0]?.object as (typeof meshes)[number]);
       return bar < 0 ? null : bar;
     },
+    solid(x, y) {
+      ray.setFromCamera(new Vector2(x, y), camera);
+      return ray.intersectObjects(meshes).length > 0;
+    },
     resize(width, height, room) {
       size = { width, height, above: room.above, below: room.below };
       camera.aspect = width / height;
@@ -125,13 +131,16 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
         return next;
       };
       const whole = view.closed && bars.every((b) => isSure(b.part));
+      // The last part is settled: light runs up through the whole stack as it closes.
+      if (whole && !complete) bars.forEach((bar, i) => void (bar.struck = -(BARS - 1 - i) * WAVE));
+      complete = whole;
       closed = go(closed, whole ? 1 : 0, 0.42);
       const shut = ease(closed);
       const ahead = view.parts.findIndex((p) => p.id === view.current);
       gaze = go(gaze, ahead < 0 || whole ? 0 : ((BARS - 1) / 2 - ahead) * 0.09, 0.45);
 
       const intro = easeOut(clamp(clock / 1.8));
-      const yaw = YAW - 0.35 * (1 - intro) + shut * 0.2 + pointer.x * 0.1;
+      const yaw = YAW - 0.35 * (1 - intro) + shut * 0.2 + pointer.x * 0.1 + pointer.turn;
       const pitch = mix(0.03, tall ? 0.15 : 0.09, intro) + shut * 0.1 - pointer.y * 0.05;
       camera.position.set(Math.sin(yaw) * Math.cos(pitch) * far, Math.sin(pitch) * far + gaze * 0.5 - shut * 0.3, Math.cos(yaw) * Math.cos(pitch) * far);
       camera.lookAt(0, gaze - 0.14 - shut * 0.55, 0);
@@ -183,7 +192,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
         } else if (bar.struck < 1.4) {
           // Light runs out from where the words went in.
           bar.struck += step;
-          mark.set(words.start.x, bar.struck, Math.exp(-bar.struck * 2.6) * 0.8 * clamp((1.4 - bar.struck) * 4), 0);
+          mark.set(words.start.x, bar.struck, bar.struck < 0 ? 0 : Math.exp(-bar.struck * 2.6) * 0.8 * clamp((1.4 - bar.struck) * 4), 0);
           struck.copy(tone);
           busy = true;
         } else mark.z = 0;
@@ -193,7 +202,8 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
         const later = (BARS - 1 - i) * 0.07;
         const risen = easeOut(clamp((clock - later) / 0.7));
         const rest = ((BARS - 1) / 2 - i) * (half.y * 2 + mix(GAP, 0.012, shut)) - shut * (GAP * BARS * 0.5 - 0.06);
-        middle.set(0, mix(FLOOR + half.y + 0.02, rest, risen), bar.out * 0.6 * (1 - shut));
+        const give = bars.reduce((sum, { struck: since }, j) => sum + ripple(since, Math.abs(i - j)), 0);
+        middle.set(pointer.lean * (BARS - 1 - i) * 0.05, mix(FLOOR + half.y + 0.02, rest, risen) + give * (1 - shut * 0.8), bar.out * 0.6 * (1 - shut));
         const flare = risen * (1 - easeOut(clamp((clock - 0.4 - later) / 1.2)));
         const read = along > -0.4 && along < 1.6 ? 0.8 : 0;
         shown.set(bar.solid, bar.swept, Math.max(bar.lit, flare, read), clamp(risen * 1.4));

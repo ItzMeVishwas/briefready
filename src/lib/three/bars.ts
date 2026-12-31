@@ -116,6 +116,17 @@ const FRAGMENT = /* glsl */ `
     c = 1.17 - pow(c / 4.0, 1.4);
     return clamp(pow(abs(c), 8.0), 0.0, 1.0);
   }
+  /**
+   * On a dark page glass is seen by the light it gives off. On a pale one it is seen by the light it takes away: the
+   * middle stays clear, and the cut edges, where a ray has the longest way through, are deep in colour.
+   */
+  vec3 vivid(vec3 tone) {
+    return min(tone * 1.4, vec3(1.0));
+  }
+  vec3 taken(vec3 tone) {
+    vec3 lost = 1.0 - tone;
+    return lost - min(lost.r, min(lost.g, lost.b)) * 0.82;
+  }
   /** The outward direction of the surface, rounded where two faces meet. */
   vec3 surface(vec3 at) {
     return normalize(sign(at) * max(abs(at) - uHalf + ${EDGE.toFixed(3)}, vec3(0.0)) + sign(at) * 1e-6);
@@ -157,15 +168,19 @@ const FRAGMENT = /* glsl */ `
           float beneath = exp(-dot(under, under) * 5.0) * uShine;
           // Light through glass brightens a dark floor, and tints a pale one.
           vec3 dim = uDesk + uPool * lit * uShine * 0.45 + uSum * beneath * uShine * 0.2;
-          vec3 pale = uDesk * mix(vec3(1.0), mix(uSum, vec3(1.0), 0.72), beneath * 0.55 + lit * uShine * 0.1);
+          // On a pale floor the stack throws a soft shadow, and the light that went through it is tinted.
+          vec2 fallen = vec2(from.x * 0.3 - 0.12, (from.z - uHalf.z * 0.55) * 0.52);
+          float shade = exp(-dot(fallen, fallen) * 1.7) * 0.16 + beneath * 0.2;
+          vec3 pale = uDesk * (1.0 - shade * vec3(1.0, 0.86, 0.6)) * mix(vec3(1.0), mix(vivid(uSum), vec3(1.0), 0.5), beneath * 0.6 + lit * uShine * 0.16);
           // The lamp stands behind the bars, so what they gather falls towards the reader.
           vec2 fall = vec2(from.x * 0.24, (from.z - uHalf.z - 0.9) * 0.62);
           float web = uShine > 0.12 ? caustic(from.xz * vec2(1.0, 1.5)) * exp(-dot(fall, fall) * 1.5) * uShine : 0.0;
           dim += mix(uSum, uPale, 0.45) * web * 0.24;
-          pale = mix(pale, mix(uSum, vec3(1.0), 0.35), web * 0.3);
-          color += left * mix(pale, dim, uDark);
+          pale = mix(pale, mix(vivid(uSum), vec3(1.0), 0.7), web * 0.62);
           // What the floor gives back is fainter the straighter one looks at it, and fades towards its far end.
-          left *= mix(0.2, 0.7, pow(1.0 + dir.y, 3.0)) * lit;
+          float gives = mix(0.2, 0.7, pow(1.0 + dir.y, 3.0)) * lit;
+          color += left * mix(pale * (1.0 - gives), dim, uDark);
+          left *= gives;
           dir.y = -dir.y;
           from.y += 0.001;
           mirrored = true;
@@ -173,7 +188,7 @@ const FRAGMENT = /* glsl */ `
         }
         if (next < 0) {
           vec3 beyond = mix(uDesk, studio(dir), 0.13);
-          color += left * (mirrored ? beyond * uDark : beyond);
+          color += left * mix(uDesk, beyond, uDark);
           ended = true;
           break;
         }
@@ -184,12 +199,30 @@ const FRAGMENT = /* glsl */ `
         vec4 state = uState[bar];
         vec3 normal = surface(at);
         float facing = clamp(-dot(normal, dir), 0.0, 1.0);
-        float shine = (0.05 + 0.95 * pow(1.0 - facing, 5.0)) * state.x;
+        float shine = (mix(0.085, 0.05, uDark) + mix(0.8, 0.95, uDark) * pow(1.0 - facing, 5.0)) * state.x;
         color += left * shine * room(reflect(dir, normal));
-        // The cut edge: a fine line, dashed while the bar is open.
-        float line = 1.0 - smoothstep(uPixel * 0.7, uPixel * 1.9, toEdge(at));
+        // The cut edge: a fine line, dashed while the bar is open. On a side seen from a low angle it has to be wider to stay whole.
+        float fine = uPixel / mix(1.0, clamp(facing, 0.3, 1.0), state.x);
+        float line = 1.0 - smoothstep(fine * 0.7, fine * 1.9, toEdge(at));
         float dash = step(fract((at.x + at.z + at.y) * 3.2), 0.56);
-        float drawn = line * mix(dash * mix(mix(0.85, 0.6, uDark), 0.95, state.z), 0.62, state.x) * state.w;
+        // On a pale page a dash alone looks like a cutting line, so a fine edge runs under it.
+        float open = mix(0.34 + dash * 0.5, dash * 0.6, uDark);
+        float drawn = line * mix(mix(open, 0.95 * dash, state.z), mix(0.72, 0.62, uDark), state.x) * state.w;
+        if (uDark < 0.5) {
+          // A part that is still open is a frosted pane: there is a place for it, and nothing in it yet.
+          // Its top is the brightest side and its end the darkest, or seven of them run together into one block.
+          bool top = normal.y > 0.5, front = normal.z > 0.5;
+          float low = 0.5 - 0.5 * at.y / uHalf.y;
+          float frost = (1.0 - state.x) * state.w * (top ? 0.86 : front ? 0.6 : 0.5);
+          vec3 milk = mix(vec3(1.0), vivid(uTone[bar]), (top ? 0.02 : front ? 0.05 + low * low * 0.13 : 0.2) + state.z * 0.08);
+          color += left * milk * (top ? 1.0 : front ? 0.985 : 0.94) * frost;
+          left *= 1.0 - frost;
+          // The bevel beside a cut edge catches the window.
+          float bevel = smoothstep(fine * 1.6, fine * 2.6, toEdge(at)) * (1.0 - smoothstep(fine * 3.0, fine * 5.5, toEdge(at))) * smoothstep(0.12, 0.4, facing);
+          bevel *= mix(0.4, 0.55, state.x) * state.w;
+          color += left * bevel;
+          left *= 1.0 - bevel;
+        }
         vec4 mark = uMark[bar];
         if (mark.z > 0.001 && normal.z > 0.5) {
           // A ring runs along the face from where it was struck.
@@ -198,7 +231,7 @@ const FRAGMENT = /* glsl */ `
           float ring = exp(-pow((away - mark.y * 5.0) * 2.6, 2.0)) * 0.7 + exp(-away * away * 1.4 - mark.y * 5.0);
           color += left * uStruck[bar] * ring * mark.z;
         }
-        color += left * mix(uTone[bar], uPale, state.x * 0.55) * drawn;
+        color += left * mix(mix(mix(uTone[bar], vivid(uTone[bar]), 0.5), uTone[bar] * 0.72, state.x), mix(uTone[bar], uPale, state.x * 0.55), uDark) * drawn;
         left *= (1.0 - shine) * (1.0 - drawn);
         dir = normalize(mix(dir, refract(dir, normal, 1.0 / 1.46), state.x));
         continue;
@@ -226,10 +259,11 @@ const FRAGMENT = /* glsl */ `
       float rim = exp(-toEdge(end) * 11.0);
       float glass = state.x;
       // Light runs along the bar and collects where it was cut.
-      vec3 glow = (mix(tone, uPale, 0.22) * rim * mix(0.24, 0.15, uDark) + tone * (path * 0.016 + 0.012)) * swept * glass * (1.0 + state.z * 0.8) * mix(0.35, 1.0, uDark);
+      vec3 glow = (mix(tone, uPale, 0.22) * rim * 0.15 + tone * (path * 0.016 + 0.012)) * swept * glass * (1.0 + state.z * 0.8) * uDark;
       color += left * glow;
-      left *= mix(vec3(1.0), exp(-(1.0 - tone) * path * mix(0.1, 0.42, uDark) * swept) * 0.985, glass);
-      color += left * tone * (0.02 + state.z * 0.03) * (1.0 - glass) * state.w;
+      vec3 deep = exp(-taken(tone) * (path * 0.135 + rim * 0.85) * swept * (1.0 + state.z * 0.4));
+      left *= mix(vec3(1.0), mix(deep, exp(-(1.0 - tone) * path * 0.42 * swept) * 0.985, uDark), glass);
+      color += left * tone * (0.02 + state.z * 0.03) * (1.0 - glass) * state.w * uDark;
 
       vec3 wall = surface(end);
       vec3 out_ = refract(dir, -wall, 1.46);
@@ -242,7 +276,8 @@ const FRAGMENT = /* glsl */ `
       float line = 1.0 - smoothstep(uPixel * 0.7, uPixel * 1.9, toEdge(end));
       float dash = step(fract((end.x + end.z + end.y) * 3.2), 0.56);
       float drawn = line * mix(dash * uFar, 0.2, glass) * state.w;
-      color += left * mix(tone, uPale, glass * 0.4) * drawn;
+      drawn *= mix(mix(0.35, 1.5, glass), 1.0, uDark);
+      color += left * mix(mix(vivid(tone), tone * 0.7, glass), mix(tone, uPale, glass * 0.4), uDark) * drawn;
       left *= 1.0 - drawn;
       dir = normalize(mix(dir, out_, glass));
       from += dir * 0.001;

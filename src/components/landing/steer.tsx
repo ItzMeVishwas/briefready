@@ -52,7 +52,7 @@ export function Steer({ status, motion, slider, controls, message, phrases, subj
             <GateReadout inline claim={claim} reading={readClaim(message, claim)} length={message.length} />
           ) : (
             <span className="block max-w-[60ch] text-body">
-              {live ? "Choose a phrase in the glass to see what the check found." : "Step through the phrases to see what the check found."}
+              {live ? "Turn the glass, or choose a phrase in it to see what the check found." : "Step through the phrases to see what the check found."}
             </span>
           )}
         </div>

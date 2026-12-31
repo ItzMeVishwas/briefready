@@ -9,6 +9,7 @@ import type { Theme } from "../theme/theme";
 import { BARS, distanceFor, Glass, TALL, WIDE, Words } from "./bars";
 import { DROP, Label, PAD } from "./label";
 import { Engraving, LOW, PAST, SEEMS, SOFT } from "./engraving";
+import { ripple, WAVE } from "./feel";
 import { createPalette, repaint } from "./palette";
 import { Plate } from "./plate";
 import { GLASS, type StageScene } from "./stage";
@@ -208,6 +209,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   const bars = glass.bars.map(() => ({ solid: 0, swept: 0, lit: 0, out: 0, gap: 0, shake: 9, tone: new Vector3(), line: null as string | null, struck: 9, force: 0 }));
   let beat = first;
   let closed = 0;
+  let complete = false;
   let gone = 0;
   let tried = 0;
   let seen = 0;
@@ -245,9 +247,9 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   };
   paint(theme);
 
-  const strike = (bar: number, x: number, tone: Vector3, force: number) => {
+  const strike = (bar: number, x: number, tone: Vector3, force: number, wait = 0) => {
     const mark = bars[bar];
-    mark.struck = 0;
+    mark.struck = -wait;
     mark.force = force;
     glass.bars[bar].mark.x = x;
     glass.bars[bar].struck.copy(tone);
@@ -282,6 +284,10 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       const bar = meshes.indexOf(ray.intersectObjects(meshes)[0]?.object as (typeof meshes)[number]);
       const inside = travellers.findIndex((t) => t.rail === bar && t.kind === "confirmed");
       return inside >= 0 ? inside : bar >= 0 && travellers.some((t) => t.rail === bar && t.kind === "unclear") ? travellers.findIndex((t) => t.rail === bar && t.kind === "unclear") : null;
+    },
+    solid(x, y) {
+      ray.setFromCamera(new Vector2(x, y), camera);
+      return ray.intersectObjects(meshes).length > 0;
     },
     throwClaim(text, verdict, bar) {
       if (thrown) {
@@ -318,6 +324,8 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       const opening = !answering;
       const settled = answering ? 1 : clamp((now - landed) / SETTLE);
       const whole = beat.settled === beat.parts.length;
+      if (whole && !complete) bars.forEach((_, i) => strike(i, -half.x, tones.confirmed, 0.9, (BARS - 1 - i) * WAVE));
+      complete = whole;
       closed = go(closed, whole ? 1 : 0, 0.42);
       gone = go(gone, scrolled.gone, 0.12);
       tried = go(tried, scrolled.tried, 0.1);
@@ -335,7 +343,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       // The camera first, because the phrases start from where they stand on the page.
       const intro = easeInOut(clamp(now / (end * 0.8)));
       // It walks around the glass while the guesses are tried, and comes back for the answers.
-      const yaw = mix(mix(mix(YAW - 0.3, YAW, answering ? 1 : intro), TRIED_YAW, ease(tried)), 0.2, ease(clamp(seen * 2.5))) + shut * 0.26 + pointer.x * 0.07;
+      const yaw = mix(mix(mix(YAW - 0.3, YAW, answering ? 1 : intro), TRIED_YAW, ease(tried)), 0.2, ease(clamp(seen * 2.5))) + shut * 0.26 + pointer.x * 0.07 + pointer.turn;
       const pitch = mix(mix(0.1, 0.2, answering ? 1 : intro), 0.3, seen) + shut * 0.1 - pointer.y * 0.04;
       const nearer = mix(near.opening * mix(1.06, 1, intro), near.answers, ease(gone)) * mix(1 - Math.abs(gaze) * 0.05, 1.02, shut) * (1 - trying * CLOSER * clamp((size.width / size.height - 1.42) * 6));
       const away = Math.max(nearer, near.guesses * worded);
@@ -370,7 +378,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         bar.gap = go(bar.gap, part.line ? 0 : Number.isFinite(stopped[i]) ? (answering || gone > 0.5 ? 1 : 0) : settled >= 0.4 ? 1 : 0, 0.3);
         const { middle, tone, state, mark, struck } = glass.bars[i];
         const named = settled >= 0.4 || answering;
-        bar.tone.copy(sure && filled ? tones.confirmed : part.state === "unclear" && (held || named) ? tones.unclear : part.state === "missing" && named ? tones.gap : tones.sky);
+        bar.tone.copy(sure && filled ? tones.confirmed : (held && gone < 0.5) || (part.state === "unclear" && (held || named)) ? tones.unclear : part.state === "missing" && named ? tones.gap : tones.sky);
         if (state.w === 0) tone.copy(bar.tone);
         wanted.copy(bar.tone).sub(tone);
         if (wanted.lengthSq() > 0.0001) {
@@ -387,7 +395,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         if (bar.struck < 1.6) {
           bar.struck += step;
           mark.y = bar.struck;
-          mark.z = bar.force * Math.exp(-bar.struck * 2.4) * clamp((1.6 - bar.struck) * 4);
+          mark.z = bar.struck < 0 ? 0 : bar.force * Math.exp(-bar.struck * 2.4) * clamp((1.6 - bar.struck) * 4);
           busy = true;
         } else mark.z = 0;
         const { since } = flightOf(trial, i);
@@ -402,7 +410,13 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         const risen = easeOut(clamp((now - 0.1 - (BARS - 1 - i) * 0.09) / 0.75));
         const level = (BARS - 1) / 2 - i;
         const rest = level * (half.y * 2 + mix(GAP, 0.012, shut)) - shut * (GAP * BARS * 0.5 - 0.06);
-        middle.set(jolt, mix(FLOOR + half.y + 0.02, rest, risen), bar.out * 0.55 * (1 - shut));
+        // A hit goes on into the bars above and below, and a quick turn leaves the upper ones behind.
+        let give = 0;
+        for (let j = 0; j < BARS; j++) {
+          give += ripple(bars[j].struck, Math.abs(i - j)) * bars[j].force;
+          if (trials[j]) give += ripple(flightOf(trial, j).since, Math.abs(i - j)) * 1.4;
+        }
+        middle.set(jolt + pointer.lean * (BARS - 1 - i) * 0.05, mix(FLOOR + half.y + 0.02, rest, risen) + give * (1 - shut * 0.8), bar.out * 0.55 * (1 - shut));
         // Its edges flare as it comes up.
         const flare = risen * (1 - easeOut(clamp((now - 0.5 - (BARS - 1 - i) * 0.09) / 1.4)));
         state.set(bar.solid, bar.swept, Math.max(bar.lit, flare), clamp(risen * 1.4));

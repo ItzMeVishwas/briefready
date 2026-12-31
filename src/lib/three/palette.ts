@@ -19,7 +19,7 @@ const HEX = {
     ink: "#0A1433", sky: "#3A5DC9",
     softInk: "#29376A",
     confirmed: "#0A8659", unclear: "#7C4303", invented: "#A8123B", gap: "#A8123B",
-    roomLow: "#C3D0F0", roomHigh: "#FFFFFF", key: "#7C98DE", strip: "#2C52BD", pool: "#9FB5EC",
+    roomLow: "#B4C5EE", roomHigh: "#FFFFFF", key: "#FFFFFF", strip: "#2C52BD", pool: "#9FB5EC",
   },
 } satisfies Record<Theme, Record<string, string>>;
 

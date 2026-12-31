@@ -94,12 +94,14 @@ const FRAGMENT = /* glsl */ `
     float crack = side ? 0.0 : (1.0 - smoothstep(0.0, 1.8, (1.0 - vRim) / max(fwidth(vRim), 1e-4))) * vCracked;
 
     float body = side ? 0.5 : mix(0.5 + 0.3 * vFront, 0.5, vCracked);
-    vec3 face = mix(uDesk, tone, mix(0.12, 0.2, uDark) + 0.08 * uReject);
-    vec3 color = (side ? mix(tone, uPale, 0.45) * mix(0.8, 1.0, uDark) : face) * body;
+    // On a pale page the pane is white and clear, and a broken side shows its own colour, not that of the room.
+    vec3 lively = min(tone * 1.4, vec3(1.0));
+    vec3 face = mix(mix(vec3(1.0), lively, 0.07 + 0.13 * uReject), mix(uDesk, tone, 0.2 + 0.08 * uReject), uDark);
+    vec3 color = (side ? mix(mix(lively, vec3(1.0), 0.3), mix(tone, uPale, 0.45), uDark) : face) * body;
     color += mirror * shine * mix(0.3, 1.0, uDark);
     float alpha = min(1.0, body + shine * 0.5);
     float line = max(edge * 0.75, crack * 0.9);
-    color = mix(color, mix(tone, uPale, 0.35), line);
+    color = mix(color, mix(lively, mix(tone, uPale, 0.35), uDark), line);
     alpha = max(alpha, line);
     color = mix(color, mix(uInk, tone, uReject), words);
     alpha = max(alpha, words);
