@@ -2,6 +2,8 @@ import { SAMPLES, type Sample } from "../samples";
 import type { WorkspaceState } from "./state";
 
 export const SAMPLE_PARAM = "sample";
+export const CHECK_PARAM = "check";
+export const CHECK_HREF = `/workspace?${CHECK_PARAM}`;
 
 export const sampleHref = (id: string) => `/workspace?${SAMPLE_PARAM}=${id}`;
 

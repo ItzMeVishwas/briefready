@@ -461,6 +461,31 @@
   box-decoration-break: clone;
   text-decoration: none;
 }
+/* The line through made-up words is drawn once, row after row. */
+@utility strike-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: strike-in 380ms var(--ease-settle) calc(180ms + var(--i, 0) * 55ms) backwards;
+    animation-play-state: var(--play, running);
+  }
+}
+@keyframes strike-in {
+  from {
+    background-size: 0% 1px;
+  }
+}
+/* The verdict of a row, after its words were looked up. */
+@utility verdict-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: verdict-in 260ms var(--ease-settle) calc(320ms + var(--i, 0) * 55ms) backwards;
+    animation-play-state: var(--play, running);
+  }
+}
+@keyframes verdict-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+}
 /* The hero enters with CSS, so it never waits for a script. Opacity starts above zero to keep it readable. */
 @utility hero-rise {
   animation: hero-rise 700ms var(--ease-settle) backwards;

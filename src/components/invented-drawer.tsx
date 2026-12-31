@@ -1,14 +1,15 @@
 "use client";
 
-import { SearchX } from "lucide-react";
+import { FileSearch, SearchX } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { inventedFor } from "@/lib/redteam/invented";
 import { briefRows, type WorkspaceState } from "@/lib/workspace/state";
 import { Overlay } from "./overlay";
 import { AddedByYou, SettledByYou, StatusBadge, ToBeConfirmedBadge } from "./status-badge";
 
-export function InventedDrawer({ open, onClose, state }: { open: boolean; onClose: () => void; state: WorkspaceState }) {
+export function InventedDrawer({ open, onClose, onAudit, state }: { open: boolean; onClose: () => void; onAudit: () => void; state: WorkspaceState }) {
   return (
     <Overlay
       open={open}
@@ -18,6 +19,10 @@ export function InventedDrawer({ open, onClose, state }: { open: boolean; onClos
       description="Typical guesses that fill the gaps in a thin request, beside what this client really said. We wrote the guesses as examples: no other AI was called. The proof check on each one is live."
     >
       {state.reviewed && <Comparison state={state} text={state.reviewed.text} />}
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4">
+        <p className="mr-auto leading-relaxed text-body">Has another AI already written you a brief?</p>
+        <Button variant="outline" onClick={onAudit} className="h-10 px-3 max-lg:h-11"><FileSearch aria-hidden />Check That One</Button>
+      </div>
     </Overlay>
   );
 }

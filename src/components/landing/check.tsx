@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { GATE_SAMPLE, PII_LINE, piiStory, sharedStory } from "@/lib/landing/story";
 import { LiveGate } from "./live-gate";
+import { OtherBrief } from "./other-brief";
 import { Tamper } from "./tamper";
 
 /** The check itself, given the whole width, and the two places where it protects somebody. */
@@ -16,6 +17,17 @@ export function Check() {
             The AI can only suggest. Plain code then looks for each quote in your client’s message, letter by letter, and reads the words around it for a “don’t”. This is that code, running in your browser.
           </p>
           <div className="col-span-12 mt-10 min-w-0 lg:mt-16"><LiveGate start={GATE_SAMPLE.id} /></div>
+        </div>
+      </section>
+      <section id="other-brief" aria-labelledby="other-title" className="scroll-mt-15 border-t py-24 lg:py-36">
+        <div className="page-grid items-end gap-y-5">
+          <h2 data-rise id="other-title" className="display col-span-12 text-[clamp(2rem,4.4vw,3.75rem)] lg:col-span-7">
+            Already have a brief from ChatGPT?
+          </h2>
+          <p className="col-span-12 max-w-[52ch] text-base leading-relaxed text-body lg:col-span-5 lg:pl-8">
+            Hold it against your client’s message. Each line is looked up word for word, what the AI made up is struck out, and you can turn it into a question for your client. No AI is called, and nothing leaves your browser.
+          </p>
+          <div className="col-span-12 mt-10 min-w-0 lg:mt-14"><OtherBrief /></div>
         </div>
       </section>
       <section aria-label="What stays private, and what your client can check" className="border-t py-24 lg:py-32">

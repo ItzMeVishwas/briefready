@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { Sample } from "@/lib/samples";
-import { SAMPLE_PARAM, sampleToRun } from "@/lib/workspace/sample-link";
+import { CHECK_PARAM, SAMPLE_PARAM, sampleToRun } from "@/lib/workspace/sample-link";
 import { currentState } from "@/lib/workspace/store";
 
 /** Runs the sample named in the address, once for each time a link asks for it. */
@@ -19,6 +19,20 @@ export function SampleLink({ onRun }: { onRun: (sample: Sample) => void }) {
     const sample = sampleToRun(id, currentState());
     if (sample) run(sample);
   }, [id]);
+
+  return null;
+}
+
+/** Opens the check of another AI's brief when a link asks for it, and leaves the address clean, so a reload does not. */
+export function CheckLink({ onOpen }: { onOpen: () => void }) {
+  const wanted = useSearchParams().has(CHECK_PARAM);
+  const open = useEffectEvent(onOpen);
+
+  useEffect(() => {
+    if (!wanted) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    open();
+  }, [wanted]);
 
   return null;
 }

@@ -32,11 +32,12 @@ Built by Team Vishwas (solo entry, Vishwas Cheedalla) for CodeOfDuty Round 2, "T
 1. On the landing page, type something the client never said into **Throw a claim** and select **Throw It**. It shatters on the glass. Then select **Try Salon WhatsApp Case**. The workspace opens and the review runs.
 2. Point at any quote in the review. A line of light runs to the client's exact words, and the line under the message shows every check the quote went through.
 3. Open **Lab & Tools**, select **Try to Break the Gate** and send it a fabricated claim, a negation trap or a claim of your own.
-4. Select **Decide … Open Points** (the button says how many). Each gap comes up alone: ask the client, answer it yourself, or take their words as written. **Ctrl+Z** takes any choice back.
-5. Select words in the message that the review missed and choose **Add to Review**. The gate checks them like any other quote.
-6. Under **Brief**, open **Export** and select **Copy Brief Link**. Open the link in another window: that browser looks up every quote again.
-7. Under **Reply**, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
-8. Still under **Reply**, select **Try It as Your Client**. Answer the first question with "something modern" and see what it says. Then send your answers to the workspace and watch the brief fill. To answer on your own phone, select **QR Code** and point its camera at the screen.
+4. Already have a brief from ChatGPT? In the same menu, select **Check Another AI's Brief** and paste it, or select **Use an Example**. Every line is held against the client's message, and what the other AI made up is struck out.
+5. Select **Decide … Open Points** (the button says how many). Each gap comes up alone: ask the client, answer it yourself, or take their words as written. **Ctrl+Z** takes any choice back.
+6. Select words in the message that the review missed and choose **Add to Review**. The gate checks them like any other quote.
+7. Under **Brief**, open **Export** and select **Copy Brief Link**. Open the link in another window: that browser looks up every quote again.
+8. Under **Reply**, untick a question, switch between **Email** and **Chat** or change the tone, then select **Copy Questions**.
+9. Still under **Reply**, select **Try It as Your Client**. Answer the first question with "something modern" and see what it says. Then send your answers to the workspace and watch the brief fill. To answer on your own phone, select **QR Code** and point its camera at the screen.
 
 The sun or moon in the top bar switches between the dark and the light theme.
 
@@ -46,11 +47,12 @@ Press **Ctrl+K** (**⌘K** on a Mac) for the command menu. The whole path from p
 
 | Route | What it is |
 |---|---|
-| `/` | Landing page. The brief stands there as seven bars of glass, one for each part. The words of the salon message fly into the bars they prove. You can scrub that back and forth, and throw your own claim at it. As you scroll on, the guesses of a general AI smash on the glass, and then a client's answers fill the bars that are still open, until all seven close into one block. Further down are real screenshots, a slab of glass where you can watch the check look for a claim line by line, and what the check still gets wrong, with numbers. |
+| `/` | Landing page. The brief stands there as seven bars of glass, one for each part. The words of the salon message fly into the bars they prove. You can scrub that back and forth, and throw your own claim at it. As you scroll on, the guesses of a general AI smash on the glass, and then a client's answers fill the bars that are still open, until all seven close into one block. Further down are real screenshots, a slab of glass where you can watch the check look for a claim line by line, a brief from another AI held against the message, and what the check still gets wrong, with numbers. |
 | `/workspace` | The product. The client's message stays on the left, and the review, the brief and the reply each get the full panel beside it. The session is kept in this browser only. |
 | `/answer#…` | The page your client opens. One question at a time, with the brief taking shape beside it in the same glass. The questions are packed into the link after the `#`, so nothing is stored. |
 | `/brief#…` | A finished brief, read-only. The whole brief is packed into the link after the `#`, a part of an address that browsers never send to a server. |
 | `/workspace?sample=case-1` to `case-4` | Opens the workspace and reviews that sample at once. |
+| `/workspace?check` | Opens the workspace with the check of another AI's brief. |
 | `/api/review` | Stateless review endpoint. |
 | `/api/review/sample/case-1` to `case-4` | The same review for an untouched sample. The answer can be kept by the network and shared by visitors, so demos do not use up the AI quota. |
 
@@ -197,6 +199,7 @@ These features run in the browser. None of them calls an AI model.
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
 | Try to Break the Gate | Attacks run through the same gate code as real reviews. Select the engine name in the review heading to see how many attacks were stopped. They are counted apart from the review's own numbers. |
+| Check Another AI's Brief | Paste a brief from ChatGPT, Gemini or any other AI. Each line is compared with the client's message word for word and gets one of seven results, such as "In the message", "Adds to it" or "Your client said no". Figures the client never gave are listed on top. One button turns everything made up into a single question for the client. A prompt to copy, with personal details hidden, is there too. |
 | Gate decision trace | Point at a quote and the line under the message says what each check found, such as "Found at characters 40 to 51. Nothing rules it out. No vague words." The proof report keeps the compact form. |
 | Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
 | Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |
@@ -218,7 +221,7 @@ These features run in the browser. None of them calls an AI model.
 | Recent reviews | The last five reviews and your edits to them, in this browser only. **Clear Session** removes them, and you have 20 seconds to undo that. |
 | Guide | **Show Me Around** lights up one part of the page at a time and says what to press: four short steps on the first page, five in the workspace. It asks once, never blocks the page, and starts again from the compass at the top. Your browser keeps only that it has asked, as it keeps your theme and column width, and Clear Session leaves those three alone. |
 
-Code: `src/lib/redteam/`, `src/lib/workspace/`, `src/components/evidence-tether.tsx`.
+Code: `src/lib/redteam/`, `src/lib/audit/`, `src/lib/workspace/`, `src/components/evidence-tether.tsx`.
 
 ## Run it locally
 
@@ -246,7 +249,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 2,612 tests in 96 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,654 tests in 97 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
@@ -276,6 +279,7 @@ An AI security agent attacked the app on the night of 30 December 2026. It repor
 ## Known limits
 
 - The gate proves that the client wrote the words, not what they meant by them. Known kinds of orders to the AI are blocked, but new wording could pass if it quotes words that are really in the message.
+- **Check Another AI's Brief compares words, not meaning.** "Internet site" is called made up when the client wrote "website", and a line that uses the client's words to say something else can pass. The panel says so.
 - **`Confirmed` means the client wrote the words. Check that they want it.** Negation and doubt are found with lists of common wording, not with language understanding, and wording that is not on a list slips through. "Gift cards died in the last meeting" is one that does. The AI has to notice those, and it does not always.
 
 <details>

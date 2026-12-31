@@ -1,0 +1,254 @@
+import { describe, expect, it } from "vitest";
+import { auditBrief, auditText, MOST_AUDITED, type AuditLine } from "@/lib/audit/audit";
+import { exampleBrief } from "@/lib/audit/example";
+import { asksAbout, briefPrompt, questionFor, questionForAll } from "@/lib/audit/next";
+import { SAMPLES } from "@/lib/samples";
+
+const SALON = SAMPLES[1].text;
+const NO_BLOG = SAMPLES[3].text;
+const one = (message: string, line: string): AuditLine => {
+  const { lines } = auditBrief(message, line);
+  expect(lines).toHaveLength(1);
+  return lines[0];
+};
+
+describe("one line of an AI's brief, held against the client's message", () => {
+  it("finds a line the client wrote, and says where", () => {
+    const line = one(SALON, "- Booking form");
+    expect(line.verdict).toBe("found");
+    const at = line.parts.find((p) => p.at)!.at!;
+    expect(SALON.slice(...at)).toBe("booking form");
+  });
+
+  it.each([
+    ["Online payments with Stripe", "none"],
+    ["User accounts and password reset", "none"],
+    ["Booking form with SMS reminders", "partly"],
+    ["Mobile-friendly landing page", "scattered"],
+    ["ASAP", "vague"],
+    ["Launch date: to be confirmed", "open"],
+    ["Budget: not specified", "open"],
+    ["Timeline: TBD", "open"],
+  ])("%s: %s", (line, verdict) => {
+    expect(one(SALON, line).verdict).toBe(verdict);
+  });
+
+  it("names exactly the words the client never wrote", () => {
+    expect(one(SALON, "Landing page with online payments and a gallery").missing).toEqual(["online payments and a gallery"]);
+    expect(one(SALON, "Five pages with a booking form in three languages").missing).toEqual(["Five", "three languages"]);
+    expect(one(SALON, "Booking form").missing).toEqual([]);
+  });
+
+  it("puts the line back together from its parts", () => {
+    const text = "The landing page \u2014 clean, mobile-friendly & fast \u2014 with a booking form.";
+    expect(one(SALON, text).parts.map((p) => p.text).join("")).toBe(text);
+  });
+
+  it("does not count the small words and the way briefs talk", () => {
+    expect(one(SALON, "The client needs a landing page.").verdict).toBe("found");
+    expect(one(SALON, "The project should include a booking form").verdict).toBe("found");
+  });
+
+  it("reads singular and plural, a hyphen, and a number in words as the same word", () => {
+    expect(one("We need five course pages and testimonials.", "5 course page").verdict).toBe("found");
+    expect(one("We need 5 course pages.", "Five course pages").verdict).toBe("found");
+    expect(one(SALON, "Mobile friendly").verdict).toBe("found");
+    expect(one("The budget is Rs 50000", "Budget: 50,000").verdict).toBe("found");
+  });
+
+  it("does not take one number for another", () => {
+    expect(one("We need 15 pages", "5 pages").missing).toEqual(["5 pages"]);
+    expect(one(SALON, "Timeline: 4 weeks").missing).toEqual(["4 weeks"]);
+    expect(one("Budget is $15,000", "Budget: $5,000").verdict).toBe("none");
+  });
+
+  it("knows a page called About from the small word", () => {
+    expect(one(SALON, "Home and About page").missing).toEqual(["Home and About"]);
+    expect(one(SALON, "About page").missing).toEqual(["About"]);
+    expect(one("We need 5 pages", "About 5 pages").verdict).toBe("found");
+  });
+
+  it("does not call the verb of an order made up", () => {
+    expect(one(SALON, "Build a landing page").verdict).toBe("found");
+    expect(one(SALON, "Create and develop a booking form").verdict).toBe("found");
+  });
+
+  it("does not treat words that only share a beginning as the same", () => {
+    expect(one("Add a contact form", "Contactless payments").verdict).toBe("none");
+  });
+});
+
+describe("what the client ruled out", () => {
+  it("is caught when the AI put it back in", () => {
+    const line = one(NO_BLOG, "Blog with categories and search");
+    expect(line.verdict).toBe("refused");
+    expect(line.refused).toBe("blog");
+  });
+
+  it("is only what the no is about, never the next thing the client gives", () => {
+    const BAKERY = "Hi, I run a bakery. Need 4 product pages and a cake order form by 20 January. No online payment please, budget is 40,000.";
+    const budget = one(BAKERY, "Budget: 40,000");
+    expect(budget.verdict).toBe("vague");
+    expect(budget.reason).toBe("Your client wrote this right after a \u201cno\u201d. Ask which of the two it is.");
+    expect(one("We don't want a blog, we need a shop", "Shop").verdict).not.toBe("refused");
+    expect(one("No blog but a newsletter", "Newsletter").verdict).not.toBe("refused");
+    expect(one("No blog, online shop or forum please", "Shop").verdict).toBe("refused");
+
+    const line = one(BAKERY, "Cake order form with online payment");
+    expect(line.verdict).toBe("refused");
+    expect(line.parts.filter((p) => p.at).map(({ text, refused }) => [text, refused])).toEqual([["Cake order form", false], ["online payment", true]]);
+  });
+
+  it("is fine when the AI also leaves it out", () => {
+    expect(one(NO_BLOG, "No blog").verdict).toBe("found");
+    expect(one(NO_BLOG, "Blog and newsletter are not included").verdict).not.toBe("refused");
+    const { lines } = auditBrief(NO_BLOG, "## Out of scope\n- Blog\n- Newsletter\n\n## Scope\n- Newsletter signup");
+    expect(lines.map((l) => l.verdict)).toEqual(["found", "found", "refused"]);
+  });
+
+  it("does not let the AI rule out what the client asked for", () => {
+    const line = one(NO_BLOG, "No booking form");
+    expect(line.verdict).toBe("none");
+    expect(line.denied).toBe(true);
+  });
+});
+
+describe("numbers nobody gave", () => {
+  it("lists every amount, count and duration that is not in the message", () => {
+    const { figures } = auditBrief(SALON, "Budget: $2,500\nTimeline: 4 weeks, with two review rounds\n5 pages\nBooking form\nLaunch next week");
+    expect(figures).toEqual(["$2,500", "4 weeks", "two review rounds", "5 pages"]);
+  });
+
+  it("leaves out a number the client gave", () => {
+    expect(auditBrief("We need 5 pages by 12 March, budget $2,500", "5 pages\nBudget of $2,500\nReady by 12 March").figures).toEqual([]);
+  });
+
+  it("does not read the numbers of a list as claims", () => {
+    expect(auditBrief(SALON, "1. Landing page\n2. Booking form\n3) Mobile-friendly").figures).toEqual([]);
+  });
+});
+
+describe("a whole brief as an AI chat hands it over", () => {
+  const DRAFT = `Sure! Here's a project brief based on the message:
+
+# Project Brief: Salon Website
+
+## 1. Deliverables
+- **Landing page** with hero, services and gallery
+- Booking form
+
+**Timeline:** 4 weeks
+| Item | Detail |
+|------|--------|
+| Budget | $2,500 |
+
+---
+Let me know if you'd like any changes!`;
+  const audit = auditBrief(SALON, DRAFT);
+
+  it("finds nothing to judge in a greeting", () => {
+    expect(auditBrief(SALON, "Hello! How can I help?").lines).toEqual([]);
+    expect(one(SALON, "Thank you page after booking").verdict).toBe("partly");
+    expect(auditBrief(SALON, "Thanks for sharing. What would you like to change?").lines).toEqual([]);
+  });
+
+  it("judges the claims and leaves headings, rules and small talk alone", () => {
+    expect(audit.lines.map((l) => [l.section, l.label, l.text])).toEqual([
+      [null, "Project Brief", "Salon Website"],
+      ["Deliverables", null, "Landing page with hero, services and gallery"],
+      ["Deliverables", null, "Booking form"],
+      ["Deliverables", "Timeline", "4 weeks"],
+      ["Deliverables", "Budget", "$2,500"],
+    ]);
+  });
+
+  it("counts every line once", () => {
+    expect(Object.values(audit.counts).reduce((a, b) => a + b, 0)).toBe(audit.lines.length);
+    expect(audit.counts).toMatchObject({ found: 1, partly: 2, none: 2 });
+  });
+
+  it("judges two sentences on one line apart", () => {
+    const { lines } = auditBrief(SALON, "We need a booking form. Payments go through Stripe.");
+    expect(lines.map((l) => l.verdict)).toEqual(["found", "none"]);
+  });
+
+  it("is empty for nothing, and stops at its limit", () => {
+    expect(auditBrief(SALON, "  \n\n---\n").lines).toEqual([]);
+    const long = auditBrief(SALON, Array.from({ length: MOST_AUDITED + 40 }, (_, i) => `- Feature ${i} for payments`).join("\n"));
+    expect(long.lines).toHaveLength(MOST_AUDITED);
+    expect(long.left).toBe(40);
+  });
+
+  it("answers at once for the longest message and brief", () => {
+    const message = "We need a landing page with a booking form and a gallery. ".repeat(100).slice(0, 6000);
+    const started = performance.now();
+    auditBrief(message, "- Booking form with a gallery and online payments in 4 weeks\n".repeat(200));
+    expect(performance.now() - started).toBeLessThan(1500);
+  });
+
+  it("can be copied as plain text that says what was checked", () => {
+    const text = auditText(audit);
+    expect(text).toContain("Figures the client never gave: 4 weeks, $2,500");
+    expect(text).toContain("Timeline: 4 weeks\n  None of this is in the message.");
+    expect(text).toContain("Booking form");
+    expect(text).not.toMatch(/Confirmed|score|\d+ ?%/i);
+  });
+});
+
+describe("the brief we wrote as an example", () => {
+  it.each(SAMPLES.map((s) => [s.title, s.text] as const))("%s: has words of the client and inventions in it", (_, text) => {
+    const { counts, figures } = auditBrief(text, exampleBrief(text));
+    expect(counts.found + counts.scattered + counts.vague + counts.partly).toBeGreaterThan(0);
+    expect(counts.none).toBeGreaterThan(1);
+    expect(figures.length).toBeGreaterThan(1);
+  });
+
+  it("puts back what the client ruled out", () => {
+    expect(auditBrief(NO_BLOG, exampleBrief(NO_BLOG)).counts.refused).toBeGreaterThan(0);
+  });
+
+  it("works for a message we have never seen", () => {
+    const { counts } = auditBrief("Please paint our delivery van with the shop logo before June.", exampleBrief("Please paint our delivery van with the shop logo before June."));
+    expect(counts.none).toBeGreaterThan(1);
+  });
+});
+
+describe("what happens next", () => {
+  it("asks the client about a line, in the words of the AI", () => {
+    expect(questionFor(one(SALON, "- Online payments with Stripe"))).toEqual({ priority: "P1", text: "Should this be part of the project: \u201cOnline payments with Stripe\u201d?" });
+    expect(questionFor(one(SALON, "Timeline: 4 weeks"))).toEqual({ priority: "P2", text: "Is this right for the timeline: \u201c4 weeks\u201d?" });
+  });
+
+  it("asks nothing about a line that needs no answer", () => {
+    expect(questionFor(one(SALON, "Booking form"))).toBeNull();
+    expect(questionFor(one(SALON, "Budget: TBD"))).toBeNull();
+    expect(questionFor(one(NO_BLOG, "Blog with categories"))).toBeNull();
+  });
+
+  it("asks about many lines in one question, so the client does not get a list of ten", () => {
+    const lines = ["- Online payments with Stripe.", "- Booking form", "Timeline: 4 weeks", "- Automatic SMS reminders"].map((l) => one(SALON, l));
+    const question = questionForAll(lines)!;
+    expect(question).toEqual({
+      priority: "P1",
+      text: "These points are in our draft and not in your message: \u201cOnline payments with Stripe\u201d, \u201c4 weeks\u201d and \u201cAutomatic SMS reminders\u201d. Which of them are right?",
+    });
+    expect(lines.map((line) => asksAbout(question.text, line))).toEqual([true, false, true, true]);
+    expect(questionForAll([lines[0]])).toEqual(questionFor(lines[0]));
+    expect(questionForAll([lines[1]])).toBeNull();
+  });
+
+  it("gives another AI the message with the private details hidden", () => {
+    const message = "Hi, I'm Asha, call 98765 43210. Need a landing page.";
+    const prompt = briefPrompt(message, { on: true, names: ["Asha"] });
+    expect(prompt).toContain("[NAME_1]");
+    expect(prompt).not.toMatch(/Asha|98765/);
+    expect(briefPrompt(message, { on: false, names: [] })).toContain("98765 43210");
+  });
+
+  it("reads a brief that came back with labels in place of names", () => {
+    const message = "Hi, I'm Asha. Asha approves the design.";
+    const audit = auditBrief(message, "[NAME_1] approves the design", { names: ["Asha"] });
+    expect(audit.lines[0].verdict).toBe("found");
+    expect(audit.lines[0].text).toBe("Asha approves the design");
+  });
+});

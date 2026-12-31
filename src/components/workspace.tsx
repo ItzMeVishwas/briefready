@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Braces, ClipboardCopy, Compass, Eraser, FileCheck2, FileText, GitCompareArrows, MessageSquareText, ListChecks, MessageCircleReply, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
+  Braces, ClipboardCopy, Compass, Eraser, FileCheck2, FileSearch, FileText, GitCompareArrows, MessageSquareText, ListChecks, MessageCircleReply, Moon, PanelLeftOpen, Redo2, RotateCw, ScanEye, ShieldAlert, ShieldCheck,
   ShieldOff, Sun, Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
@@ -38,6 +38,7 @@ import { segmentKind } from "@/lib/workspace/segments";
 import { askedLines, asksByItem, briefDocument, effectiveItems, hasEdits, questionRows, replacedSpans, type SavedAnswer, type WorkspaceState } from "@/lib/workspace/state";
 import { currentHistory, currentState, dispatch, setHistory, step as stepBack, useTimeline, useWorkspace } from "@/lib/workspace/store";
 import { openPoints } from "@/lib/workspace/walkthrough";
+import { AuditDrawer } from "./audit-drawer";
 import { Bench } from "./bench";
 import { BRIEF_TITLE, BriefPane } from "./brief-pane";
 import { ColdStart } from "./cold-start";
@@ -54,7 +55,7 @@ import type { PipelineProgress } from "./pipeline";
 import type { Received } from "./received-answers";
 import { ReplyPane } from "./reply-pane";
 import { REVIEW_TITLE, ReviewPane, type StatusFilter } from "./review-pane";
-import { SampleLink } from "./sample-link";
+import { CheckLink, SampleLink } from "./sample-link";
 import { SampleTabs } from "./sample-pills";
 import { SlowNotice } from "./slow-notice";
 import { Steps, type Step, type StepInfo, type View } from "./steps";
@@ -70,7 +71,7 @@ const GuideLayer = dynamic(() => import("./guide-layer").then((m) => m.GuideLaye
 const InventedDrawer = dynamic(() => import("./invented-drawer").then((m) => m.InventedDrawer));
 
 /** One at a time, so overlays can never stack. */
-type OverlayId = "palette" | "gate" | "invented" | "answers";
+type OverlayId = "palette" | "gate" | "invented" | "answers" | "audit";
 
 /** What took the user's work away, and the button that brings it back. */
 const REPLACED = {
@@ -125,6 +126,8 @@ export function Workspace() {
   const [xray, setXray] = useState(false);
   const [attacksStopped, setAttacksStopped] = useState(0);
   const [overlay, setOverlay] = useState<OverlayId | null>(null);
+  // Another AI's brief is held in memory only, and a cleared session forgets that as well.
+  const [cleared, setCleared] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   /** What the client's link brought back. Kept while its window closes, so the window does not go blank. */
   const [received, setReceived] = useState<Received | null>(null);
@@ -412,6 +415,7 @@ export function Workspace() {
     setXray(false);
     setAttacksStopped(0);
     setOverlay(null);
+    setCleared((n) => n + 1);
     resetSelection();
     setFolded(false);
     showStep("review");
@@ -523,6 +527,7 @@ export function Workspace() {
     })),
     { id: "guide", label: "Show Me Around", keywords: "guide tour help how to start walkthrough learn", icon: Compass, run: beginGuide },
     { id: "gate", label: "Try to Break the Gate", keywords: "attack red team hallucination negation injection", icon: ShieldAlert, run: () => setOverlay("gate") },
+    { id: "audit", label: "Check Another AI\u2019s Brief", keywords: "chatgpt gemini claude compare paste audit invented verify", icon: FileSearch, run: () => setOverlay("audit") },
     {
       id: "pii",
       label: `Turn PII Guard ${state.piiOn ? "off" : "on"}`,
@@ -732,6 +737,7 @@ export function Workspace() {
     <MotionConfig reducedMotion="user">
       <Suspense fallback={null}>
         <SampleLink onRun={reviewSample} />
+        <CheckLink onOpen={() => setOverlay("audit")} />
       </Suspense>
       {unsettled > 0 && !loading && step === "review" && walk === null && (
         <button
@@ -749,6 +755,7 @@ export function Workspace() {
           samples={(reviewed || loading) && <SampleTabs draft={state.draft} onSample={reviewSample} />}
           onScreen={loading ? null : (reviewed?.text ?? null)}
           onAttack={() => setOverlay("gate")}
+          onAudit={() => setOverlay("audit")}
           onPalette={() => setOverlay("palette")}
           onOpen={openPast}
           onClear={clear}
@@ -838,7 +845,23 @@ export function Workspace() {
           }}
         />
       )}
-      <InventedDrawer open={overlay === "invented"} onClose={() => setOverlay(null)} state={state} />
+      <InventedDrawer open={overlay === "invented"} onClose={() => setOverlay(null)} onAudit={() => setOverlay("audit")} state={state} />
+      <AuditDrawer
+        key={cleared}
+        open={overlay === "audit"}
+        onClose={() => setOverlay(null)}
+        reviewed={reviewed?.text ?? null}
+        source={targetName}
+        draft={state.draft}
+        onReview={(text) => {
+          setOverlay(null);
+          dispatch({ type: "draft", text });
+          void review(text);
+        }}
+        pii={{ on: state.piiOn, names: state.names }}
+        added={state.questions.added.map((q) => q.text)}
+        onAsk={reviewed && !loading ? (question) => dispatch({ type: "addQuestion", ...question }) : null}
+      />
     </MotionConfig>
   );
 }

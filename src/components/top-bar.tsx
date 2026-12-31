@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Command, Eraser, History, FlaskConical, ShieldAlert } from "lucide-react";
+import { Check, Command, Eraser, FileSearch, History, FlaskConical, ShieldAlert } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,13 +21,14 @@ interface Props {
   /** The message whose review is on screen. */
   onScreen: string | null;
   onAttack: () => void;
+  onAudit: () => void;
   onPalette: () => void;
   onOpen: (entry: HistoryEntry) => void;
   onClear: () => void;
   onGuide: () => void;
 }
 
-export function TopBar({ piiOn, names, samples, onScreen, onAttack, onPalette, onOpen, onClear, onGuide }: Props) {
+export function TopBar({ piiOn, names, samples, onScreen, onAttack, onAudit, onPalette, onOpen, onClear, onGuide }: Props) {
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-1 px-5 py-2 max-sm:px-3 lg:gap-x-2">
       <h1 className="sr-only">BriefReady workspace</h1>
@@ -40,12 +41,12 @@ export function TopBar({ piiOn, names, samples, onScreen, onAttack, onPalette, o
         <GuideButton onStart={onGuide} className="max-[359px]:hidden" />
         <ThemeSwitch />
       </div>
-      <ToolsMenu piiOn={piiOn} names={names} onScreen={onScreen} onAttack={onAttack} onPalette={onPalette} onOpen={onOpen} onClear={onClear} />
+      <ToolsMenu piiOn={piiOn} names={names} onScreen={onScreen} onAttack={onAttack} onAudit={onAudit} onPalette={onPalette} onOpen={onOpen} onClear={onClear} />
     </header>
   );
 }
 
-function ToolsMenu({ onAttack, onPalette, onOpen, onClear, ...rest }: Pick<Props, "piiOn" | "names" | "onScreen" | "onAttack" | "onPalette" | "onOpen" | "onClear">) {
+function ToolsMenu({ onAttack, onAudit, onPalette, onOpen, onClear, ...rest }: Pick<Props, "piiOn" | "names" | "onScreen" | "onAttack" | "onAudit" | "onPalette" | "onOpen" | "onClear">) {
   const trigger = useRef<HTMLButtonElement>(null);
   /**
    * Overlays give focus back to whatever had it when they opened. A menu item is gone by then,
@@ -78,6 +79,13 @@ function ToolsMenu({ onAttack, onPalette, onOpen, onClear, ...rest }: Pick<Props
           <span>
             <span className="block font-medium text-foreground">Try to Break the Gate</span>
             <span className="block text-sm text-muted-foreground">Play a dishonest AI and see what gets stopped</span>
+          </span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => (chosen.current = onAudit)} className="items-start gap-2.5 px-2.5 py-2">
+          <FileSearch aria-hidden className="mt-0.5" />
+          <span>
+            <span className="block font-medium text-foreground">Check Another AI’s Brief</span>
+            <span className="block text-sm text-muted-foreground">Paste what ChatGPT wrote and see what it made up</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => (chosen.current = onPalette)} aria-keyshortcuts="Control+K Meta+K" className="gap-2.5 px-2.5 py-2">
