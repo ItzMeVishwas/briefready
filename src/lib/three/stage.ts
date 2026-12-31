@@ -3,7 +3,7 @@ import {
   type Material, type Object3D,
 } from "three";
 import { createDetail } from "./detail";
-import { createHold } from "./feel";
+import { createHold, createSway } from "./feel";
 
 /** What a stage element reports in `data-webgl`. Only "ready" means the 3D scene is on screen. */
 export type StageStatus = "loading" | "ready" | "static" | "unavailable";
@@ -18,6 +18,8 @@ export interface Pointer {
 export interface Hand extends Pointer {
   turn: number;
   lean: number;
+  /** How much the scene feels the speed of the scroll, from -1 to 1. Always 0 for a reader who asked for less motion. */
+  sway: number;
 }
 
 /** The layer of everything that is traced ray by ray. It can be drawn in less detail than the words in front of it. */
@@ -151,8 +153,11 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
   host.append(canvas);
 
   const goal: Pointer = { x: 0, y: 0 };
-  const pointer: Hand = { x: 0, y: 0, turn: 0, lean: 0 };
+  const pointer: Hand = { x: 0, y: 0, turn: 0, lean: 0, sway: 0 };
   const hold = createHold();
+  const sway = createSway();
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let scrolledTo = window.scrollY;
   /** The finger or button that is down on the glass, and whether it has begun to turn it. */
   let grip: { id: number; x: number; turning: boolean } | null = null;
   /** A turn ends with a click of its own, which chooses nothing. */
@@ -196,7 +201,12 @@ export function mountStage(host: HTMLElement, build: () => StageScene, { onStatu
     const follow = 1 - Math.exp(-Math.min(gap, 50) / 220);
     pointer.x += (goal.x - pointer.x) * follow;
     pointer.y += (goal.y - pointer.y) * follow;
-    const swinging = hold.step(step);
+    // A jump to another place, or a scroll while the glass was out of sight, is no more than one hard push.
+    const moved = calm.matches ? 0 : Math.min(0.25, Math.max(-0.25, (window.scrollY - scrolledTo) / Math.max(1, window.innerHeight)));
+    scrolledTo = window.scrollY;
+    const swaying = sway.step(moved, step);
+    pointer.sway = sway.now;
+    const swinging = hold.step(step) || swaying;
     pointer.turn = hold.turn;
     pointer.lean = hold.lean;
     const box = host.getBoundingClientRect();

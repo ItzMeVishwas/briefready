@@ -105,7 +105,7 @@ const FRAGMENT = /* glsl */ `
   }
   /** Light gathered by the glass, as it lies on the floor in front of it. */
   float caustic(vec2 at) {
-    vec2 p = mod(at * 1.45, 6.28318) - 250.0;
+    vec2 p = mod(at * 1.15, 6.28318) - 250.0;
     vec2 i = p;
     float c = 1.0;
     for (int n = 0; n < 4; n++) {
@@ -173,10 +173,13 @@ const FRAGMENT = /* glsl */ `
           float shade = exp(-dot(fallen, fallen) * 1.7) * 0.16 + beneath * 0.2;
           vec3 pale = uDesk * (1.0 - shade * vec3(1.0, 0.86, 0.6)) * mix(vec3(1.0), mix(vivid(uSum), vec3(1.0), 0.5), beneath * 0.6 + lit * uShine * 0.16);
           // The lamp stands behind the bars, so what they gather falls towards the reader.
-          vec2 fall = vec2(from.x * 0.24, (from.z - uHalf.z - 0.9) * 0.62);
-          float web = uShine > 0.12 ? caustic(from.xz * vec2(1.0, 1.5)) * exp(-dot(fall, fall) * 1.5) * uShine : 0.0;
-          dim += mix(uSum, uPale, 0.45) * web * 0.24;
-          pale = mix(pale, mix(vivid(uSum), vec3(1.0), 0.7), web * 0.62);
+          vec2 fall = vec2(from.x * 0.25, (from.z - uHalf.z - 0.75) * 0.6);
+          float gathered = exp(-dot(fall, fall) * 1.35) * uShine;
+          // The shadow of clear glass is a pool of its own colour, and the light it bends draws bright lines in it.
+          float web = gathered > 0.02 ? caustic(from.xz * vec2(1.0, 1.35)) * gathered : 0.0;
+          dim += uSum * gathered * 0.1 + mix(uSum, uPale, 0.35) * web * 0.62;
+          pale *= mix(vec3(1.0), vivid(uSum), gathered * 0.5);
+          pale = mix(pale, mix(vivid(uSum), vec3(1.0), 0.9), min(1.0, web * 1.25));
           // What the floor gives back is fainter the straighter one looks at it, and fades towards its far end.
           float gives = mix(0.2, 0.7, pow(1.0 + dir.y, 3.0)) * lit;
           color += left * mix(pale * (1.0 - gives), dim, uDark);
@@ -323,7 +326,7 @@ export class Glass extends ShaderMaterial {
 }
 
 const ROW = 160;
-/** The size of the smallest letters, as a part of the full size. A longer line ends early instead. */
+/** The size of the smallest letters, as a part of the full size. A longer line ends early instead. A large stage can go lower. */
 const SMALLEST = 0.68;
 
 /** What is engraved in each bar. Its name is drawn in red, the client's words in green and the gap in blue, so the glass can tell them apart. */
@@ -332,7 +335,7 @@ export class Words extends CanvasTexture {
   readonly perUnit: number;
   private readonly pen: CanvasRenderingContext2D;
 
-  constructor(private readonly shape: Shape, private readonly fonts: { client: string; ui: string }) {
+  constructor(private readonly shape: Shape, private readonly fonts: { client: string; ui: string }, private readonly smallest = SMALLEST) {
     const canvas = document.createElement("canvas");
     const perUnit = ROW / (shape.half.y * 2);
     canvas.width = Math.round(shape.half.x * 2 * perUnit);
@@ -359,7 +362,7 @@ export class Words extends CanvasTexture {
   private fit(line: string) {
     const { line: { x, size: full }, name } = this.shape;
     const room = this.pen.canvas.width - x - name.x;
-    const shown = shorten(line, (part) => this.across(part, full) * SMALLEST <= room);
+    const shown = shorten(line, (part) => this.across(part, full) * this.smallest <= room);
     return { shown, size: Math.min(full, (full * room) / this.across(shown, full)) };
   }
 

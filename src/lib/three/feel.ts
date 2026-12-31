@@ -85,3 +85,35 @@ export function createHold(): Hold {
     },
   };
 }
+
+export interface Sway {
+  /** How much the stack feels the scroll, from -1 to 1. Above 0 the page is scrolled down. */
+  readonly now: number;
+  /** The page has moved by so many window heights in so many seconds. Says whether anything is still moving. */
+  step: (moved: number, seconds: number) => boolean;
+}
+
+/** How far a bar moves up or down with the scroll, counted from the top. Scrolled down, the bars come apart from the lowest one up. Scrolled up, they press together, and there is less room for that. */
+export const spread = (sway: number, bar: number, bars = 7): number => (bars - 1 - bar) * sway * (sway > 0 ? 0.085 : 0.016);
+
+/** A stack that stands on a page that moves. It gives way to the speed, and swings to rest once the page stands still. */
+export function createSway(): Sway {
+  let now = 0;
+  let speed = 0;
+  return {
+    get now() { return now; },
+    step(moved, seconds) {
+      if (seconds <= 0) return now !== 0;
+      const target = Math.tanh((moved / seconds) * 0.32);
+      const parts = Math.max(1, Math.ceil(seconds * 120));
+      const dt = seconds / parts;
+      for (let i = 0; i < parts; i++) {
+        speed += ((target - now) * 95 - speed * 11) * dt;
+        now = Math.min(1, Math.max(-1, now + speed * dt));
+      }
+      if (moved !== 0 || Math.abs(now) > 0.0015 || Math.abs(speed) > 0.01) return true;
+      now = speed = 0;
+      return false;
+    },
+  };
+}

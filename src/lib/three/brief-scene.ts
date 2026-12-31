@@ -5,7 +5,7 @@ import type { Theme } from "../theme/theme";
 import type { GlassPart } from "../workspace/glass";
 import { BARS, COLUMN, distanceFor, DESK, Glass, Words } from "./bars";
 import { Engraving } from "./engraving";
-import { ripple, WAVE } from "./feel";
+import { ripple, spread, WAVE } from "./feel";
 import { createPalette, repaint } from "./palette";
 import { GLASS, type StageScene } from "./stage";
 
@@ -203,7 +203,7 @@ export function createBriefScene({ tall, view: first, fonts, theme }: { tall: bo
         const risen = easeOut(clamp((clock - later) / 0.7));
         const rest = ((BARS - 1) / 2 - i) * (half.y * 2 + mix(GAP, 0.012, shut)) - shut * (GAP * BARS * 0.5 - 0.06);
         const give = bars.reduce((sum, { struck: since }, j) => sum + ripple(since, Math.abs(i - j)), 0);
-        middle.set(pointer.lean * (BARS - 1 - i) * 0.05, mix(FLOOR + half.y + 0.02, rest, risen) + give * (1 - shut * 0.8), bar.out * 0.6 * (1 - shut));
+        middle.set(pointer.lean * (BARS - 1 - i) * 0.05, mix(FLOOR + half.y + 0.02, rest, risen) + give * (1 - shut * 0.8) + spread(pointer.sway, i) * (1 - shut * 0.8), bar.out * 0.6 * (1 - shut) - pointer.sway * (BARS - 1 - i) * 0.09);
         const flare = risen * (1 - easeOut(clamp((clock - 0.4 - later) / 1.2)));
         const read = along > -0.4 && along < 1.6 ? 0.8 : 0;
         shown.set(bar.solid, bar.swept, Math.max(bar.lit, flare, read), clamp(risen * 1.4));

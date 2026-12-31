@@ -9,7 +9,8 @@ import type { Theme } from "../theme/theme";
 import { BARS, distanceFor, Glass, TALL, WIDE, Words } from "./bars";
 import { DROP, Label, PAD } from "./label";
 import { Engraving, LOW, PAST, SEEMS, SOFT } from "./engraving";
-import { ripple, WAVE } from "./feel";
+import { ripple, spread, WAVE } from "./feel";
+import { claimPlace, openRow } from "./row";
 import { createPalette, repaint } from "./palette";
 import { Plate } from "./plate";
 import { GLASS, type StageScene } from "./stage";
@@ -119,7 +120,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   const FLOOR = -((BARS * (half.y * 2 + GAP)) / 2) - 0.02;
   const tones = createPalette(theme);
   const lamps = new Vector2();
-  const words = new Words(shape, fonts);
+  const words = new Words(shape, fonts, 0.6);
   const dark = { value: 1 };
   const lamp = { value: 0.5 };
   const glass = new Glass(tones, shape, words, lamps, dark, lamp);
@@ -163,9 +164,15 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       travellers.push({ ...phrase, label, start: at, lands, x: start.x, up: 0, fit: 1, engraved: false });
       at += made ? STEP * 1.35 : STEP;
     }
+    for (let rail = 0; rail < BARS; rail++) {
+      const open = travellers.filter((t) => t.rail === rail && t.kind === "unclear");
+      if (clear.has(rail)) continue;
+      const row = openRow(open.map((t) => t.label.width), { from: start.x, to: half.x - 0.46, gap: 0.12 });
+      open.forEach((t, i) => Object.assign(t, { x: row.at[i], fit: row.fit }));
+    }
     for (const kind of ["confirmed", "unclear"] as const) {
       for (const t of travellers) {
-        if (t.kind !== kind) continue;
+        if (t.kind !== kind || !clear.has(t.rail)) continue;
         if (kind === "unclear" && clear.has(t.rail) && taken[t.rail] === start.x) taken[t.rail] += 1;
         t.x = taken[t.rail];
         taken[t.rail] += t.label.width + 0.12;
@@ -176,12 +183,13 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         t.x = half.x - 0.22 - t.label.width;
         continue;
       }
+      if (!clear.has(t.rail)) continue;
       // It hangs in front of the glass, so it has to end a little earlier to stand over it.
-      const over = t.x + t.label.width - (half.x - 0.3);
+      const over = t.x + t.label.width - (half.x - 0.44);
       if (over <= 0) continue;
       // Beside engraved words there is some room to give before letters have to shrink.
-      if (t.kind === "unclear" && clear.has(t.rail)) t.x -= Math.min(0.28, over);
-      t.fit = Math.max(0.5, Math.min(1, (half.x - 0.3 - t.x) / t.label.width));
+      if (t.kind === "unclear") t.x -= Math.min(0.28, over);
+      t.fit = Math.max(0.5, Math.min(1, (half.x - 0.44 - t.x) / t.label.width));
     }
     for (const t of travellers) {
       const line = beats[0].parts[t.rail].line;
@@ -196,7 +204,9 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   /** One guess for each bar, for the part of the page where they are all tried. A small stage has no such part. */
   const trials = frame.wide ? guesses.map((text) => {
     const plate = guess(inTwo(text, (part) => part.length), 0.27);
-    return { plate, x: Math.min(-0.95, half.x - 0.12 - plate.width) };
+    const { x, fit } = claimPlace(plate.width, { from: start.x + 0.1, to: half.x - 0.12, name: start.x - 0.05 });
+    plate.scale.setScalar(fit);
+    return { plate, x, width: plate.width * fit };
   }) : [];
   const landed = Math.max(OPENING, ...travellers.map((t) => t.lands + (t.kind === "invented" ? BREAK_AFTER + BREAK * 0.6 : 0.2)));
   const end = landed + SETTLE;
@@ -401,7 +411,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         const { since } = flightOf(trial, i);
         if (trials[i] && since > 0 && since < 0.8) {
           // The page's own scroll moves this, so it stops where the reader stops, and runs back with them.
-          mark.set(trials[i].x + trials[i].plate.width / 2, since * 2.1, Math.exp(-since * 4) * 1.5 * clamp((0.8 - since) * 6), 0);
+          mark.set(trials[i].x + trials[i].width / 2, since * 2.1, Math.exp(-since * 4) * 1.5 * clamp((0.8 - since) * 6), 0);
           struck.copy(tones.invented);
           jolt += Math.sin(since * 24) * Math.exp(-since * 8) * -0.09;
         }
@@ -416,7 +426,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
           give += ripple(bars[j].struck, Math.abs(i - j)) * bars[j].force;
           if (trials[j]) give += ripple(flightOf(trial, j).since, Math.abs(i - j)) * 1.4;
         }
-        middle.set(jolt + pointer.lean * (BARS - 1 - i) * 0.05, mix(FLOOR + half.y + 0.02, rest, risen) + give * (1 - shut * 0.8), bar.out * 0.55 * (1 - shut));
+        middle.set(jolt + pointer.lean * (BARS - 1 - i) * 0.05, mix(FLOOR + half.y + 0.02, rest, risen) + give * (1 - shut * 0.8) + spread(pointer.sway, i) * (1 - shut * 0.8), bar.out * 0.55 * (1 - shut) - pointer.sway * (BARS - 1 - i) * 0.09);
         // Its edges flare as it comes up.
         const flare = risen * (1 - easeOut(clamp((now - 0.5 - (BARS - 1 - i) * 0.09) / 1.4)));
         state.set(bar.solid, bar.swept, Math.max(bar.lit, flare), clamp(risen * 1.4));
@@ -517,7 +527,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       });
       clock = now;
 
-      trials.forEach(({ plate, x }, i) => {
+      trials.forEach(({ plate, x, width: wide }, i) => {
         const { flown, since } = flightOf(trial, i);
         const { middle } = glass.bars[i];
         const left = 1 - easeOut(flown);
@@ -526,7 +536,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         plate.set("uBreak", clamp((since - 0.1) / 0.62));
         plate.rotation.set(left * 0.35, left * -0.95, left * 0.2);
         // It comes straight from the eye, so it shrinks around its own middle. Along any other line a long one leaves the window on the way.
-        const arm = plate.width / 2;
+        const arm = wide / 2;
         const turn = plate.rotation.y;
         const z = half.z + 0.12 + (since > 0 ? 0.3 * (1 - Math.exp(-since * 9)) : 0);
         const toEye = (from: number, eye: number) => mix(from, eye, left * 0.5);

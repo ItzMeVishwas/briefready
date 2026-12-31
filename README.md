@@ -250,7 +250,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 2,655 tests in 97 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,679 tests in 99 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 
@@ -334,6 +334,7 @@ Earlier runs, on 30 December 2026:
 - Vishwas Cheedalla used the app throughout the build, and each round of that feedback changed it. "Cramped" ended the three narrow columns, "sudden white" led to the two themes, and a request for step-by-step help became the guide. The QR code was scanned with their own phone and opened the client's page.
 - AI agents reviewed it several times. One scored the design five times. The scores are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md), and they are an AI's opinions.
 - **Friends of Vishwas Cheedalla looked at the site on 30 December 2026** and said three things, passed on by Vishwas. The words inside the glass were a little blurry and could be bigger. The grey and cyan looked like a trading app. The light theme was hard to read unless you looked closely. All three were changed the same night: the words are a quarter larger and drawn at the full sharpness of the screen, the colours are new, and small text is larger and darker.
+- **A few more people were sent the link on 31 December 2026.** Vishwas passed on that their feedback was positive and that they reported no problems. It was not a guided test: nobody watched them use it, and we have no notes on what they tried.
 - **No freelancer or client has used it on a real job yet.** Nothing in this repository claims otherwise.
 
 ## Everything it uses (Rule 6)

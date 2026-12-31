@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createHold, FURTHEST, ripple } from "@/lib/three/feel";
+import { createHold, createSway, FURTHEST, ripple, spread } from "@/lib/three/feel";
 
 const FRAME = 1 / 60;
 const run = (hold: ReturnType<typeof createHold>, seconds: number) => {
@@ -133,5 +133,62 @@ describe("taking hold of the glass", () => {
     hold.release();
     for (let i = 0; i < 120; i++) hold.step(0.05);
     expect(hold.turn).toBe(0);
+  });
+});
+
+describe("glass that feels how fast the page is scrolled", () => {
+  /** Scrolls by so many window heights in a second, for so long. */
+  const scroll = (sway: ReturnType<typeof createSway>, speed: number, seconds: number) => {
+    const seen: number[] = [];
+    for (let t = 0; t < seconds; t += FRAME) {
+      sway.step(speed * FRAME, FRAME);
+      seen.push(sway.now);
+    }
+    return seen;
+  };
+
+  it("does nothing while the page stands still", () => {
+    const sway = createSway();
+    expect(sway.step(0, FRAME)).toBe(false);
+    expect(sway.now).toBe(0);
+  });
+
+  it("follows the way the page is scrolled, down and up alike", () => {
+    const down = scroll(createSway(), 2, 0.5);
+    const up = scroll(createSway(), -2, 0.5);
+    expect(down.at(-1)).toBeGreaterThan(0.2);
+    up.forEach((value, i) => expect(value).toBeCloseTo(-down[i], 10));
+  });
+
+  it("gives more to a fast scroll than to a slow one, and never more than all of it", () => {
+    const most = (speed: number) => Math.max(...scroll(createSway(), speed, 1).map(Math.abs));
+    expect(most(4)).toBeGreaterThan(most(1));
+    for (const speed of [20, -300, 1e6]) expect(most(speed)).toBeLessThanOrEqual(1);
+  });
+
+  it("swings back past its place, comes to rest at exactly 0 and says so", () => {
+    const sway = createSway();
+    scroll(sway, 3, 0.4);
+    const after = scroll(sway, 0, 3);
+    expect(Math.min(...after)).toBeLessThan(-0.005);
+    expect(sway.now).toBe(0);
+    expect(sway.step(0, FRAME)).toBe(false);
+  });
+
+  it("does not jump when a frame takes no time or the page leaps to another place", () => {
+    const sway = createSway();
+    sway.step(5, 0);
+    expect(sway.now).toBe(0);
+    sway.step(40, FRAME);
+    expect(Math.abs(sway.now)).toBeLessThan(0.35);
+  });
+
+  it("moves the bars apart or together without one ever going through the next", () => {
+    const smallestGap = 0.12;
+    for (const sway of [-1, -0.4, 0.4, 1]) {
+      expect(spread(sway, 6)).toBeCloseTo(0, 10);
+      for (let bar = 0; bar < 6; bar++) expect(spread(sway, bar) - spread(sway, bar + 1)).toBeGreaterThan(-smallestGap / 2);
+    }
+    expect(spread(0, 0)).toBe(0);
   });
 });
