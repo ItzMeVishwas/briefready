@@ -30,7 +30,7 @@ import { GatePill } from "./gate-pill";
 import { Pane } from "./pane";
 import { PiiText } from "./pii-value";
 import { Segmented } from "./segmented";
-import { AddedByYou, badgeClass, ClientsAnswer, ExclusionFlag, SettledByYou, statusClass, StatusIcon, statusTone } from "./status-badge";
+import { AddedByYou, badgeClass, ClientsAnswer, ExclusionFlag, LeftOffByYou, SettledByYou, statusClass, StatusIcon, statusTone } from "./status-badge";
 
 export type StatusFilter = "all" | Status;
 
@@ -278,7 +278,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
           </button>
         ) : (
           <p className={cn("min-w-0 py-1 break-words", item.label ? "text-foreground" : "text-muted-foreground")}>
-            {item.label ?? (item.blockedClaim ? "No proof in the message" : <span className="sr-only">Not in the message</span>)}
+            {item.label ?? (item.blockedClaim ? "No proof in the message" : !item.leftOff && <span className="sr-only">Not in the message</span>)}
             {ask && !item.label && !item.blockedClaim && <Ask>{ask}</Ask>}
           </p>
         )}
@@ -306,7 +306,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
             </motion.span>
           )}
           {item.answer && <ClientsAnswer />}
-          {fromUser(item) && (isAdded(item) ? <AddedByYou /> : <SettledByYou />)}
+          {item.leftOff ? <LeftOffByYou /> : fromUser(item) && (isAdded(item) ? <AddedByYou /> : <SettledByYou />)}
           {item.exclusionFlag && <ExclusionFlag />}
           {item.blockedClaim && (
             <span className={cn(badgeClass, statusClass("Missing"), "max-w-full whitespace-normal")}>

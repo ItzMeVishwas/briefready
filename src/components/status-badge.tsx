@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleDashed, CircleHelp, MessageCircleReply, UserCheck, UserPen, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, CircleHelp, MessageCircleReply, UserCheck, UserMinus, UserPen, type LucideIcon } from "lucide-react";
 import { TO_BE_CONFIRMED } from "@/lib/dimensions";
 import type { Status } from "@/lib/schema";
 import { cn } from "@/lib/utils";
@@ -63,6 +63,16 @@ export function SettledByYou() {
     <span className={cn(badgeClass, "border-border bg-recessed text-primary")}>
       <UserCheck aria-hidden className="size-3.5" />
       Settled by you
+    </span>
+  );
+}
+
+/** The words are in the message, and the user wants them neither in nor out. */
+export function LeftOffByYou() {
+  return (
+    <span className={cn(badgeClass, "border-border bg-recessed text-primary")}>
+      <UserMinus aria-hidden className="size-3.5" />
+      Left off by you
     </span>
   );
 }

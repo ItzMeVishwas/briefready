@@ -8,6 +8,7 @@ import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "..
 import { createGate, findQuoteSpans, hasSubstance, LEFT_ALONE, verifySpan, type Gate } from "../gate/verifier";
 import { isLeftAlone } from "../gate/negation";
 import { normalizeText } from "../gate/normalize";
+import { sentenceStart } from "../gate/sentences";
 import { reviewResponseSchema, spanSchema, STATUSES, type ReviewItem, type ReviewResponse, type Span, type Status } from "../schema";
 import { questionItems } from "./question-items";
 
@@ -296,6 +297,8 @@ export type EffectiveItem = FoundItem & {
   against?: true;
   /** The user put it in words of their own. */
   reworded?: true;
+  /** The user left these words off the brief. They are still in the message, at this place. */
+  leftOff?: Span;
 };
 
 /** Whether an item is there, or reads as it does, because of the user. */
@@ -378,7 +381,7 @@ export function effectiveItems(state: WorkspaceState): EffectiveItem[] {
     const override = state.overrides[item.id];
     if (!override) return { ...item, byUser: false };
     if (override.status === "Missing") {
-      return { ...item, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, reason: null, byUser: true };
+      return { ...item, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, reason: null, byUser: true, ...(item.span && { leftOff: item.span }) };
     }
     const label = override.label ?? item.label;
     const exclusionFlag = override.excluded ?? item.exclusionFlag;
@@ -422,8 +425,9 @@ function isWrittenByHand(state: WorkspaceState) {
   return (line: string) => {
     const refusal = ruledOutBy(line);
     const spans = findQuoteSpans(message, refusal ?? line);
-    // "There is no parking", copied whole, says so itself.
-    if (refusal === null && HAS_NO.test(line)) return spans.length === 0;
+    // "No blog" says so itself, and so does "There is no parking" when the client's sentence begins there. "Gallery without captions" does not, after "we don't want a".
+    if (refusal === null && saysNo(line.trim())) return spans.length === 0;
+    if (refusal === null && HAS_NO.test(line) && spans.some(([start]) => !message.slice(sentenceStart(message, start), start).trim())) return false;
     if (line.trim().startsWith(STAYS)) return !spans.some((span) => isLeftAlone(message, span));
     return !spans.some((span) => isRefused(span) === (refusal !== null));
   };

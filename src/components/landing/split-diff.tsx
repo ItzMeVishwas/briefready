@@ -44,7 +44,7 @@ function Beside({ rows, index, refused }: { rows: StoryRow[] } & Tried) {
   return (
     <div className="sticky top-0 hidden h-svh items-center pt-15 pinned:flex">
       <div className="page-grid">
-        <div className="col-span-4 max-xl:col-span-5 pinned:pointer-events-auto">
+        <div data-aside className="col-span-4 max-xl:col-span-5 pinned:pointer-events-auto">
           <h2 className="display text-[clamp(2rem,4.4vw,3.75rem)] short:text-[2.5rem]">{TITLE}</h2>
           <div className="mt-[clamp(1.25rem,5svh,3rem)] min-h-[15rem] max-w-[26rem]">
             <AnimatePresence mode="popLayout" initial={false}>

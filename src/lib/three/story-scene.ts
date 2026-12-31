@@ -58,10 +58,16 @@ export interface Framing {
   /** Where the glass may stand while the opening is on screen, in pixels from the left and from the bottom. */
   left: number;
   bottom: number;
+  /** Where the words beside the guesses end, in pixels from the left. */
+  aside: number;
 }
 
-/** How much nearer the camera goes while the guesses are tried. A window that is not much wider than high has no room for it. */
+/** How much nearer the camera goes at most while the guesses are tried. A window that is not much wider than high has no room for it. */
 const CLOSER = 0.16;
+/** How far it has walked around the glass by then. */
+const TRIED_YAW = 0.44;
+/** The air between the glass and the words on its left, and the edge of the window on its right, in pixels. */
+const AIR = { left: 36, right: 20 };
 /** How far each part of the page has been scrolled, 0 to 1: the opening, the guesses and the answers. */
 export interface Scrolled {
   gone: number;
@@ -208,7 +214,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
   let scrolled: Scrolled = { gone: 0, tried: 0, seen: 0 };
   /** The height the view leans towards: that of the part being answered. */
   let gaze = 0;
-  let near = { opening: 16, answers: 16 };
+  let near = { opening: 16, answers: 16, guesses: 0 };
   let size = { width: 1, height: 1, above: 0, below: 0 };
   let focused: number | null = null;
   const chosen = travellers.map(() => 0);
@@ -294,6 +300,8 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       near = {
         opening: frame.wide ? fit((width - frame.left) * 0.93, (height - NAV - frame.bottom) * 0.95, YAW) : fit(width * 0.98, height * 0.98, YAW),
         answers: fit(width * 0.56, (height - NAV) * 0.9, 0.2),
+        // Only the width counts here: the bars above and below the guess may leave the window.
+        guesses: frame.wide ? fit(width - frame.aside - AIR.left - AIR.right, height * 4, TRIED_YAW) : 0,
       };
     },
     update(time, pointer, _scroll, step, ratio) {
@@ -316,7 +324,10 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       seen = go(seen, scrolled.seen, 0.16);
       const trial = trialAt(tried, trials.length).at;
       /** 1 while the guesses are being tried, and 0 before and after. */
-      const trying = ease(clamp(tried * 6)) * (1 - ease(clamp((tried - 0.9) * 10)));
+      const over = ease(clamp((tried - 0.9) * 10));
+      const trying = ease(clamp(tried * 6)) * (1 - over);
+      /** 1 as long as their words stand to the left of the glass, which is from the end of the opening. */
+      const worded = ease(gone) * (1 - over);
       const asked = beat.parts.findIndex((p) => p.id === beat.part);
       gaze = go(gaze, asked < 0 || whole ? 0 : ((BARS - 1) / 2 - asked) * 0.16, 0.5);
       const shut = ease(closed);
@@ -324,14 +335,16 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       // The camera first, because the phrases start from where they stand on the page.
       const intro = easeInOut(clamp(now / (end * 0.8)));
       // It walks around the glass while the guesses are tried, and comes back for the answers.
-      const yaw = mix(mix(mix(YAW - 0.3, YAW, answering ? 1 : intro), 0.44, ease(tried)), 0.2, ease(clamp(seen * 2.5))) + shut * 0.26 + pointer.x * 0.07;
+      const yaw = mix(mix(mix(YAW - 0.3, YAW, answering ? 1 : intro), TRIED_YAW, ease(tried)), 0.2, ease(clamp(seen * 2.5))) + shut * 0.26 + pointer.x * 0.07;
       const pitch = mix(mix(0.1, 0.2, answering ? 1 : intro), 0.3, seen) + shut * 0.1 - pointer.y * 0.04;
-      const away = mix(near.opening * mix(1.06, 1, intro), near.answers, ease(gone)) * mix(1 - Math.abs(gaze) * 0.05, 1.02, shut) * (1 - trying * CLOSER * clamp((size.width / size.height - 1.42) * 6));
+      const nearer = mix(near.opening * mix(1.06, 1, intro), near.answers, ease(gone)) * mix(1 - Math.abs(gaze) * 0.05, 1.02, shut) * (1 - trying * CLOSER * clamp((size.width / size.height - 1.42) * 6));
+      const away = Math.max(nearer, near.guesses * worded);
       const level_ = gaze + trying * ((BARS - 1) / 2 - Math.min(BARS - 1, Math.max(0, trial))) * 0.3;
       camera.position.set(Math.sin(yaw) * Math.cos(pitch) * away, Math.sin(pitch) * away + level_ * 0.5 - shut * 0.3, Math.cos(yaw) * Math.cos(pitch) * away);
       camera.lookAt(shut * 0.12, level_ - 0.12 - shut * 0.55, 0);
       const { width, height, above, below } = size;
-      const across = frame.wide ? mix(-frame.left / 2, -width * 0.19, ease(gone)) : 0;
+      const beside = (AIR.right - AIR.left - frame.aside) / 2;
+      const across = frame.wide ? mix(mix(-frame.left / 2, -width * 0.19, ease(gone)), beside, worded) : 0;
       const down = frame.wide ? mix((frame.bottom - NAV) / 2, -NAV / 2, ease(gone)) : 0;
       camera.setViewOffset(width, height, across, down - above, width, height + above + below);
       camera.updateMatrixWorld();
@@ -498,8 +511,16 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         plate.set("uReject", clamp(since / 0.1));
         plate.set("uBreak", clamp((since - 0.1) / 0.62));
         plate.rotation.set(left * 0.35, left * -0.95, left * 0.2);
-        // Whatever is nearer looks larger and further out, so it comes from the middle. From the side, its end would be off the screen.
-        plate.position.set(x - left * 1.5, middle.y + left * 2.1, half.z + 0.12 + left * 9 + (since > 0 ? 0.3 * (1 - Math.exp(-since * 9)) : 0));
+        // It comes straight from the eye, so it shrinks around its own middle. Along any other line a long one leaves the window on the way.
+        const arm = plate.width / 2;
+        const turn = plate.rotation.y;
+        const z = half.z + 0.12 + (since > 0 ? 0.3 * (1 - Math.exp(-since * 9)) : 0);
+        const toEye = (from: number, eye: number) => mix(from, eye, left * 0.5);
+        plate.position.set(
+          toEye(x + arm, camera.position.x) - left * 0.5 - arm * Math.cos(turn),
+          toEye(middle.y, camera.position.y) + left * 0.6,
+          toEye(z, camera.position.z) + arm * Math.sin(turn),
+        );
       });
 
       if (!thrown) return busy;

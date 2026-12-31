@@ -102,6 +102,13 @@ describe("marks on lines that are not the user's", () => {
     const typed = reduce(reviewOffline(`Need a site. ${line} Thanks`), { type: "editBrief", id: "constraints", text: line });
     expect(row(typed, "constraints").own).toEqual([]);
   });
+  it.each([
+    ["We don't want a gallery without captions.", "gallery without captions"],
+    ["Please skip the page with no prices.", "page with no prices"],
+  ])("stars part of a refusal, even when that part has a no of its own: %s", (message, line) => {
+    const typed = reduce(reviewOffline(`Need a site. ${message} Thanks`), { type: "editBrief", id: "features", text: line });
+    expect(row(typed, "features").own).toEqual([line]);
+  });
   it("stars a task on the checklist only when the user added it", () => {
     const item = foundItems(state).find((i) => i.sourceQuote === "booking form")!;
     const back = reduce(reduce(state, { type: "editCheck", id: item.id, text: "Form" }), { type: "editCheck", id: item.id, text: "Booking form" });

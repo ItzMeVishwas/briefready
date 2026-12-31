@@ -80,9 +80,13 @@ export function StoryCanvas({ phrases, beats, beat, guesses, gone, tried, seen, 
       const framing = () => {
         const words = page?.querySelector("[data-words]");
         const steer = page?.querySelector("[data-steer]");
-        if (!wide || !page || !words || !steer) return { wide, left: 0, bottom: 0 };
+        if (!wide || !page || !words || !steer) return { wide, left: 0, bottom: 0, aside: 0 };
         const strip = page.getBoundingClientRect().bottom - steer.getBoundingClientRect().top;
-        return { wide: true, left: words.getBoundingClientRect().right - box.getBoundingClientRect().left, bottom: strip };
+        const from = box.getBoundingClientRect().left;
+        const left = words.getBoundingClientRect().right - from;
+        // It has no size as long as it is hidden.
+        const beside = document.querySelector("[data-aside]")?.getBoundingClientRect().right;
+        return { wide: true, left, bottom: strip, aside: beside ? beside - from : left };
       };
       let scene: StoryScene | undefined;
       const build = () => (scene = createStoryScene({ phrases, beats, guesses, fonts, theme: readTheme(document.documentElement.dataset.theme ?? null), place, framing }));

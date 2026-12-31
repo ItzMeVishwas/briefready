@@ -32,6 +32,7 @@ function collect(state: WorkspaceState) {
       // A line the user rewrote settles its part, whatever the message left open.
       open: rewritten && !row.unresolved ? [] : own.filter((i) => i.status === "Unclear" && !i.exclusionFlag),
       excludes: own.some((i) => i.exclusionFlag),
+      leftOff: own.some((i) => i.leftOff),
     };
   });
 
@@ -49,9 +50,9 @@ function collect(state: WorkspaceState) {
     }),
     toBeConfirmed: parts
       .filter((p) => p.lines.length === 0 || p.open.length > 0)
-      .map(({ part, open, excludes }) => ({
+      .map(({ part, open, excludes, leftOff }) => ({
         part,
-        reason: open.length > 0 ? ("unclear" as const) : excludes ? ("only exclusions" as const) : ("not in the message" as const),
+        reason: open.length > 0 ? ("unclear" as const) : excludes ? ("only exclusions" as const) : leftOff ? ("left off by you" as const) : ("not in the message" as const),
         quotes: open.map((i) => (i.span ? quote(i.span) : hide(i.label ?? ""))),
       })),
     exclusions: items
@@ -87,7 +88,7 @@ export function briefMarkdown(state: WorkspaceState): string {
   const reason = ({ reason, quotes }: (typeof brief.toBeConfirmed)[number]) =>
     reason === "unclear"
       ? `${together(quotes.map(quoted))} ${quotes.length === 1 ? "is" : "are"} too open to plan on`
-      : reason === "only exclusions" ? "the message only says what to leave out" : "not in the message";
+      : reason === "only exclusions" ? "the message only says what to leave out" : reason;
 
   return [
     "# Project brief",

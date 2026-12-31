@@ -3,6 +3,8 @@ import { askOf } from "@/lib/answers/ask";
 import { judgeAnswer } from "@/lib/answers/judge";
 import { replyText } from "@/lib/answers/link";
 import { briefHtml, formatBrief } from "@/lib/composer/brief";
+import { briefMarkdown } from "@/lib/composer/exports";
+import { proofReport } from "@/lib/composer/proof-report";
 import { withoutModel } from "@/lib/fallback/asks";
 import { reviewOffline } from "@/lib/landing/story";
 import { buildReview } from "@/lib/review";
@@ -58,6 +60,21 @@ describe("a line copied from the message into the brief", () => {
   });
   it("says that a line by hand can be the client's point in other words", () =>
     expect(formatBrief(briefDocument(edit(state, "features", "Form for bookings")))).toMatch(/does not say them\. Some may be the client's points in other words\.$/));
+});
+
+describe("a word the user left off", () => {
+  const start = reviewOffline("Need a booking form for my salon. Don't include a blog or newsletter.");
+  const blog = openPoints(start).find((p) => p.kind === "exclusion")!;
+  const state = reduce(start, neither(blog)[0].action!);
+  it("is still in the message, and the proof report says who left it off", () => {
+    const report = proofReport(state, null);
+    expect(report).toContain("- “blog”, characters 51 to 54. You left it off the brief.");
+    expect(report.split("### Deliverables / Pages")[1].split("###")[0]).not.toContain("Not in the message");
+  });
+  it("is no gap in the client's message in the exports", () => {
+    expect(briefMarkdown(state)).toContain("- **Deliverables / Pages:** left off by you");
+    expect(briefMarkdown(state)).toContain("- **Timeline / Dates:** not in the message");
+  });
 });
 
 describe("neither in nor out", () => {
