@@ -42,7 +42,7 @@ export function proofReport(state: WorkspaceState, hash: string | null): string 
     facts.filter(Boolean).join("\n"),
     "## The brief",
     briefRows(state)
-      .map((row) => `- **${row.label}:** ${row.text.split("\n").map(hide).join("; ")}${row.added ? " (added by you)" : row.byUser && !row.unresolved ? " (settled by you)" : ""}`)
+      .map((row) => `- **${row.label}:** ${row.text.split("\n").map((l) => hide(l) + (row.mine.includes(l) ? " (added by you)" : "")).join("; ")}${row.byUser && !row.added && !row.unresolved ? " (settled by you)" : ""}`)
       .join("\n"),
     "## What was checked",
     ...DIMENSIONS.flatMap(({ id, label }) => [

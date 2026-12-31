@@ -44,12 +44,14 @@ export interface BriefDocument {
   fields: Array<{ label: string; text: string; own?: string[] }>;
   checklist: Array<{ text: string; done: boolean; own?: boolean }>;
   openPoints: string[];
+  /** The message has the words of one of those lines, and says the opposite. */
+  opposed?: boolean;
 }
 
 const OWN = " *";
-const OWN_MEANS = "Lines marked * were written by hand. The client's message does not say them.";
+const OWN_MEANS = "Lines marked * were written by hand. The client's message does not say them";
 
-export function formatBrief({ fields, checklist, openPoints }: BriefDocument): string {
+export function formatBrief({ fields, checklist, openPoints, opposed }: BriefDocument): string {
   const sections = [
     "## Project brief",
     ...fields.map(({ label, text, own = [] }) => {
@@ -66,6 +68,6 @@ export function formatBrief({ fields, checklist, openPoints }: BriefDocument): s
   if (openPoints.length > 0) {
     sections.push("## Not confirmed yet", openPoints.map((p) => `- ${p}`).join("\n"));
   }
-  if (fields.some((f) => f.own?.length) || checklist.some((c) => c.own)) sections.push(OWN_MEANS);
+  if (fields.some((f) => f.own?.length) || checklist.some((c) => c.own)) sections.push(`${OWN_MEANS}${opposed ? ", or says the opposite" : ""}.`);
   return sections.join("\n\n");
 }

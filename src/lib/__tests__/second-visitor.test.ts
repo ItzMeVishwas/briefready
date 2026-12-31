@@ -3,6 +3,8 @@ import { judgeAnswer } from "@/lib/answers/judge";
 import { askOf } from "@/lib/answers/ask";
 import { briefSoFar, thingKey } from "@/lib/answers/draft";
 import { formatBrief } from "@/lib/composer/brief";
+import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
+import { proofReport } from "@/lib/composer/proof-report";
 import { askedAbout } from "@/lib/composer/questions";
 import { withoutModel } from "@/lib/fallback/asks";
 import { reviewOffline } from "@/lib/landing/story";
@@ -11,7 +13,7 @@ import { buildReview } from "@/lib/review";
 import { checkShared, sharedBrief } from "@/lib/share/shared-brief";
 import { DIMENSION_IDS } from "@/lib/dimensions";
 import { briefCitations, readiness } from "@/lib/workspace/readiness";
-import { briefDocument, briefRows, checklistRows, foundItems, reduce } from "@/lib/workspace/state";
+import { briefDocument, briefRows, checklistRows, checklistTag, foundItems, reduce } from "@/lib/workspace/state";
 import { choicesFor, openPoints } from "@/lib/workspace/walkthrough";
 
 /** All of these came up when a second visitor used the app with messages of their own, on 31 December 2026. */
@@ -120,6 +122,79 @@ describe("whose words they are", () => {
     expect(briefRows(more).find((r) => r.id === "responsibilities")!.own).toEqual(["I send a draft every Friday"]);
     const rewritten = reduce(state, { type: "editBrief", id: "responsibilities", text: "Arjun decides" });
     expect(briefCitations(rewritten).responsibilities).toEqual([]);
+  });
+});
+
+describe("words the client refused are not theirs to ask for", () => {
+  const state = reviewOffline("Need a booking form for my salon. Don't include a blog or newsletter. The gallery is lovely.");
+  const blog = foundItems(state).find((i) => i.sourceQuote?.toLowerCase().includes("blog"))!;
+  const wanted = reduce(state, { type: "override", id: blog.id, status: "Confirmed", excluded: false });
+  const row = (s: typeof state, id: string) => briefRows(s).find((r) => r.id === id)!;
+  it("marks a refused thing the user takes in anyway, everywhere the brief goes", () => {
+    expect(row(wanted, blog.dimension).added).toBe(true);
+    expect(briefMarkdown(wanted)).toMatch(/blog[^\n]*\(added by you\)/i);
+    const receipt = JSON.parse(jsonReceipt(wanted, null));
+    expect(JSON.stringify(receipt)).toMatch(/"addedByYou":true/);
+    expect(formatBrief(briefDocument(wanted))).toMatch(/blog \*/i);
+  });
+  it("marks a line typed by hand, although its words stand in the refusal", () => {
+    const typed = reduce(state, { type: "editBrief", id: "features", text: "a blog" });
+    expect(row(typed, "features")).toMatchObject({ added: true, own: ["a blog"] });
+    expect(briefMarkdown(typed)).toMatch(/a blog[^\n]*\(added by you\)/);
+  });
+  it("does not mark the refusal itself, once the user agrees with it", () => {
+    const out = reduce(state, { type: "override", id: blog.id, status: "Confirmed", excluded: true });
+    expect(row(out, blog.dimension).own).toEqual([]);
+    expect(formatBrief(briefDocument(out))).not.toContain(" *");
+  });
+  it("tags every deliverable the user adds, and says which ones they only settled", () => {
+    const more = reduce(state, { type: "addCheck", text: "Booking form" });
+    const rows = checklistRows(more);
+    const tag = checklistTag(more);
+    expect(tag(rows.at(-1)!)).toBe("added");
+    expect(tag(rows[0])).toBeNull();
+    expect(checklistRows(wanted).map(checklistTag(wanted))).toContain("added");
+    const pages = reviewOffline("We need a website with 6 pages maybe.");
+    const open = foundItems(pages).find((i) => i.sourceQuote?.includes("6 pages"))!;
+    const taken = reduce(pages, { type: "override", id: open.id, status: "Confirmed" });
+    expect(checklistTag(taken)(checklistRows(taken).find((r) => r.id === open.id)!)).toBe("settled");
+    expect(briefMarkdown(taken)).toMatch(/6 pages[^\n]*\(settled by you\)/);
+  });
+  it("marks it as well where the message names it twice", () => {
+    const twice = reviewOffline("Need a booking form. No blog please. Our old blog was a lot of work.");
+    const item = foundItems(twice).find((i) => i.exclusionFlag)!;
+    const taken = reduce(twice, { type: "override", id: item.id, status: "Confirmed", excluded: false });
+    expect(row(taken, item.dimension).own.join()).toMatch(/blog/i);
+  });
+  it("marks a refusal the client never made", () => {
+    const typed = reduce(state, { type: "editBrief", id: "features", text: "Not included: gallery\nNot included: blog" });
+    expect(row(typed, "features").own).toEqual(["Not included: gallery"]);
+  });
+  it("does not offer the refusal as proof of the thing refused", () => {
+    expect(briefCitations(state)[blog.dimension].map((c) => c.itemId)).not.toContain(blog.id);
+    expect(briefCitations(wanted)[blog.dimension].map((c) => c.itemId)).not.toContain(blog.id);
+    const out = reduce(state, { type: "override", id: blog.id, status: "Confirmed", excluded: true });
+    expect(briefCitations(out)[blog.dimension].map((c) => c.itemId)).toContain(blog.id);
+  });
+  it("says in the copied brief that the message may say the opposite", () => {
+    expect(formatBrief(briefDocument(wanted))).toContain("The client's message does not say them, or says the opposite.");
+    const typed = reduce(state, { type: "editBrief", id: "timeline", text: "Live on 1 March" });
+    expect(formatBrief(briefDocument(typed))).toContain("The client's message does not say them.");
+  });
+  it("marks the added line and not the client's own line beside it", () => {
+    const [line] = row(state, "features").text.split("\n");
+    const more = reduce(state, { type: "editBrief", id: "features", text: `${line}\nOnline payments` });
+    expect(row(more, "features").mine).toEqual(["Online payments"]);
+    expect(briefMarkdown(more)).toContain(`**Features:** ${line}; Online payments (added by you)`);
+    const above = reduce(state, { type: "editBrief", id: "features", text: `Online payments\n${line}` });
+    expect(briefMarkdown(above)).toContain(`**Features:** Online payments (added by you); ${line}\n`);
+    expect(proofReport(above, null)).toContain(`**Features:** Online payments (added by you); ${line}\n`);
+    const part = JSON.parse(jsonReceipt(above, null)).confirmedScope.find((p: { part: string }) => p.part === "Features");
+    expect(part).toEqual({ part: "Features", lines: ["Online payments", line], addedByYou: true, yourLines: ["Online payments"] });
+  });
+  it("tags a line the user typed, even when the message has the same words", () => {
+    const typed = reduce(state, { type: "editBrief", id: "timeline", text: "gallery" });
+    expect(row(typed, "timeline")).toMatchObject({ added: true, own: [] });
   });
 });
 

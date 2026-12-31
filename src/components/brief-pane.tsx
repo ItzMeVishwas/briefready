@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { changedLines } from "@/lib/workspace/changed-lines";
 import { scopeClarity } from "@/lib/workspace/clarity";
 import { briefCitations, readiness, type Citation } from "@/lib/workspace/readiness";
-import { briefDocument, briefRows, checklistRows, isWrittenByHand, type WorkspaceState } from "@/lib/workspace/state";
+import { briefDocument, briefRows, checklistRows, checklistTag, type WorkspaceState } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { AddRow } from "./add-row";
 import { ClarityRing } from "./clarity-ring";
@@ -42,7 +42,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
 }) {
   const brief = useMemo(() => briefRows(state), [state]);
   const checklist = useMemo(() => checklistRows(state), [state]);
-  const byHand = useMemo(() => isWrittenByHand(state), [state]);
+  const tagOf = useMemo(() => checklistTag(state), [state]);
   const cited = useMemo(() => briefCitations(state), [state]);
   const verdict = useMemo(() => readiness(state), [state]);
   const clarity = useMemo(() => scopeClarity(state), [state]);
@@ -85,6 +85,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
         {brief.map((row) => {
           const proofs = cited[row.id];
           const lines = proofs.length > 0 ? row.text.split("\n") : undefined;
+          const count = row.text.split("\n").filter((l) => l.trim()).length;
           return (
           <div
             key={row.id}
@@ -112,6 +113,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
                 <div className={cn("flex flex-wrap gap-1.5 px-2 pb-1", lines && "col-span-2")}>
                   {row.answers.length > 0 && <ClientsAnswer question={row.answers.map((a) => a.question).join(" ")} />}
                   {row.added ? <AddedByYou /> : row.byUser && !row.unresolved && <SettledByYou />}
+                  {row.added && row.mine.length < count && <span className="self-center text-sm text-muted-foreground">{row.mine.length} of {count} lines</span>}
                 </div>
               )}
             </dd>
@@ -141,7 +143,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
               <ListRow
                 name={`checklist item: ${row.text}`}
                 text={row.text}
-                byUser={row.byUser && (byHand(row.text) || state.cited.some((c) => c.id === row.id))}
+                tag={tagOf(row)}
                 struck={row.done}
                 onSave={(text) => dispatch({ type: "editCheck", id: row.id, text })}
                 onRemove={() => dispatch({ type: "removeCheck", id: row.id })}

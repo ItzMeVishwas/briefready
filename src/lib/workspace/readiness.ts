@@ -52,7 +52,7 @@ export interface Citation {
   line: number;
 }
 
-/** The proof behind each brief field. A line the user rewrote is theirs, so it cites nothing. The lines around it keep their proof. */
+/** The proof behind each brief field. A line the user rewrote is theirs, so it cites nothing, and a refusal proves nothing the user took in anyway. The lines around it keep their proof. */
 export function briefCitations(state: WorkspaceState): Record<DimensionId, Citation[]> {
   const settled = effectiveItems(state).filter((i) => i.status === "Confirmed" && i.label);
   return Object.fromEntries(
@@ -61,7 +61,7 @@ export function briefCitations(state: WorkspaceState): Record<DimensionId, Citat
       settled
         .filter((i) => i.dimension === id)
         .map((i, line) => ({ i, line: state.briefEdits[id] === undefined ? line : state.briefEdits[id].split("\n").findIndex((l) => l.trim() === itemText(i)) }))
-        .flatMap(({ i, line }) => (i.span && line >= 0 ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
+        .flatMap(({ i, line }) => (i.span && line >= 0 && !i.against && !i.reworded ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
     ]),
   ) as Record<DimensionId, Citation[]>;
 }

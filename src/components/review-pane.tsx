@@ -12,14 +12,14 @@ import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
 import { impactOf } from "@/lib/scanner/ambiguity";
-import { labelFromQuote, LEFT_ALONE, LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
+import { LEFT_ALONE, LEFT_OUT, MOVED_FROM } from "@/lib/gate/verifier";
 import { STATUSES, type Span, type Status, type Telemetry, type VagueTerm } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import type { ProofState } from "@/lib/workspace/recheck";
 import { segmentKind } from "@/lib/workspace/segments";
 import { unusedParts } from "@/lib/workspace/pick";
 import { foundNothing, nothingFound } from "@/lib/workspace/readiness";
-import { fromUser, type EffectiveItem } from "@/lib/workspace/state";
+import { fromUser, isAdded, type EffectiveItem } from "@/lib/workspace/state";
 import { dispatch } from "@/lib/workspace/store";
 import { exclusionTrigger, gateTrace, traceSentence } from "@/lib/workspace/trace";
 import { AddTo } from "./add-words";
@@ -304,7 +304,7 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
             </motion.span>
           )}
           {item.answer && <ClientsAnswer />}
-          {fromUser(item) && (item.picked || item.label !== labelFromQuote(item.sourceQuote ?? "") ? <AddedByYou /> : <SettledByYou />)}
+          {fromUser(item) && (isAdded(item) ? <AddedByYou /> : <SettledByYou />)}
           {item.exclusionFlag && <ExclusionFlag />}
           {item.blockedClaim && (
             <span className={cn(badgeClass, statusClass("Missing"), "max-w-full whitespace-normal")}>

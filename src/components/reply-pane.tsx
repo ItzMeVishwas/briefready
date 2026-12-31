@@ -159,7 +159,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
                       <ListRow
                         name={`question: ${q.text}`}
                         text={q.text}
-                        byUser={q.byUser}
+                        tag={q.byUser ? "added" : null}
                         onSave={(text) => dispatch({ type: "editQuestion", id: q.id, text })}
                         onRemove={() => dispatch({ type: "removeQuestion", id: q.id })}
                       />

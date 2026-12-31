@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EditableText } from "./editable-text";
-import { AddedByYou } from "./status-badge";
+import { AddedByYou, SettledByYou } from "./status-badge";
 
 /** A titled list the user can edit, with a way back after removing something. */
 export function ListSection({ title, onUndo, className, children }: {
@@ -41,10 +41,11 @@ export function ListSection({ title, onUndo, className, children }: {
   );
 }
 
-export function ListRow({ name, text, byUser, struck, onSave, onRemove }: {
+export function ListRow({ name, text, tag, struck, onSave, onRemove }: {
   name: string;
   text: string;
-  byUser: boolean;
+  /** What the user did to it. */
+  tag: "added" | "settled" | null;
   struck?: boolean;
   onSave: (text: string) => void;
   onRemove: () => void;
@@ -53,7 +54,7 @@ export function ListRow({ name, text, byUser, struck, onSave, onRemove }: {
     <>
       <div className="flex min-w-0 flex-1 flex-col">
         <EditableText name={name} value={text} onSave={onSave} className={cn("w-full", struck && "text-muted-foreground line-through")} />
-        {byUser && <div className="px-2 pb-1"><AddedByYou /></div>}
+        {tag && <div className="px-2 pb-1">{tag === "added" ? <AddedByYou /> : <SettledByYou />}</div>}
       </div>
       <Button
         data-remove

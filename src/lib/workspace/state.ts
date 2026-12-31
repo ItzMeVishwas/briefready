@@ -2,10 +2,10 @@ import { z } from "../zod";
 import { judgeAnswer } from "../answers/judge";
 import { answerLine, kindOf, REFUSES } from "../answers/kinds";
 import { askedBack, clientQuestions, type ClientQuestion } from "../composer/asked";
-import { briefText, checklistItems, itemText, ruledOutBy, type BriefDocument } from "../composer/brief";
+import { briefText, checklistItems, itemText, ruledOutBy, SAYS_NO, type BriefDocument } from "../composer/brief";
 import { askedAbout, composeQuestions, firstAsked, PRIORITIES, saysNo, TONES, type AskedAbout, type ClientAnswer, type Priority, type Question, type QuestionFormat, type QuestionTone } from "../composer/questions";
 import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
-import { findQuoteSpans, hasSubstance, LEFT_ALONE, verifySpan } from "../gate/verifier";
+import { createGate, findQuoteSpans, hasSubstance, LEFT_ALONE, verifySpan, type Gate } from "../gate/verifier";
 import { normalizeText } from "../gate/normalize";
 import { reviewResponseSchema, spanSchema, STATUSES, type ReviewItem, type ReviewResponse, type Span, type Status } from "../schema";
 import { questionItems } from "./question-items";
@@ -286,10 +286,19 @@ type FoundItem = ReviewItem & {
   /** The client settled this after the message. */
   answer?: ClientAnswer & { id: string };
 };
-export type EffectiveItem = FoundItem & { byUser: boolean };
+export type EffectiveItem = FoundItem & {
+  byUser: boolean;
+  /** The client ruled this out, and the user took it in all the same. */
+  against?: true;
+  /** The user put it in words of their own. */
+  reworded?: true;
+};
 
 /** Whether an item is there, or reads as it does, because of the user. */
 export const fromUser = ({ byUser, picked }: EffectiveItem) => byUser || Boolean(picked);
+
+/** Whether the user put it into the brief. Settling what the client left open does not make it theirs. */
+export const isAdded = ({ picked, against, reworded }: EffectiveItem) => Boolean(picked || against || reworded);
 
 /** What the gate found in the message, together with the words the user picked out of it. */
 function citedItems({ reviewed, cited, overrides }: WorkspaceState): FoundItem[] {
@@ -367,14 +376,18 @@ export function effectiveItems(state: WorkspaceState): EffectiveItem[] {
     if (override.status === "Missing") {
       return { ...item, status: "Missing", label: null, sourceQuote: null, span: null, exclusionFlag: false, reason: null, byUser: true };
     }
+    const label = override.label ?? item.label;
+    const exclusionFlag = override.excluded ?? item.exclusionFlag;
     return {
       ...item,
       status: override.status,
-      label: override.label ?? item.label,
-      exclusionFlag: override.excluded ?? item.exclusionFlag,
+      label,
+      exclusionFlag,
       blockedClaim: null,
       reason: null,
       byUser: true,
+      ...(item.exclusionFlag && !exclusionFlag && { against: true as const }),
+      ...(label !== item.label && { reworded: true as const }),
     };
   });
 }
@@ -385,19 +398,30 @@ export interface BriefRow {
   text: string;
   unresolved: boolean;
   byUser: boolean;
-  /** The lines the user wrote, in words the message does not have. */
-  own: string[];
-  /** The user wrote something here, or picked it out of the message. Only settling what the review found adds nothing. */
+  /** The lines the user put in here. Only settling what the review found adds nothing. */
+  mine: string[];
   added: boolean;
+  /** Those of them that the message does not say, or that it rules out. */
+  own: string[];
   /** The client's answers behind this line. */
   answers: ClientAnswer[];
 }
 
-/** Words the user settled can still be the client's own, so what counts is whether the message says them. */
-export const isWrittenByHand = (state: WorkspaceState) => {
+/** Words the user wrote can still be the client's own, so what counts is whether the message says them, and says them as the line does: "blog" is not in "don't include a blog". */
+function isWrittenByHand(state: WorkspaceState) {
   const message = state.reviewed?.text ?? "";
-  return (line: string) => findQuoteSpans(message, ruledOutBy(line) ?? line).length === 0;
-};
+  const refused = foundItems(state).flatMap((i) => (i.exclusionFlag && i.span ? [i.span] : []));
+  let gate: Gate | undefined;
+  const isRefused = (span: Span) =>
+    refused.some(([start, end]) => span[0] < end && span[1] > start) || (gate ??= createGate(message, [])).verifySpan("features", span).exclusionFlag;
+  return (line: string) => {
+    const refusal = ruledOutBy(line);
+    const spans = findQuoteSpans(message, refusal ?? line);
+    // "No blog", copied whole, says so itself.
+    if (refusal === null && SAYS_NO.test(line.trim())) return spans.length === 0;
+    return !spans.some((span) => isRefused(span) === (refusal !== null));
+  };
+}
 
 export function briefRows(state: WorkspaceState): BriefRow[] {
   const items = effectiveItems(state);
@@ -405,13 +429,15 @@ export function briefRows(state: WorkspaceState): BriefRow[] {
   return DIMENSIONS.map(({ id, label }) => {
     const edit = state.briefEdits[id];
     const text = edit ?? briefText(items, id);
-    const touched = items.some((i) => i.dimension === id && i.status === "Confirmed" && fromUser(i));
+    const settled = items.filter((i) => i.dimension === id && i.status === "Confirmed" && i.label);
+    const touched = settled.some(fromUser);
     const answers = edit !== undefined ? [] : items.flatMap((i) => (i.dimension === id && i.status === "Confirmed" && i.answer && !i.byUser ? [i.answer] : []));
     const [unresolved, byUser] = [text === TO_BE_CONFIRMED, edit !== undefined || touched];
-    const known = items.filter((i) => i.dimension === id && !fromUser(i)).map(itemText);
-    const own = byUser && !unresolved ? text.split("\n").filter((l) => l.trim() && !known.includes(l) && byHand(l)) : [];
-    const added = own.length > 0 || (edit === undefined && items.some((i) => i.dimension === id && i.status === "Confirmed" && i.picked));
-    return { id, label, text, unresolved, byUser, own, added, answers };
+    const theirs = new Set(settled.filter((i) => !isAdded(i)).map((i) => itemText(i).trim()));
+    const against = new Set(settled.filter((i) => i.against).map((i) => itemText(i).trim()));
+    const mine = byUser && !unresolved ? text.split("\n").filter((l) => l.trim() && !theirs.has(l.trim())) : [];
+    const own = mine.filter((l) => against.has(l.trim()) || byHand(l));
+    return { id, label, text, unresolved, byUser, mine, added: mine.length > 0, own, answers };
   });
 }
 
@@ -432,6 +458,16 @@ export function checklistRows(state: WorkspaceState): ChecklistRow[] {
   ]
     .filter((r) => !removed.includes(r.id))
     .map((r) => ({ id: r.id, text: r.text, done: done.includes(r.id), byUser: r.byUser }));
+}
+
+/** What a line of the checklist owes to the user: they put it there, or they settled what the client had left open. */
+export function checklistTag(state: WorkspaceState) {
+  const items = new Map(effectiveItems(state).map((i) => [i.id, i]));
+  return ({ id, text, byUser }: ChecklistRow): "added" | "settled" | null => {
+    const item = items.get(id);
+    if (!item || isAdded(item) || text !== itemText(item)) return "added";
+    return byUser ? "settled" : null;
+  };
 }
 
 export interface QuestionRow {
@@ -503,9 +539,14 @@ export function asksByItem(state: WorkspaceState): Record<string, string> {
 
 export function briefDocument(state: WorkspaceState): BriefDocument {
   const byHand = isWrittenByHand(state);
+  const against = new Set(effectiveItems(state).flatMap((i) => (i.against ? [i.id] : [])));
+  const fields = briefRows(state).map(({ label, text, own }) => ({ label, text, own }));
+  const checklist = checklistRows(state).map(({ id, text, done, byUser }) => ({ text, done, own: byUser && (against.has(id) || byHand(text)) }));
+  const own = [...fields.flatMap((f) => f.own), ...checklist.flatMap((c) => (c.own ? [c.text] : []))];
   return {
-    fields: briefRows(state).map(({ label, text, own }) => ({ label, text, own })),
-    checklist: checklistRows(state).map(({ text, done, byUser }) => ({ text, done, own: byUser && byHand(text) })),
+    fields,
+    checklist,
+    ...(own.some((l) => findQuoteSpans(state.reviewed?.text ?? "", ruledOutBy(l) ?? l).length > 0) && { opposed: true }),
     openPoints: effectiveItems(state)
       .filter((i) => i.status === "Unclear")
       .map((i) => {

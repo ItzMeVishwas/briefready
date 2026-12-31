@@ -19,10 +19,15 @@ function collect(state: WorkspaceState) {
     const own = items.filter((i) => i.dimension === id);
     const rewritten = state.briefEdits[id] !== undefined;
     const proven = own.filter((i) => i.status === "Confirmed" && i.label && !i.exclusionFlag);
+    const lines = rewritten && !row.unresolved ? row.text.split("\n").filter((l) => l.trim()) : rewritten ? [] : proven.map(itemText);
+    const yours = lines.filter((l) => row.mine.includes(l));
     return {
       part: label,
-      lines: (rewritten && !row.unresolved ? row.text.split("\n").filter((l) => l.trim()) : rewritten ? [] : proven.map(itemText)).map(hide),
-      addedByYou: row.added,
+      lines: lines.map(hide),
+      addedByYou: yours.length > 0,
+      // Named one by one only where the client's own lines stand beside them.
+      yourLines: yours.length < lines.length ? yours.map(hide) : [],
+      settledByYou: row.byUser && yours.length === 0,
       fromAnswers: !rewritten && proven.some((i) => i.answer && !i.byUser),
       // A line the user rewrote settles its part, whatever the message left open.
       open: rewritten && !row.unresolved ? [] : own.filter((i) => i.status === "Unclear" && !i.exclusionFlag),
@@ -34,7 +39,7 @@ function collect(state: WorkspaceState) {
     telemetry: response.telemetry,
     characters: text.length,
     detailsHidden: hide(text) !== text,
-    confirmedScope: parts.filter((p) => p.lines.length > 0).map(({ part, lines, addedByYou, fromAnswers }) => ({ part, lines, addedByYou, ...(fromAnswers && { fromAnswers }) })),
+    confirmedScope: parts.filter((p) => p.lines.length > 0).map(({ part, lines, addedByYou, yourLines, settledByYou, fromAnswers }) => ({ part, lines, addedByYou, ...(yourLines.length > 0 && { yourLines }), ...(settledByYou && { settledByYou }), ...(fromAnswers && { fromAnswers }) })),
     ...(state.answers.length > 0 && {
       answers: state.answers.flatMap((a) => {
         const item = items.find((i) => i.answer?.id === a.id && (i.id === a.id || i.id === a.item));
@@ -86,9 +91,12 @@ export function briefMarkdown(state: WorkspaceState): string {
 
   return [
     "# Project brief",
-    `Reviewed by BriefReady (${telemetry.engine})${when}. A line without \u201cadded by you\u201d is backed by the client\u2019s exact words${brief.answers?.length ? ", from the message or from their answers" : ""}.`,
+    `Reviewed by BriefReady (${telemetry.engine})${when}. A line without \u201cadded by you\u201d is backed by the client\u2019s exact words${brief.answers?.length ? ", from the message or from their answers" : ""}.${brief.confirmedScope.some((p) => "settledByYou" in p) ? " \u201cSettled by you\u201d marks a part you decided on, in the client\u2019s own words." : ""}`,
     `## Confirmed scope\n\n${bullets(
-      brief.confirmedScope.map(({ part, lines, addedByYou, fromAnswers }) => `**${part}:** ${lines.map(plain).join("; ")}${fromAnswers ? " (with the client\u2019s answers)" : ""}${addedByYou ? " (added by you)" : ""}`),
+      brief.confirmedScope.map(({ part, lines, addedByYou, yourLines = lines, settledByYou, fromAnswers }) => {
+        const said = lines.map((l) => plain(l) + (addedByYou && yourLines.includes(l) ? " (added by you)" : ""));
+        return `**${part}:** ${said.join("; ")}${fromAnswers ? " (with the client\u2019s answers)" : ""}${settledByYou ? " (settled by you)" : ""}`;
+      }),
       "Nothing is confirmed yet",
     )}`,
     `## To be confirmed\n\n${bullets(brief.toBeConfirmed.map((gap) => `**${gap.part}:** ${reason(gap)}`), "Nothing is open")}`,
