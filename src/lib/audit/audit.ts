@@ -51,6 +51,8 @@ export interface AuditLine extends Claim {
   denied: boolean;
   /** Why the client's own words are not settled. */
   reason: string | null;
+  /** It gives an amount, a date or a count that the client never gave. */
+  figured: boolean;
 }
 export interface Audit {
   lines: AuditLine[];
@@ -150,7 +152,7 @@ function reader(message: string) {
     const { text, section } = claim;
     const words = tokensOf(text);
     if (words.every((w) => w.small)) {
-      return OPEN.test(text) ? { line: { ...claim, verdict: "open", parts: [{ text, at: null, added: false, refused: false }], missing: [], refused: null, denied: false, reason: null }, figures: [] } : null;
+      return OPEN.test(text) ? { line: { ...claim, verdict: "open", parts: [{ text, at: null, added: false, refused: false }], missing: [], refused: null, denied: false, reason: null, figured: false }, figures: [] } : null;
     }
     let runs: Run[] = [];
     const added: number[] = [];
@@ -219,6 +221,7 @@ function reader(message: string) {
         missing: verdict === "open" ? [] : missing,
         refused: against && message.slice(...against.at),
         reason: verdict === "vague" ? shaky!.reason : null,
+        figured: figures.length > 0,
       },
       figures: verdict === "open" ? [] : figures.map(([first, last]) => text.slice(words[first].start, words[last].end)),
     };

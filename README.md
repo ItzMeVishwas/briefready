@@ -155,6 +155,7 @@ These parts changed or were added along the way:
 | The built-in rules read along while you type | The first screen was a large empty box until you pressed a button. |
 | Samples are answered from a shared copy | Each review uses Groq quota. Many visitors opening the same sample could have used it up. |
 | A QR code for the answer link, and a reminder to copy | A link in an email is quick to miss. In a meeting, the client can scan the screen and answer on their own phone. |
+| A check for a brief that another AI wrote | A freelancer may already have asked a chatbot for a brief. This shows which of its lines the client never wrote. |
 | The tools under "See the proof" | They let a reader check the claims on this page instead of trusting them. |
 
 ## Named for Round 3, not built yet
@@ -199,7 +200,7 @@ These features run in the browser. None of them calls an AI model.
 |---|---|
 | Evidence tethers | A line from each review item to its source: emerald for Confirmed, dashed amber for Unclear, rose with a shield for an exclusion. On a phone, the phrase is highlighted and scrolled into view instead. |
 | Try to Break the Gate | Attacks run through the same gate code as real reviews. Select the engine name in the review heading to see how many attacks were stopped. They are counted apart from the review's own numbers. |
-| Check Another AI's Brief | Paste a brief from ChatGPT, Gemini or any other AI. Each line is compared with the client's message word for word and gets one of seven results, such as "In the message", "Adds to it" or "Your client said no". Figures the client never gave are listed on top. One button turns everything made up into a single question for the client. A prompt to copy, with personal details hidden, is there too. |
+| Check Another AI's Brief | Paste a brief from ChatGPT, Gemini or any other AI. Each line is compared with the client's message word for word and gets one of seven results, such as "In the message", "Adds to it" or "Your client said no". Figures the client never gave are listed on top. One button turns what it made up into a single question for the client. Lines with a made-up price, date or count stay out of that question, so nobody takes them for an offer. You can ask about those one by one. A prompt to copy, with personal details hidden, is there too. |
 | Gate decision trace | Point at a quote and the line under the message says what each check found, such as "Found at characters 40 to 51. Nothing rules it out. No vague words." The proof report keeps the compact form. |
 | Exclusion trigger | The exact word that raised an Exclusion flag, and how many characters away it is. |
 | Impact tags | What a vague term costs you, such as Blocks Quote, Unbounded Effort or Deadline Clash. |
@@ -249,7 +250,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 2,654 tests in 97 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,655 tests in 97 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 

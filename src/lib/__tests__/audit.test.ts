@@ -230,10 +230,23 @@ describe("what happens next", () => {
     const question = questionForAll(lines)!;
     expect(question).toEqual({
       priority: "P1",
-      text: "These points are in our draft and not in your message: \u201cOnline payments with Stripe\u201d, \u201c4 weeks\u201d and \u201cAutomatic SMS reminders\u201d. Which of them are right?",
+      text: "These points are in our draft and not in your message: \u201cOnline payments with Stripe\u201d and \u201cAutomatic SMS reminders\u201d. Which of them are right?",
     });
-    expect(lines.map((line) => asksAbout(question.text, line))).toEqual([true, false, true, true]);
+    expect(lines.map((line) => asksAbout(question.text, line))).toEqual([true, false, false, true]);
     expect(questionForAll([lines[0]])).toEqual(questionFor(lines[0]));
+  });
+
+  it("never puts a price, a date or a count that the other AI made up into the question about all of them", () => {
+    for (const { text } of SAMPLES) {
+      const { lines, figures } = auditBrief(text, exampleBrief(text));
+      const question = questionForAll(lines)?.text ?? "";
+      for (const figure of figures) expect(question).not.toContain(figure);
+      expect(question).not.toMatch(/[$\u20ac\u20b9]|\d/);
+    }
+    const lines = [one(SALON, "Budget: $2,500"), one(SALON, "Timeline: 4 weeks")];
+    expect(questionForAll(lines)).toBeNull();
+    // One at a time it is the user's own choice, with the figure in front of them.
+    expect(questionFor(lines[0])?.text).toContain("$2,500");
     expect(questionForAll([lines[1]])).toBeNull();
   });
 

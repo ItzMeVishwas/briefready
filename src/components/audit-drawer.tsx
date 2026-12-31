@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { auditBrief, auditText, type AuditLine } from "@/lib/audit/audit";
 import { exampleBrief } from "@/lib/audit/example";
-import { asksAbout, briefPrompt, questionFor, questionForAll, type AddedQuestion } from "@/lib/audit/next";
+import { asksAbout, briefPrompt, isForAll, questionFor, questionForAll, type AddedQuestion } from "@/lib/audit/next";
 import { MAX_INPUT_CHARS } from "@/lib/dimensions";
 import { SAMPLES } from "@/lib/samples";
 import { AuditBoard, AuditSummary } from "./audit-board";
@@ -51,7 +51,8 @@ export function AuditDrawer({ open, onClose, reviewed, source, draft: written, o
 
   const canAsk = (line: AuditLine) => questionFor(line) !== null;
   const isAsked = (line: AuditLine) => added.some((question) => asksAbout(question, line));
-  const waiting = audit?.lines.filter((line) => canAsk(line) && !isAsked(line)) ?? [];
+  const waiting = audit?.lines.filter((line) => isForAll(line) && !isAsked(line)) ?? [];
+  const alone = audit?.lines.some((line) => line.figured && canAsk(line));
 
   return (
     <Overlay
@@ -116,11 +117,11 @@ export function AuditDrawer({ open, onClose, reviewed, source, draft: written, o
       ) : (
         <div>
           <div role="status"><AuditSummary audit={audit} /></div>
-          <div className="mt-4 mb-7 flex flex-wrap items-center gap-2">
-            {onAsk && audit.lines.some(canAsk) && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {onAsk && audit.lines.some(isForAll) && (
               <Button disabled={waiting.length === 0} onClick={() => onAsk(questionForAll(waiting)!)} className="h-9 px-3 max-lg:h-11">
                 <MessageCircleQuestion aria-hidden />
-                {waiting.length === 0 ? "In your reply" : waiting.length === 1 ? "Ask Your Client About It" : `Ask About All ${waiting.length} in One Question`}
+                {waiting.length === 0 ? "In your reply" : waiting.length === 1 ? "Ask Your Client About It" : `Ask About ${waiting.length} in One Question`}
               </Button>
             )}
             {reviewed === null && (
@@ -129,6 +130,7 @@ export function AuditDrawer({ open, onClose, reviewed, source, draft: written, o
             <CopyButton label="Copy the Result" variant="outline" getText={() => auditText(audit)} />
             <Button variant="ghost" onClick={() => setChecked(null)} className="h-9 px-3 text-body max-lg:h-11">Check Another</Button>
           </div>
+          <p className="mt-2 mb-7 text-sm text-body empty:mt-0 empty:mb-5">{onAsk && alone ? "Lines with a made-up figure are left out of that question, so your client never takes one for an offer. You can ask about them one by one." : null}</p>
           <AuditBoard
             message={text}
             audit={audit}

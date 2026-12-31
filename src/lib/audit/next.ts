@@ -19,9 +19,12 @@ export function questionFor(line: Asked): AddedQuestion | null {
     : { priority: "P1", text: `Should this be part of the project: ${quoted(line)}?` };
 }
 
+/** Whether a line belongs in the question about all of them. A made-up price or date does not: a client could take it for an offer. */
+export const isForAll = (line: Asked & Pick<AuditLine, "figured">): boolean => !line.figured && questionFor(line) !== null;
+
 /** One question about all of them. Nobody answers ten questions about things they never asked for. */
-export function questionForAll(lines: Asked[]): AddedQuestion | null {
-  const open = lines.filter((line) => questionFor(line));
+export function questionForAll(lines: Array<Asked & Pick<AuditLine, "figured">>): AddedQuestion | null {
+  const open = lines.filter(isForAll);
   if (open.length < 2) return open.length === 1 ? questionFor(open[0]) : null;
   const names = open.map(quoted);
   return { priority: "P1", text: `These points are in our draft and not in your message: ${names.slice(0, -1).join(", ")} and ${names.at(-1)}. Which of them are right?` };
