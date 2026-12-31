@@ -26,7 +26,9 @@ describe("names worth hiding", () => {
     expect(names("Our designer, Sam Lee, has the logo.")).toEqual(["Sam Lee"]);
     expect(names("My co-founder Lena wants a map.")).toEqual(["Lena"]);
     expect(names("We need a website. Meera will approve the design.")).toEqual(["Meera"]);
-    expect(names("The final site is signed off by us.\nRiya can send the content on Monday.")).toEqual(["Riya"]);
+    expect(names("The final site is up to us.\nRiya will sign off the menu on Monday.")).toEqual(["Riya"]);
+    expect(names("James will approve it.")).toEqual(["James"]);
+    expect(names("Need a site.\nThanks,\nSarah Banks")).toEqual(["Sarah Banks"]);
   });
 
   it("does not take a group, a department or a sentence for a person", () => {
@@ -34,6 +36,10 @@ describe("names worth hiding", () => {
       "We will send the photos.", "They will approve it.", "Customers can send a message.", "Users can review products.", "Marketing will send the text.",
       "Management will approve the design.", "Everyone can check the calendar.", "She will sign off.", "You can send a quote.", "Who will approve it?",
       "My brother Instagram", "Our partner Google", "A maths tutor for my son, Year 10", "My daughter, Class 5", "Our team Monday call", "My manager will approve it.", "Nobody will check that.", "Photos will send later",
+      // What people can do on the site is a feature, and a role is no name.
+      "Customer can check the menu and send an order.", "User can share the list.", "Client will provide all the text.", "Stripe will send the receipts.",
+      "Teachers can review homework.", "Doctors can share reports.", "System can check stock.", "Bakery will provide photos.",
+      "Manager will approve leave requests.", "Owner will approve the design.", "Admin will approve bookings.", "Parents will approve it.", "Teacher will sign off.",
     ]) expect(names(text), text).toEqual([]);
   });
 

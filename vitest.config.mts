@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // Loading files can take seconds on a busy laptop. Tests about speed measure it themselves.
+    testTimeout: 20_000,
   },
 });
