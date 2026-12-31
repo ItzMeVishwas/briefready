@@ -8,6 +8,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { saysNo } from "@/lib/composer/questions";
 import { DIMENSIONS, type DimensionId } from "@/lib/dimensions";
 import { RULES_ONLY_ENGINE } from "@/lib/fallback/rulesOnly";
 import type { Replacement } from "@/lib/pii/masker";
@@ -245,7 +246,8 @@ function ReviewRow({ item, dimension, text, vagueTerms, details, piiOn, proof, a
   const kind = segmentKind({ items: [item], vague });
 
   const choose = (status: Status, excluded?: boolean) => {
-    if (status !== "Missing" && !item.label && !item.sourceQuote) setWriting(status);
+    // "No blog" cannot be included as it stands, so the user says what to do instead.
+    if ((status !== "Missing" && !item.label && !item.sourceQuote) || (excluded === false && saysNo(item.sourceQuote ?? ""))) setWriting(status);
     else dispatch({ type: "override", id: item.id, status, excluded });
   };
 

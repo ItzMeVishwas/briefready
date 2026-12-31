@@ -2,10 +2,11 @@ import { z } from "../zod";
 import { judgeAnswer } from "../answers/judge";
 import { answerLine, kindOf, REFUSES } from "../answers/kinds";
 import { askedBack, clientQuestions, type ClientQuestion } from "../composer/asked";
-import { briefText, checklistItems, itemText, ruledOutBy, SAYS_NO, type BriefDocument } from "../composer/brief";
+import { briefText, checklistItems, itemText, ruledOutBy, STAYS, type BriefDocument } from "../composer/brief";
 import { askedAbout, composeQuestions, firstAsked, PRIORITIES, saysNo, TONES, type AskedAbout, type ClientAnswer, type Priority, type Question, type QuestionFormat, type QuestionTone } from "../composer/questions";
 import { DIMENSION_IDS, DIMENSIONS, TO_BE_CONFIRMED, type DimensionId } from "../dimensions";
 import { createGate, findQuoteSpans, hasSubstance, LEFT_ALONE, verifySpan, type Gate } from "../gate/verifier";
+import { isLeftAlone } from "../gate/negation";
 import { normalizeText } from "../gate/normalize";
 import { reviewResponseSchema, spanSchema, STATUSES, type ReviewItem, type ReviewResponse, type Span, type Status } from "../schema";
 import { questionItems } from "./question-items";
@@ -157,7 +158,8 @@ export function reduce(state: WorkspaceState, action: Action): WorkspaceState {
       const override = {
         status: action.status,
         ...(label && { label }),
-        ...(action.excluded !== undefined && { excluded: action.excluded }),
+        // Whoever writes what to do instead takes it in.
+        ...((action.excluded !== undefined || (label && item.exclusionFlag)) && { excluded: action.excluded ?? false }),
       };
       return { ...state, asked, overrides: { ...state.overrides, [action.id]: override } };
     }
@@ -285,6 +287,8 @@ type FoundItem = ReviewItem & {
   stays?: true;
   /** The client settled this after the message. */
   answer?: ClientAnswer & { id: string };
+  /** The message refuses it, and the client asked for it later. */
+  takenBack?: true;
 };
 export type EffectiveItem = FoundItem & {
   byUser: boolean;
@@ -306,7 +310,7 @@ function citedItems({ reviewed, cited, overrides }: WorkspaceState): FoundItem[]
   const { text, response: { vagueTerms } } = reviewed;
   const items = reviewed.response.items.map((i): FoundItem => (i.reason === LEFT_ALONE ? { ...i, stays: true } : i));
   if (cited.length === 0) return items;
-  const picks = cited.map(({ id, dimension, span }): FoundItem => ({ ...verifySpan(text, dimension, span, vagueTerms), id, picked: true }));
+  const picks = cited.map(({ id, dimension, span }): FoundItem => ({ ...verifySpan(text, dimension, span, vagueTerms), id, picked: true, ...(isLeftAlone(text, span) && { stays: true as const }) }));
   const filled = new Set(picks.filter((p) => p.status !== "Missing").map((p) => p.dimension));
   // "Not in the message" is no longer true of a part once something has been found for it.
   const outdated = (i: ReviewItem) => filled.has(i.dimension) && i.status === "Missing" && !i.blockedClaim && !overrides[i.id];
@@ -344,7 +348,7 @@ function withAnswers(state: WorkspaceState): { items: FoundItem[]; replaced: Fou
     if (choice) {
       const answer = { id: choice.id, to: choice.to, question: choice.question, text: choice.text, choice: choice.choice };
       if (choice.choice === "in" && saysNo(item.sourceQuote ?? "")) return [{ ...item, status: "Unclear", reason: CHANGED, answer }];
-      return [{ ...item, status: "Confirmed", exclusionFlag: choice.choice === "out", reason: null, blockedClaim: null, answer }];
+      return [{ ...item, status: "Confirmed", exclusionFlag: choice.choice === "out", reason: null, blockedClaim: null, answer, ...(item.exclusionFlag && choice.choice === "in" && { takenBack: true as const }) }];
     }
     if (item.status === "Missing" && !item.blockedClaim && !state.overrides[item.id] && answeredParts.has(item.dimension)) return [];
     // One word may be open while another in the same quote is settled, so every question about it has to be answered.
@@ -408,6 +412,7 @@ export interface BriefRow {
 }
 
 /** Words the user wrote can still be the client's own, so what counts is whether the message says them, and says them as the line does: "blog" is not in "don't include a blog". */
+const HAS_NO = /(?<![\p{L}])(?:no|not|don['\u2019]?t|without|never|skip|avoid|exclude)(?![\p{L}-])|n['\u2019]t(?![\p{L}])/iu;
 function isWrittenByHand(state: WorkspaceState) {
   const message = state.reviewed?.text ?? "";
   const refused = foundItems(state).flatMap((i) => (i.exclusionFlag && i.span ? [i.span] : []));
@@ -417,8 +422,9 @@ function isWrittenByHand(state: WorkspaceState) {
   return (line: string) => {
     const refusal = ruledOutBy(line);
     const spans = findQuoteSpans(message, refusal ?? line);
-    // "No blog", copied whole, says so itself.
-    if (refusal === null && SAYS_NO.test(line.trim())) return spans.length === 0;
+    // "There is no parking", copied whole, says so itself.
+    if (refusal === null && HAS_NO.test(line)) return spans.length === 0;
+    if (line.trim().startsWith(STAYS)) return !spans.some((span) => isLeftAlone(message, span));
     return !spans.some((span) => isRefused(span) === (refusal !== null));
   };
 }
@@ -539,9 +545,10 @@ export function asksByItem(state: WorkspaceState): Record<string, string> {
 
 export function briefDocument(state: WorkspaceState): BriefDocument {
   const byHand = isWrittenByHand(state);
+  const tagOf = checklistTag(state);
   const against = new Set(effectiveItems(state).flatMap((i) => (i.against ? [i.id] : [])));
   const fields = briefRows(state).map(({ label, text, own }) => ({ label, text, own }));
-  const checklist = checklistRows(state).map(({ id, text, done, byUser }) => ({ text, done, own: byUser && (against.has(id) || byHand(text)) }));
+  const checklist = checklistRows(state).map((row) => ({ text: row.text, done: row.done, own: tagOf(row) === "added" && (against.has(row.id) || byHand(row.text)) }));
   const own = [...fields.flatMap((f) => f.own), ...checklist.flatMap((c) => (c.own ? [c.text] : []))];
   return {
     fields,

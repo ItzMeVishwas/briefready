@@ -27,7 +27,7 @@ function collect(state: WorkspaceState) {
       addedByYou: yours.length > 0,
       // Named one by one only where the client's own lines stand beside them.
       yourLines: yours.length < lines.length ? yours.map(hide) : [],
-      settledByYou: row.byUser && yours.length === 0,
+      settledByYou: (rewritten || proven.some(fromUser)) && yours.length === 0,
       fromAnswers: !rewritten && proven.some((i) => i.answer && !i.byUser),
       // A line the user rewrote settles its part, whatever the message left open.
       open: rewritten && !row.unresolved ? [] : own.filter((i) => i.status === "Unclear" && !i.exclusionFlag),

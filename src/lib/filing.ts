@@ -5,7 +5,7 @@ import type { ReviewItem, Span, VagueCategory, VagueTerm } from "./schema";
 
 /** Wording that says when the work counts as finished, or who decides that. */
 export const FINISH_LINE =
-  /\b(?:(?:done|finished|completed?|successful|success is|happy|accepted) (?:when|once|if|after)|(?:approved|accepted) by|approval (?:by|from)|sign(?:s|ed)?\b.{0,8}\boff|good to go (?:when|once|if|after)|(?:when|once|after|as soon as) .{3,80}\b(?:we|you|it|that|(?:job|project|work))(?:['\u2019](?:re|s)| are| is) (?:all )?(?:done|finished|complete)|(?:when|once|after|until) .{1,60}\b(?:(?:approve|accept)[sd]?|says? (?:yes|ok(?:ay)?)|(?:is|are) (?:happy|satisfied)))\b/i;
+  /\b(?:(?:done|finished|completed?|successful|success is|happy|accepted) (?:when|once|if|after)|(?:approved|accepted) by|approval (?:by|from)|sign(?:s|ed)?\b.{0,8}\boff|good to go (?:when|once|if|after)|(?:when|once|after|as soon as) (?!you (?:think|feel|reckon)\b).{3,80}\b(?:we|you|it|that|(?:job|project|work))(?:['\u2019](?:re|s)| are| is) (?:all )?(?:done|finished|complete)|(?:when|once|after|until) .{1,60}\b(?:(?:approve|accept)[sd]?|says? (?:yes|ok(?:ay)?)|(?:is|are) (?:happy|satisfied)))\b/i;
 /** "I consider this done when A and B": the model may quote A or B on its own. */
 const FINISH_BEFORE = /\b(?:done|finished|completed?|successful|success is|happy|accepted|approved|good to go) (?:when|once|if|after)\b/i;
 

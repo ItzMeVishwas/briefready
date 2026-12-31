@@ -61,7 +61,7 @@ export function briefCitations(state: WorkspaceState): Record<DimensionId, Citat
       settled
         .filter((i) => i.dimension === id)
         .map((i, line) => ({ i, line: state.briefEdits[id] === undefined ? line : state.briefEdits[id].split("\n").findIndex((l) => l.trim() === itemText(i)) }))
-        .flatMap(({ i, line }) => (i.span && line >= 0 && !i.against && !i.reworded ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
+        .flatMap(({ i, line }) => (i.span && line >= 0 && !i.against && !i.reworded && !i.takenBack ? [{ itemId: i.id, from: i.span[0] + 1, to: i.span[1], line }] : [])),
     ]),
   ) as Record<DimensionId, Citation[]>;
 }

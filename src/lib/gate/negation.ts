@@ -34,7 +34,9 @@ const CAN_NOT = "(?:can'?t|cannot|can not|couldn'?t)";
 
 /** "His no is 98450 11223", "no: +91 98450 11223": short for number. */
 const A_NUMBER = "(?:\\s?[:-]| is)? ?(?:\\[phone|\\+?\\d(?:[ -]?\\d){6,})";
-const WHOSE_NUMBER = "gst|pan|vat|phone|mobile|contact|whatsapp|order|invoice|account|serial|roll|reg|registration|house|flat|id|his|her|my|our|their|your|office|home|tel|cell";
+const WHOSE_NUMBER = "gst|pan|vat|phone|mobile|contact|whatsapp|order|invoice|account|serial|roll|reg|registration|house|flat|id|tel|cell";
+/** "His no. 98450 11223". Without the number behind it, "for my office no login" is a refusal. */
+const THEIR_NUMBER = `(?!(?<=(?<![\\p{L}])(?:his|her|my|our|their|your|office|home) no)\\.${A_NUMBER})`;
 
 /** Longer cues first. Lookaheads skip idioms that are not exclusions ("no later than", "don't forget", "no rush"). */
 const CUES = new RegExp(
@@ -43,7 +45,7 @@ const CUES = new RegExp(
       `(?:don'?t|do not)(?! forget| rush| know(?![\\p{L}])| mind(?![\\p{L}])| have (?:[\\p{L}-]+ ){1,3}yet|${NEED_TO_BE})`,
       `(?:doesn'?t|does not)(?!${NEED_TO_BE}|${FAULT})`, "won'?t", "will not",
       "(?:ha(?:ve|s)n'?t|ha(?:ve|s) not) got(?! (?:(?:[\\p{L}-]+ ){1,3}yet|(?:much |any |a lot of |enough )?(?:time|money))(?![\\p{L}]))",
-      `(?<!(?:wouldn'?t|would not|won'?t|couldn'?t) say )(?<!(?<![\\p{L}])(?:${WHOSE_NUMBER}) )no(?!${A_NUMBER})(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)`,
+      `(?<!(?:wouldn'?t|would not|won'?t|couldn'?t) say )(?<!(?<![\\p{L}])(?:${WHOSE_NUMBER}) )no(?!${A_NUMBER})${THEIR_NUMBER}(?! (?:later|more|less|fewer|longer) than| problem|-code| (?:need to )?rush| hurry)`,
       `not(?! (?:say no to|(?:so |really |entirely |quite |100% |too )?sure(?! (?:if|whether|that)(?![\\p{L}]))|forget|only|just|later than|more than|less than|urgent|in a (?:rush|hurry)|too [\\p{L}])|${BIG_JOB})`,
       `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! say no to| (?:\\w+ )?more than|${BIG_JOB})`,
       `(?:can'?t|cannot)(?! (?:live|do|manage|cope|work|open|run|launch|function|survive) without| (?:wait|spend|pay|go)(?![\\p{L}])|${TIGHT}| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
@@ -315,7 +317,7 @@ const NOTHING_TO_BUILD =
   "(?:worry|worries|problems?|ideas?|rush|hurry|thanks?|issues?|doubts?|pressure|stress|limits?|preferences?|deadlines?|budget|clue|experience|trouble|delays?|time|money|need|way|one|matter|longer|more|less|fewer|later|earlier|than|further|surprises?|hidden|extra|fuss|frills|strings|anything|something|nothing|everything|much|many|too|very|really|it|that|this|them|those|these|you|me|us|him|her|people|to|be|being|is|are|not|if|any|such|big|fancy|exceptions?|questions?|changes?|break|compromise|cost|charge|fees?|access|(?!(?:booking|landing|pricing|shipping|billing|messaging|streaming|tracking|marketing|hosting|listing|rating|training)s?(?![\\p{L}]))[\\p{L}]+ing)(?![\\p{L}])";
 const REFUSES = new RegExp(
   "(?:^|[.!?;,:(]\\s*|\\n\\s*|(?<![\\p{L}])(?:and|but|so|with|also|we|i|please|pls)\\s+)" +
-    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want|include|add)|(?:we|i)(?:['\u2019](?:re|m)| are| am) not (?:doing|offering)(?! (?:well|great|good|badly|bad|ok(?:ay)?|business)(?![\\p{L}]))|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
+    "(?:no|(?:we |i )?(?:don['\u2019]?t|do not) (?:need|want|include|add)|(?:we|i)(?:['\u2019](?:re|m)| are| am) not (?:doing|offering)(?! (?:well|great|good|badly|bad|ok(?:ay)?|business|enough|so|as|our best|(?:an?|such an?) (?:great|good|bad|awful|terrible|amazing))(?![\\p{L}]))|skip|without|leave out|exclude)\\s+(?:(?:an?|any|the|our)\\s+)?" +
     `((?:(?!${NOTHING_TO_BUILD})[\\p{L}][\\p{L}-]*(?: (?!(?:for|yet|at|right|please|pls|this|either|needed|required|necessary|thanks|now|because|since|as)(?![\\p{L}]))(?=[\\p{L}]))?){1,3})` +
     "(?=\\s+(?:for now|yet|at the moment|right now|please|pls|this time|either|needed|required|necessary|thanks)(?![\\p{L}])|\\s*(?:[.,;!?\\n)]|$))",
   "giu",
@@ -356,7 +358,8 @@ const CHANGING = "(?:redesign|redo|change|touch|alter|modify|replace|rework|rewr
 const HANDS_OFF = new RegExp(`(?<![\\p{L}])(?:do not|don['\u2019]?t|never|no need to) ${CHANGING} `, "iu");
 /** "Please do not redesign it": the client keeps the thing, and wants no work on it. */
 export const isLeftAlone = (text: string, [start, end]: Span): boolean =>
-  new RegExp(`${HANDS_OFF.source}(?:(?:the|our|my|this|that) )?$`, "iu").test(wordsBefore(text, start)) ||
+  // "The logo, colours and menu" are all left alone. In "the logo, the forum is not needed" the second one has a no of its own.
+  (new RegExp(`${HANDS_OFF.source}(?:(?:the|our|my|this|that) )?(?:[^.!?;\\n]{1,60}(?:,| or| and| nor) )?(?:(?:the|our|my|this|that) )?(?:(?:old|current|existing|present) )?$`, "iu").test(wordsBefore(text, start)) && !/^,? (?:is |are )?(?:not|no longer) /i.test(text.slice(end))) ||
   new RegExp(`${HANDS_OFF.source}(?:it|them|that|this|those)(?![\\p{L}])`, "iu").test(text.slice(end, nearEnd(text, end)));
 
 const LEFT_BEHIND = new RegExp(`(?<![\\p{L}])${MOVES} from (?:(?:the|our|my|an?|old) )*([\\p{L}][\\p{L}\\p{N}.-]*[\\p{L}\\p{N}])`, "giu");

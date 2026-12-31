@@ -36,7 +36,7 @@ export function askOf(state: WorkspaceState): Ask | null {
   return {
     ref: refOf(state.reviewed.text),
     questions,
-    said: items.flatMap((i) => (i.status === "Confirmed" && i.label ? [{ part: i.dimension, text: itemText(i) }] : [])),
+    said: items.flatMap((i) => (i.status === "Confirmed" && i.label ? [{ part: i.dimension, text: `${itemText(i)}${i.against || i.reworded ? " (added by the sender)" : ""}` }] : [])),
     settled: scopeClarity(state).parts.flatMap((p) => (p.state === "confirmed" || p.state === "user" ? [p.id] : [])),
   };
 }

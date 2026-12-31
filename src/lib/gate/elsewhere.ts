@@ -11,8 +11,13 @@ const SOMEBODY = `(?:(?!${JOINS}(?![\\p{L}]))[\\p{L}'-]+ ){1,4}?`;
 const DOING = "(?:doing|handling|bringing|making|managing|arranging|supplying|printing|taking care of|looking after|organi[sz]ing|sorting(?: out)?|cooking|baking|building|designing|writing|setting up|putting together|buying|ordering)";
 const DOES = "(?:do|handle|manage|sort(?: out)?|arrange|organi[sz]e|take care of|look after|deal with|print|cook|bake|buy|make|supply|provide|bring)";
 
+const MADE = "(?:did|done|made|designed|drew|drawn|wrote|written|built|created|painted|printed|shot|filmed|recorded|ordered|bought|sorted(?: out)?)";
 const after = (...ways: string[]) => new RegExp(`^,? \\(?(?:${ways.join("|")})`, "u");
 const DONE_BY_OTHERS = after(
+  // "The logo has already been designed", "was painted by a friend"
+  `(?:has|have|was|were) already (?:been )?${MADE}`,
+  `(?:has|have) been ${MADE} (?:already|by (?:my|our|his|her|an?) )`,
+  `(?:was|were) ${MADE} by (?:my|our|his|her|an?) `,
   // "Painting our builder is doing", "the balloons my sister in law is bringing"
   `${SOMEBODY}(?:is|are|will be) (?:already )?${DOING}${IT}(?: ${ON_OUR_OWN})?${HERE}`,
   // "Printing we will manage". "A blog we can manage ourselves" is a wish, so "can" takes only what is made once.
@@ -22,7 +27,6 @@ const DONE_BY_OTHERS = after(
   // "Is handled internally", "has been done by the last agent". "Handled by Razorpay" is how it should work.
   `(?:is|are|was|were|has been|have been|is being|are being) (?:already |all |now )?(?:done|handled|sorted|covered|ordered|booked|taken care of|arranged|organi[sz]ed|dealt with|looked after|bought|printed|finished)(?: (?:already|${ON_OUR_OWN}))?(?: by (?:us|me|someone else|(?:the|our|my|another) [\\p{L} -]+?))?${HERE}`,
 );
-const MADE = "(?:did|done|made|designed|drew|drawn|wrote|written|built|created|painted|printed|shot|filmed|recorded|ordered|bought|sorted(?: out)?)";
 const HELPER = `(?<![\\p{L}])(?:my|our) ${SOMEBODY}`;
 const ALL_THE = "(?:(?:the|our|my|all|all the|all of the) )?";
 const OTHERS_DO = new RegExp(`(?:${HELPER}(?:is|are|will be) (?:already )?${DOING}|${HELPER}(?:will|'ll) ${DOES}|(?<![\\p{L}])(?:we|i)(?:'ll| will) (?!make |provide |bring )${DOES}) ${ALL_THE}$`, "u");

@@ -1,7 +1,8 @@
 import { z } from "../zod";
-import { itemText, ruledOutBy, SAYS_NO } from "../composer/brief";
+import { itemText, ruledOutBy, SAYS_NO, STAYS } from "../composer/brief";
 import { hider } from "../composer/proof-report";
 import { DIMENSION_IDS, type DimensionId } from "../dimensions";
+import { isLeftAlone } from "../gate/negation";
 import { normalizeText } from "../gate/normalize";
 import { createGate, cutsWord, findQuoteSpans, labelFromQuote, type Gate } from "../gate/verifier";
 import { maskPII } from "../pii/masker";
@@ -123,6 +124,7 @@ function prove(message: string, gate: Gate, dimension: DimensionId, { text, at, 
   const claim = ruledOut ?? text;
   if (!same(labelFromQuote(message.slice(...at)), labelFromQuote(claim))) return "not found";
   const { exclusionFlag } = gate.verifySpan(dimension, at);
+  if (text.startsWith(STAYS)) return isLeftAlone(message, at) ? "found" : "not found";
   if (ruledOut !== null) return exclusionFlag ? "found" : "not found";
   return exclusionFlag && !SAYS_NO.test(claim) ? "ruled out" : "found";
 }

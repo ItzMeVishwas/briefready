@@ -183,7 +183,7 @@ function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onC
               </button>
               {!choice.action && writing && (
                 <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }} className="mt-2 flex flex-wrap gap-2">
-                  <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label={`Your words for ${point.part}`} placeholder="For example: live by 5 May" className="h-10 min-w-48 flex-1 max-lg:h-11" />
+                  <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label={`Your words for ${point.part}`} placeholder={point.kind === "exclusion" ? "For example: a blog with news" : "For example: live by 5 May"} className="h-10 min-w-48 flex-1 max-lg:h-11" />
                   <Button type="submit" disabled={!text.trim()} className="h-10 px-4 max-lg:h-11">Save</Button>
                 </form>
               )}

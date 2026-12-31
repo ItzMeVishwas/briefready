@@ -3,7 +3,7 @@ import { findQuoteSpans, hasSubstance } from "../gate/verifier";
 import { scanAmbiguity } from "../scanner/ambiguity";
 import { normal, normalizeText } from "../gate/normalize";
 import type { Proposal, Span } from "../schema";
-import { rulesOnly } from "./rulesOnly";
+import { onceEach, rulesOnly } from "./rulesOnly";
 
 /**
  * Reads what is asked for by the shape of the sentence, for the rare time no AI can be reached. The plain rules know
@@ -163,9 +163,12 @@ export function withoutModel(text: string): Proposal[] {
     if (!NOT_A_THING.test(text.slice(...wishes[0]))) for (const span of wishes) add("features", span);
   }
 
+  const kept = known.filter(({ proposal }) => !swallowed.has(proposal));
+  const isNew = onceEach(text);
+  for (const { proposal, spans } of kept) if (THINGS.includes(proposal.dimension) && spans[0]) isNew(spans[0]);
   return [
-    ...known.map(({ proposal }) => proposal).filter((p) => !swallowed.has(p)),
-    ...added.map(({ dimension, span }): Proposal => {
+    ...kept.map(({ proposal }) => proposal),
+    ...added.filter(({ span }) => isNew(span)).map(({ dimension, span }): Proposal => {
       const quote = text.slice(...span);
       return { dimension, claim: quote, status: "Confirmed", sourceQuote: quote };
     }),

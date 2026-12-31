@@ -1,6 +1,7 @@
 import type { DimensionId } from "../dimensions";
 import { matchSpans, normal, normalizeText } from "../gate/normalize";
-import type { Proposal } from "../schema";
+import { createNegationGuard } from "../gate/negation";
+import type { Proposal, Span } from "../schema";
 
 export const RULES_ONLY_ENGINE = "rules-only";
 
@@ -120,8 +121,8 @@ const WITHOUT_MODEL: Partial<Record<DimensionId, string[]>> = {
   ],
   done: [
     "(?:approved|good to go) (?:when|once|if)[^.!?]{3,80}",
-    // "Once Karen has approved the proofs in writing we're done"
-    "(?:once|when|after|as soon as) [^.!?\\n]{8,80}?,? (?:we're|we are|it's|it is|you're|you are|that's|the (?:job|project|work) is) (?:all )?(?:done|finished|complete)(?=\\s*(?:[.,;!?\\n]|$))",
+    // "Once Karen has approved the proofs in writing we're done". "After the season when we're done" says nothing one could check.
+    "(?<!(?:know|say|ask|tell (?:me|us)|ping (?:me|us)) )(?:once|when|after|as soon as) (?!you (?:think|feel|reckon) )(?=[^.!?\\n]{0,90}(?:approv|sign|check|test|receiv|accept|agree|confirm|deliver|print|pass|works?(?![\\p{L}])|live(?![\\p{L}])))[^.!?\\n]{8,80}?,? (?:we're|we are|it's|it is|you're|you are|that's|the (?:job|project|work) is) (?:all )?(?:done|finished|complete)(?=\\s*(?:[.,;!?\\n]|$))",
   ],
 };
 
@@ -138,21 +139,38 @@ const LIMIT = new RegExp(`^(?:${RULES.constraints.join("|")})$`, "iu");
 /** Whether a quote is nothing but a budget, platform or technical limit, such as "mobile-friendly". */
 export const isLimit = (quote: string) => LIMIT.test(quote.trim());
 
+/** "Flyers" in the subject and "a flyer" below are one thing. "Stickers" and "no sticker on the lid" are not. */
+export function onceEach(text: string): (span: Span) => boolean {
+  const known = new Map<string, Span[]>();
+  let guard: ReturnType<typeof createNegationGuard> | undefined;
+  const isRefused = (span: Span) => (guard ??= createNegationGuard(text)).isNegated(span);
+  return (span) => {
+    const thing = normal(text.slice(...span)).trim().replace(/(?<=\p{L}{3})s$/u, "");
+    const others = known.get(thing) ?? [];
+    if (others.some((o) => isRefused(o) === isRefused(span))) return false;
+    known.set(thing, [...others, span]);
+    return true;
+  };
+}
+
 export function rulesOnly(text: string, alone = false): Proposal[] {
   const normalized = normalizeText(text);
   const proposals = (Object.keys(RULES) as DimensionId[]).flatMap((dimension) => {
+    const isNew = onceEach(text);
     const spans = [...RULES[dimension], ...((alone && WITHOUT_MODEL[dimension]) || [])]
       .flatMap((p) => matchSpans(normalized, new RegExp(`(?<![\\p{L}\\p{N}])(?:${p})(?![\\p{L}\\p{N}])`, "u")))
       .sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
     const kept: typeof spans = [];
     for (const s of spans) if (!kept.some((k) => s[0] < k[1] && s[1] > k[0])) kept.push(s);
-    // A quote stands for every place it is found in, so once is enough. "Flyers" in the subject and "a flyer" below are one thing.
-    const thing = (quote: string) => normal(quote).replace(/(?<=\p{L}{3})s$/u, "");
+    // A quote stands for every place it is found in, so once is enough.
     const said = new Set<string>();
     return kept
       .sort((a, b) => a[0] - b[0])
-      .map(([start, end]) => text.slice(start, end).trim())
-      .filter((quote) => !said.has(thing(quote)) && said.add(thing(quote)))
+      .filter((span) => {
+        const quote = normal(text.slice(...span)).trim();
+        return !said.has(quote) && said.add(quote) && isNew(span);
+      })
+      .map((span) => text.slice(...span).trim())
       .map((quote): Proposal => ({ dimension, claim: quote, status: "Confirmed", sourceQuote: quote }));
   });
   const promised = proposals.filter((p) => p.dimension === "responsibilities" && SUPPLIES.test(p.sourceQuote!));

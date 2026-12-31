@@ -27,11 +27,13 @@ const LEFT_TO_YOU = /\b(?:up to (?:you|u)|(?:you|u) decide(?! (?:on|about|the|wh
 /** "When it looks good": nobody can tell when that is. "When Asha is happy with the three test orders" can be checked. */
 const HAPPY_END =
   /^(?:(?:when|once|if|after|whenever|as soon as) )?(?:(?:it|that|this|everything|all|(?:the|my|our) (?:site|website|work|design|page|logo|app|result))(?:['\u2019]?s| is| are| looks?| feels?| seems?)|(?:i|we|he|she|they|(?:the|my|our) (?:wife|husband|partner|boss|owner|manager|client|team|family|sister|brother|mother|mum|mom|father|dad|son|daughter|friends?|cousin))(?:['\u2019]?(?:m|re|s)| am| are| is)?(?: feels?)?) (?:(?:all|really|very|so|just|totally|finally) )*(?:good|great|nice|fine|right|perfect|ok(?:ay)?|cool|amazing|happy|satisfied|pleased|(?:like|love)s? it)(?: (?:with (?:it|everything|the (?:result|work|design|site|look))|to (?:me|us)|enough))*[\s.!]*$/i;
+/** "When Karen is happy" */
+const SOMEBODY_HAPPY = /^(?:when|once|if|after|as soon as) (?:every ?(?:one|body)|we all|[\p{L}]+)(?:['\u2019]?s| is| are) (?:(?:all|really|very|totally) )*(?:happy|satisfied|pleased)(?: with (?:it|everything|the [\p{L}]+))?[\s.!]*$/iu;
 /** "The usual ones" */
 const THE_USUAL = /^(?:(?:just|only) )?(?:the )?(?:(?:usual|normal|standard|basic|regular|typical)(?: (?:ones?|stuff|things?|pages?|features?))?|basics)[\s.!]*$/i;
 /** "Whatever works", "as many as needed": an answer in form, with no end to it. */
 const NO_END =
-  /^(?:(?:just|honestly|really) )?(?:whatever(?: (?:works|goes|fits|it takes|(?:is|you|we) (?:best|needed|necessary|easiest|fine|good|normal|need)))?|any(?:thing|\s?one)?(?: (?:is |will )?(?:works?|goes|fine|good|ok(?:ay)?|do))?|as (?:many|much|long|often) as (?:is |are )?(?:it takes|needed|necessary|required|possible|we (?:need|want|like)))[\s.!]*$/i;
+  /^(?:(?:just|honestly|really) )?(?:whatever(?: (?:works|goes|fits|it takes|(?:is|you|we) (?:best|needed|necessary|easiest|fine|good|normal|need)))?|any(?:thing|\s?one)?(?: (?:is |will )?(?:works?|goes|fine|good|ok(?:ay)?|do))?|as (?:many|much|long|often) as (?:is |are )?(?:it takes|needed|necessary|required|possible|we (?:need|want|like))|no (?:real |fixed )?limits?|unlimited|limitless|endless)[\s.!]*$/i;
 const NO_DATE = /\b(?:no (?:fixed |hard |real |set )?(?:deadline|date|rush|hurry)|not (?:in a (?:hurry|rush)|urgent))\b/i;
 /** "You wrote \u201cby next week\u201d. Which exact date is that?" can only be answered with a date. */
 const ASKS_FOR_A_DAY = /\b(?:which|what) (?:exact )?(?:date|day)\b/i;
@@ -70,7 +72,7 @@ export function judgeAnswer(id: string, answer: string, question = ""): Verdict 
   if (LEFT_TO_YOU.test(text)) return open("The client leaves this to you. Suggest something and let them approve it.", "That is fine. You will get a suggestion to approve.");
   const doubt = text.match(UNDECIDED);
   if (doubt) return open("The client has not decided on this.", "Still thinking? Choose \u201cNot sure yet\u201d, and it stays open.", doubt[0]);
-  if (part === "done" && HAPPY_END.test(text)) return open("Nobody can check this, so nobody can say when the work is done.", "What will you check, and who gives the final yes?", text);
+  if (part === "done" && (HAPPY_END.test(text) || SOMEBODY_HAPPY.test(text))) return open("Nobody can check this, so nobody can say when the work is done.", "What will you check, and who gives the final yes?", text);
   if (NO_END.test(text)) return open("This sets no limit, so it cannot be planned or priced.", "Can you say which ones, or how many?", text);
   if (THE_USUAL.test(text)) return open(`\u201c${text}\u201d means something else to everyone.`, "Which ones? Can you name them?", text);
   if (needs === "day" && NO_DATE.test(text)) return CLEAR;

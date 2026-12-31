@@ -1,4 +1,4 @@
-import type { Question } from "../composer/questions";
+import { saysNo, type Question } from "../composer/questions";
 import { DIMENSIONS, type DimensionId } from "../dimensions";
 import { NOT_YET } from "../gate/verifier";
 import type { Span } from "../schema";
@@ -63,20 +63,23 @@ export interface Choice {
 }
 
 /** The ways to decide a point. The first is the one that promises least. */
-export function choicesFor({ id, kind, question, lacking, stays }: OpenPoint): Choice[] {
+export function choicesFor({ id, kind, quote, question, lacking, stays }: OpenPoint): Choice[] {
   const ask: Choice[] = question ? [{ id: "ask", label: "Ask the client", means: question.text, action: { type: "ask", id } }] : [];
   const confirm = (excluded?: boolean): Action => ({ type: "override", id, status: "Confirmed", ...(excluded !== undefined && { excluded }) });
+  /** "No blog" taken in as it stands would say the opposite. */
+  const include = (label: string, means: string): Choice =>
+    quote && saysNo(quote) ? { id: "write", label, means: "Write what to do, since these words say no. It is marked as added by you.", action: null } : { id: "in", label, means, action: confirm(false) };
   if (stays) {
     return [
       { id: "out", label: "Keep it as it is", means: "The brief will say that nobody changes it.", action: confirm(true) },
-      { id: "in", label: "Work on it too", means: "It goes into the brief as something to do.", action: confirm(false) },
+      include("Work on it too", "It goes into the brief as something to do."),
       ...ask,
     ];
   }
   if (kind === "exclusion") {
     return [
       { id: "out", label: "Leave it out", means: "The brief will say it is not included.", action: confirm(true) },
-      { id: "in", label: "Include it", means: "It goes into the brief as something to build.", action: confirm(false) },
+      include("Include it", "It goes into the brief as something to build."),
       ...ask,
     ];
   }

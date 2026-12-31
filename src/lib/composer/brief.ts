@@ -4,7 +4,8 @@ import type { ReviewItem } from "../schema";
 
 const CHECKLIST_DIMENSIONS: DimensionId[] = ["deliverables", "features", "content"];
 
-export const SAYS_NO = /^(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never)\b/i;
+/** A line that says no itself. "No-code builder" does not. */
+export const SAYS_NO = /^(?:(?:please|pls|kindly) )?(?:(?:we|i) (?:really )?)?(?:don['\u2019]?t|do not|no|not|without|skip|exclude|avoid|never)\b(?!-)/i;
 
 export const NOT_INCLUDED = "Not included: ";
 /** "Don't change the logo": it is very much part of the site, only nobody touches it. */
