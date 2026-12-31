@@ -276,7 +276,7 @@ An AI security agent attacked the app on the night of 30 December 2026. It repor
 - **Type.** Schibsted Grotesk for the interface, Newsreader for the client's own words, and Martian Mono for measurements. So it is always clear who is speaking.
 - **Motion has a job.** Lines of the brief that changed light up when you open it, because a change that happens out of sight is missed. On a phone, questions and open points can be swiped, and a card that cannot go further pulls back. The stages of a review show real counts, with no pretended waiting. The page never takes over the scrolling.
 - **Reduced motion.** With that setting on, scenes stand still and nothing slides or springs.
-- **Access.** The whole path works from the keyboard, focus stays visible and clear of the bars on a phone, Windows high contrast keeps the state of every switch, and buttons on phones are at least 44 pixels high. The pages stay readable at 400% zoom and with wider text spacing. Every screen is scanned with axe in both themes and at several sizes.
+- **Access.** The whole path works from the keyboard, focus stays visible and clear of the bars on a phone, high contrast mode, checked in Chrome's emulation, keeps the state of every switch, and buttons on phones are at least 44 pixels high. The pages stay readable at 400% zoom and with wider text spacing. Every screen is scanned with axe in both themes and at several sizes.
 
 ## Known limits
 
