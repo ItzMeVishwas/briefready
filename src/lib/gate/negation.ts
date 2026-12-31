@@ -50,7 +50,7 @@ const CUES = new RegExp(
       `(?:should|would|could|must|need|is|are|was|were|did)n'?t(?! say no to| (?:\\w+ )?more than|${BIG_JOB})`,
       `(?:can'?t|cannot)(?! (?:live|do|manage|cope|work|open|run|launch|function|survive) without| (?:wait|spend|pay|go)(?![\\p{L}])|${TIGHT}| (?:\\w+ )?more than|${STUCK})`, "can go(?= (?:too|as well)(?![\\p{L}])|\\s*(?:[.,;!?]|$))",
       `(?:remov(?:e|es|ed|ing)|get(?:ting)? rid of|tak(?:e|en|ing) (?:out|off|down))(?!${CLEANS_UP})`, "scrap(?:ped)?", "ditch(?:ed|ing)?", "omit(?:ted)?",
-      "drop(?:ped)?(?!(?: (?:it|them|this|that|these|those|everything))? off(?![\\p{L}]))(?![- ]?(?:down|us|me|in|by|ship)(?![\\p{L}]))",
+      "drop(?:ped)?(?!-offs?(?![\\p{L}]))(?!(?: (?:it|them|this|that|these|those|everything))? offs?(?![\\p{L}]))(?![- ]?(?:down|us|me|in|by|ship)(?![\\p{L}]))",
       "(?<!(?:don'?t|do not|never|not) )forget(?: about)?", "delet(?:e|ing)", "kill(?: off)?", "bin(?= (?:the|that|our))",
       "cut(?:ting)?(?= (?:out|the|our|that)(?! (?:price|cost|budget|time|fee)))",
       "talked (?:us|me|him|her|them) out of", "(?<!from )scratch(?= (?:the|that|our|any)(?![\\p{L}]))", "(?:got|was|were|been) (?:vetoed|shot down|axed|binned|canned)", "ignore (?:him|her|them)", "(?<=: )pass(?=\\s*(?:[.!;,]|$))",
@@ -107,8 +107,8 @@ const COMMANDS = new RegExp(`(?<![\\p{L}])${COMMAND}(?![\\p{L}])`, "gu");
 const LIVE_WITHOUT = /(?<![\p{L}])(?:live|manage|do|be|go|get by|cope|survive|start|launch) $/u;
 
 const WHOLE_CLAUSE = /^(?:i|we|you|he|she|they)(?:'ll| will) (?!not\b|never\b)/;
-/** "To our bank account, not through a third party" is about how, not about whether. */
-const OTHER_WAY = /^not (?:through|via) /i;
+/** "To our bank account, not through a third party" is about how, not about whether. "6 pages instead of 8" wants the 6. */
+const OTHER_WAY = /^(?:not (?:through|via)|instead of|rather than) /i;
 /** "COD option, size chart not required": the refusal has its own subject, after the comma. */
 const OWN_SUBJECT = /[,;]\s*(?!(?:but|and|or|which|that|it|this|these|those|they|we|i|is|are|was|were|please|pls|maybe|still|really|just|also|probably|definitely|so|if|for|at|in|on|with|any|none|both|all)\b)[\p{L}-]+(?: [\p{L}-]+){0,2} (?:(?:is|are) )?$/iu;
 const NOT_NEEDED = /^not (?:required|needed|necessary|wanted|important)\b/i;

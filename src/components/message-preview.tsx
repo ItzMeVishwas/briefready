@@ -2,15 +2,18 @@
 
 import { Link2, Mail, MessageCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { composeMessage, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
+import { composeMessage, NAME_HERE, PRIORITY_LABEL, type QuestionFormat, type QuestionTone } from "@/lib/composer/questions";
 import { cn } from "@/lib/utils";
 import type { QuestionRow } from "@/lib/workspace/state";
+import { saveName, useYourName } from "@/lib/client/your-name";
+import { EditableText } from "./editable-text";
 
 const SPRING = { type: "spring", stiffness: 380, damping: 36 } as const;
 
 /** What the client will receive. Built from the same parts as the copied text. */
 export function MessagePreview({ questions, format, tone, askedBack, link }: { questions: QuestionRow[]; format: QuestionFormat; tone: QuestionTone; askedBack: string[]; link: string | null }) {
   const message = composeMessage(questions, format, tone, askedBack, link);
+  const name = useYourName();
   if (!message) return <p className="rounded-lg bg-recessed p-3 text-body">Tick at least one question to build the message.</p>;
   const email = format === "email";
 
@@ -65,7 +68,14 @@ export function MessagePreview({ questions, format, tone, askedBack, link }: { q
           </motion.p>
         )}
         {message.closing.map((line) => (
-          <motion.p key={line} layout="position" transition={SPRING} className="whitespace-pre-line">{line}</motion.p>
+          line.includes(NAME_HERE) ? (
+            <motion.div key={line} layout="position" transition={SPRING} data-signature>
+              <p>{line.replace(NAME_HERE, "").trim()}</p>
+              <div className="-mx-2 flex">
+                <EditableText name="your name" value={name || NAME_HERE} startWith={name} onSave={saveName} className={cn("max-w-fit py-1", !name && "text-primary")} />
+              </div>
+            </motion.div>
+          ) : <motion.p key={line} layout="position" transition={SPRING} className="whitespace-pre-line">{line}</motion.p>
         ))}
       </div>
     </motion.div>

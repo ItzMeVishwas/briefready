@@ -24,8 +24,11 @@ const TOTAL = `(?:total|all in|altogether)(?: (?:is|of|around|about|max|up ?to))
 const BUDGET = `between ${MONEY} and ${MONEY}|(?:(?:(?:can'?t|cannot) (?:spend|pay|go) (?:more than|over|above)|no more than|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?) )?(?:\\d[\\d,.]*k? ?(?:-|to) ?)?${MONEY}(?: ?(?:-|to) ?(?:${MONEY}|\\d[\\d,]*(?: ?(?:k|lakhs?|million))?))?${PER}`;
 const SUM = "(?:\\d{1,3}(?:,\\d{2,3})+|\\d+(?:\\.\\d+)? ?(?:k|l|lakhs?|lacs?|crores?|hazaa?r|million)|(?!20[2-4]\\d(?!\\d))\\d{3,})(?![\\d,.]*\\d)";
 /** "Budget 40k" names no currency, but there is no doubt what it is. With one, BUDGET quotes the amount alone. */
-const BARE_BUDGET = `budget(?:'s)?:?(?: (?:is|strict|fixed|of|will be|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?|between))*:? ?${SUM}(?: ?(?:-|to|and) ?${SUM})?(?! ?(?:-|to) ?\\d)(?! ?(?:rs|inr|rupees|usd|dollars|eur|euros?|gbp|pounds|words|people|users|visitors|customers|products|pages|photos|items|hours|days|weeks)\\b)(?: max(?:imum)?)?|${SUM} budget`;
+const NO_COUNT = "(?! ?(?:-|to) ?\\d)(?! ?(?:rs|inr|rupees|usd|dollars|eur|euros?|gbp|pounds|words|people|users|visitors|customers|products|pages|photos|items|hours|days|weeks)\\b)";
+const BARE_BUDGET = `budget(?:'s)?:?(?: (?:is|strict|fixed|of|will be|around|about|roughly|approx\\.?|approximately|under|below|up to|max(?:imum)?|between))*:? ?(?:\\d{1,3} ?- ?)?${SUM}(?: ?(?:-|to|and) ?${SUM})?${NO_COUNT}(?: max(?:imum)?)?|${SUM} budget`;
 const OS = "(?:ios|iphones?|ipads?|android)";
+/** "Can pay 8k", "happy to spend up to 90k", but not "can pay 5000 artists". */
+const CAN_PAY = `(?<!(?:they|members|customers|users|people|visitors|guests|clients|students|parents) )(?:can|could|will|happy to|able to|willing to|ready to) (?:pay|spend)(?: you)?(?: (?:up to|around|about|roughly|max(?:imum)?|at most))* (?:\\d{1,3} ?- ?)?${SUM}(?: ?(?:-|to) ?${SUM})?${NO_COUNT}(?! (?!(?:for|per|a|on|in|to|at|if|but|and|or|all|total|max|each|now|then|upfront|maximum)\\b)[a-z])`;
 const PLATFORMS = `${OS} first(?:,? (?:and |then )?${OS}(?: (?:later|next|second|after))?)?|${OS}(?:(?:, ?| and | & | ?/ ?)${OS})*(?: only)?`;
 /** Up to two describing words, so "student testimonials" is kept whole. */
 const NOUN = "(?:(?!(?:a|an|and|the|with|for|or|my|our|your|need|needs|want|include|add|some|any|of|to|in|on|is|are|like|then|also|we|have|has|make|build|simple|basic|modern|clean|nice|quick|fresh|sleek|minimal|no|not|without|skip|don't|i|you|they|will|can|should|must|send|provide|supply|share|give|write|upload|post)\\b)[\\p{L}]+[ -]){0,2}";
@@ -92,7 +95,7 @@ const RULES: Record<DimensionId, string[]> = {
     `(?:${HANDS_OVER})?(?:(?:i|we|you)'ll|(?:i|we|you|my (?:sister|brother|partner|team|wife|husband|assistant|designer)|our (?:team|designer|manager)) (?:will|can|should|must)) (?:send|provide|supply|write|handle|share|approve|host|maintain|manage|update)[^.!?,;\\n]{0,60}(?:(?<=(?<![\\p{L}])(?:by|before|until|in|the|end|end of|start of|of|on|next|this)) [^ .!?,;\\n]+){0,3}`,
   ],
   constraints: [
-    BUDGET, BARE_BUDGET, RATE, TOTAL, PLATFORMS, "mobile[- ]friendly", "mobile[- ]responsive", "responsive", "wordpress", "shopify", "wix", "webflow",
+    BUDGET, BARE_BUDGET, CAN_PAY, RATE, TOTAL, PLATFORMS, "mobile[- ]friendly", "mobile[- ]responsive", "responsive", "wordpress", "shopify", "wix", "webflow",
     "gdpr", "wcag", "(?:no more than|at most|up to|maximum(?: of)?) \\d+ [\\p{L}]+",
   ],
   done: [

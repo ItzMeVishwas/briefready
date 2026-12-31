@@ -32,12 +32,17 @@ export function briefText(items: ReviewItem[], dimension: DimensionId): string {
   return lines.length > 0 ? lines.join("\n") : TO_BE_CONFIRMED;
 }
 
+/** "Photos are ready", "we have the logo": good news, and nothing to tick off. */
+const THEIRS_ALREADY =
+  /(?<![\p{L}])(?:(?:is|are) (?:all |already |now )*(?:ready|done|finished|available|written|taken)(?![\p{L}-])|(?:we|i)(?:['’]ve| have)(?: already)?(?: got)? (?!(?:to|no|not|yet|never)(?![\p{L}])))/iu;
+
 export function checklistItems(items: ReviewItem[]): ReviewItem[] {
   // Photos the client has promised to send are theirs to do, not work to tick off.
   const promised = items.filter((i) => i.dimension === "responsibilities" && i.span && SUPPLIES.test(i.sourceQuote ?? ""));
   const isSupplied = ({ dimension, span }: ReviewItem) =>
     dimension === "content" && span !== null && promised.some((p) => p.span![0] <= span[0] && p.span![1] >= span[1]);
-  return confirmed(items).filter((i) => CHECKLIST_DIMENSIONS.includes(i.dimension) && !i.exclusionFlag && !isSupplied(i));
+  const isReady = ({ dimension, sourceQuote }: ReviewItem) => dimension === "content" && THEIRS_ALREADY.test(sourceQuote ?? "");
+  return confirmed(items).filter((i) => CHECKLIST_DIMENSIONS.includes(i.dimension) && !i.exclusionFlag && !isSupplied(i) && !isReady(i));
 }
 
 export interface BriefDocument {

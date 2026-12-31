@@ -41,7 +41,7 @@ const TO_MAKE = new RegExp(
 /** "A page where people can see my timetable and pay for a pass" */
 const CAN_DO = /(?<![\p{L}])(?:where|so|so that)\s+(?:[\p{L}]+\s+){1,2}can\s+([^.!?;:\n]{3,160}?)(?=,? but\s|\s*(?:[.!?;:\n]|$))/giu;
 const WISHES = new RegExp(
-  "(?<![\\p{L}])(?:(?:it |that |which |users? |customers? |visitors? |people |we )?(?:should|must|has to|needs to)(?: be able to)?(?: be able to)?|be able to|(?:that|which) (?:shows?|lets? \\p{L}+)|(?:we |i )?(?:need|want|require)(?!\\s+(?:to\\s+(?!have|add|include|get|offer)|you|it|this|that))|has to have|should have|along with)" +
+  "(?<![\\p{L}])(?:(?:it |that |which |users? |customers? |visitors? |people |we )?(?:should|must|has to|needs to)(?: be able to)?(?: be able to)?|be able to|(?:that|which) (?:shows?|lets? \\p{L}+)|(?<!(?<![\\p{L}])(?:you|u) )(?:we |i )?(?:need|want|require)(?!\\s+(?:to\\s+(?!have|add|include|get|offer)|you|it|this|that))|has to have|should have|along with)" +
     `\\s+([^.!?;:\\n]{3,160}?)${STOP}`,
   "giu",
 );
@@ -155,7 +155,12 @@ function asksIn(text: string): Proposal[] {
   const lines = text.split("\n");
   for (const [i, line] of lines.entries()) {
     const mark = line.match(BULLET);
-    if (mark && heading) add("features", [offset + mark[0].length, offset + line.trimEnd().length]);
+    if (mark && heading) {
+      // A long remark in brackets does not make the thing itself too long to read.
+      const whole = line.trimEnd();
+      const thing = whole.split(/\s+/).length > 9 ? whole.replace(/\s*\([^()]*\)$/, "") : whole;
+      add("features", [offset + mark[0].length, offset + thing.length]);
+    }
     else if (line.trim() && !mark) heading = !REFUSED.test(line) && (HEADING.test(line) || (!TELLS.test(line) && lines.slice(i + 1, i + 4).filter((next) => BULLET.test(next)).length === 3));
     offset += line.length + 1;
   }

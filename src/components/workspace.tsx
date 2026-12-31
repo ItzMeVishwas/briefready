@@ -8,18 +8,20 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
 import { Suspense, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { refOf } from "@/lib/answers/ask";
+import { askOf, refOf } from "@/lib/answers/ask";
 import { isReplyLink, openReply } from "@/lib/answers/link";
 import { findReview } from "@/lib/answers/receive";
+import { answerLink } from "@/lib/client/answer-link";
 import { writeClipboard } from "@/lib/client/clipboard";
 import { arriveAt, currentGuide, declineGuide, moveGuide, shouldAsk, startGuide, stopGuide, useGuide } from "@/lib/client/guide";
 import { takeEarlyPress } from "@/lib/client/early";
 import { useCalm, useWide } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
 import { switchTheme, useTheme } from "@/lib/client/theme";
+import { saveName, yourName } from "@/lib/client/your-name";
 import { briefHtml, formatBrief } from "@/lib/composer/brief";
 import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
-import { fingerprint, proofReport } from "@/lib/composer/proof-report";
+import { fingerprint, hider, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
 import { resultNote } from "@/lib/composer/result-note";
 import { WORKSPACE_GUIDE, type GuideStep } from "@/lib/guide/steps";
@@ -132,7 +134,7 @@ export function Workspace() {
   /** What the client's link brought back. Kept while its window closes, so the window does not go blank. */
   const [received, setReceived] = useState<Received | null>(null);
   /** The work that a new review or a cleared session took away, until the user brings it back or moves on. */
-  const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED; history?: HistoryEntry[] } | null>(null);
+  const [replaced, setReplaced] = useState<{ state: WorkspaceState; by: keyof typeof REPLACED; history?: HistoryEntry[]; name?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** The box has taken the place of the reviewed message. */
   const [editing, setEditing] = useState(false);
@@ -340,6 +342,7 @@ export function Workspace() {
     if (!replaced) return;
     cancel();
     if (replaced.history) setHistory(replaced.history);
+    if (replaced.name) saveName(replaced.name);
     dispatch({ type: "restore", state: replaced.state });
     setReplaced(null);
     resetSelection();
@@ -405,7 +408,8 @@ export function Workspace() {
     const before = currentState();
     const history = currentHistory();
     stopGuide();
-    setReplaced(before.reviewed || before.draft.trim() || history.length > 0 ? { state: before, by: "clear", history } : null);
+    setReplaced(before.reviewed || before.draft.trim() || history.length > 0 ? { state: before, by: "clear", history, name: yourName() } : null);
+    saveName("");
     cancel();
     setSettling(false);
     setEditing(false);
@@ -515,8 +519,8 @@ export function Workspace() {
   const targetName = SAMPLES.find((s) => s.text === target)?.title ?? "your message";
 
   const report = async () => proofReport(state, await fingerprint(state));
-  const copy = (what: string, text: string | Promise<string>, html?: string) =>
-    writeClipboard(text, html).then(() => setNotice(`${what} copied`), () => setNotice("Copy failed. Use the copy button instead."));
+  const copy = (what: string, text: string | Promise<string>, html?: string, note = "") =>
+    writeClipboard(text, html).then(() => setNotice(`${what} copied${note}`), () => setNotice("Copy failed. Use the copy button instead."));
 
   const commands: Command[] = [
     ...SAMPLES.map((s, i) => ({
@@ -557,15 +561,18 @@ export function Workspace() {
           { id: "copy-report", label: "Copy Proof Report", keywords: "clipboard markdown audit evidence sha fingerprint verify", icon: FileCheck2, run: () => void copy("Proof report", report()) },
           { id: "copy-markdown", label: "Copy as Markdown", keywords: "clipboard export document notion quotes scope", icon: FileText, run: () => void copy("Markdown", briefMarkdown(state)) },
           { id: "copy-json", label: "Copy JSON Receipt", keywords: "clipboard export software data offsets", icon: Braces, run: () => void copy("JSON receipt", fingerprint(state).then((hash) => jsonReceipt(state, hash))) },
-          { id: "copy-brief", label: "Copy Brief", keywords: "clipboard text", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state)), briefHtml(briefDocument(state))) },
+          { id: "copy-brief", label: "Copy Brief", keywords: "clipboard text", icon: FileText, run: () => {
+            const text = formatBrief(briefDocument(state));
+            void copy("Brief", text, briefHtml(briefDocument(state)), hider(state)(text) === text ? "" : ", with the real personal details");
+          } },
           {
             id: "copy-questions",
             label: `Copy Questions as ${state.format === "email" ? "an email" : "a chat message"}`,
             keywords: "clipboard follow-up client",
             icon: ClipboardCopy,
             run: () => {
-              const text = formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone, askedLines(state));
-              if (text) void copy("Questions", text);
+              const write = (link: string | null) => formatQuestions(questionRows(state).filter((q) => q.included), state.format, state.tone, askedLines(state), link, yourName());
+              if (write(null)) void copy("Questions", state.withLink ? answerLink(askOf(state)).then(write) : write(null));
               else setNotice("Tick at least one question first");
             },
           },
@@ -803,7 +810,7 @@ export function Workspace() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-lg max-lg:bottom-32 border border-input bg-popover px-4 py-2.5 font-medium text-foreground lift"
+              className="fixed inset-x-0 bottom-28 z-50 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-lg max-lg:bottom-32 border border-input bg-popover px-4 py-2.5 font-medium text-foreground lift"
             >
               {notice}
             </motion.p>

@@ -9,7 +9,7 @@ import { writeClipboard } from "@/lib/client/clipboard";
 import { briefLink, NoLink } from "@/lib/client/share-link";
 import { briefHtml, formatBrief } from "@/lib/composer/brief";
 import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
-import { fingerprint } from "@/lib/composer/proof-report";
+import { fingerprint, hider } from "@/lib/composer/proof-report";
 import type { DimensionId } from "@/lib/dimensions";
 import { cn } from "@/lib/utils";
 import { changedLines } from "@/lib/workspace/changed-lines";
@@ -46,6 +46,9 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
   const cited = useMemo(() => briefCitations(state), [state]);
   const verdict = useMemo(() => readiness(state), [state]);
   const clarity = useMemo(() => scopeClarity(state), [state]);
+  const text = useMemo(() => formatBrief(briefDocument(state)), [state]);
+  /** PII Guard hides details from the AI. The user's own copy has them, and says so. */
+  const hasDetails = useMemo(() => hider(state)(text) !== text, [state, text]);
   // Decisions and answers rewrite lines while the brief is out of sight. Coming back, the reader is shown which ones.
   // Nobody is shown a change on their first look, or one they wrote themselves.
   const [look, setLook] = useState({ showing, seen: showing ? brief : null, changed: [] as string[] });
@@ -71,12 +74,13 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
       }
       footer={
         <div className="flex flex-wrap items-center gap-2">
-          <CopyButton label="Copy Brief" getText={() => formatBrief(briefDocument(state))} getHtml={() => briefHtml(briefDocument(state))} />
-          <ExportMenu state={state} getReport={getReport} onNotice={onNotice} />
+          <CopyButton label="Copy Brief" getText={() => text} getHtml={() => briefHtml(briefDocument(state))} />
+          <ExportMenu state={state} hides={hasDetails} getReport={getReport} onNotice={onNotice} />
           <Button variant="ghost" onClick={onNext} className="ml-auto h-9 px-3 text-primary max-lg:h-11 max-sm:px-2">
             {verdict.questions > 0 ? <span><span className="max-sm:sr-only">Ask {verdict.questions} </span>{verdict.questions === 1 ? "Question" : "Questions"}</span> : "Write the Reply"}
             <ArrowRight aria-hidden />
           </Button>
+          {hasDetails && <p data-real-details className="basis-full text-sm text-body">Copy Brief keeps the real personal details. Everything under Export hides them.</p>}
         </div>
       }
       bodyClassName="@container"
@@ -157,16 +161,16 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
   );
 }
 
-function ExportMenu({ state, getReport, onNotice }: { state: WorkspaceState; getReport: () => Promise<string>; onNotice: (text: string) => void }) {
+function ExportMenu({ state, hides, getReport, onNotice }: { state: WorkspaceState; /** Whether the brief names somebody that these copies hide. */ hides: boolean; getReport: () => Promise<string>; onNotice: (text: string) => void }) {
   const [open, setOpen] = useState(false);
   const kinds: Array<{ name: string; label: string; means: string; icon: LucideIcon; text: () => string | Promise<string> }> = [
     {
       name: "Brief link", label: "Copy Brief Link", icon: Link2, text: () => briefLink(state),
       means: `A read-only page to send. Personal details are ${state.piiOn ? "hidden" : "included"}`,
     },
-    { name: "Markdown", label: "Copy as Markdown", means: "For a document or a ticket", icon: FileText, text: () => briefMarkdown(state) },
-    { name: "JSON receipt", label: "Copy JSON Receipt", means: "For software, with every position", icon: Braces, text: async () => jsonReceipt(state, await fingerprint(state)) },
-    { name: "Proof report", label: "Copy Proof Report", means: "How each quote was checked", icon: FileCheck2, text: getReport },
+    { name: "Markdown", label: "Copy as Markdown", means: `For a document or a ticket${hides ? ". Personal details are hidden" : ""}`, icon: FileText, text: () => briefMarkdown(state) },
+    { name: "JSON receipt", label: "Copy JSON Receipt", means: `For software, with every position${hides ? ". Personal details are hidden" : ""}`, icon: Braces, text: async () => jsonReceipt(state, await fingerprint(state)) },
+    { name: "Proof report", label: "Copy Proof Report", means: `How each quote was checked${hides ? ". Personal details are hidden" : ""}`, icon: FileCheck2, text: getReport },
   ];
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>

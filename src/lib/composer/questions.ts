@@ -322,6 +322,9 @@ export interface ClientMessage<Q> {
   link: { lead: string; url: string } | null;
 }
 
+/** Where the sender's name goes, until it is known. */
+export const NAME_HERE = "[Your name]";
+
 /** The message as parts, so the preview and the copied text can never disagree. */
 export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   questions: Q[],
@@ -330,6 +333,8 @@ export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   /** Lines that answer what the client asked. They stand after the questions. */
   askedBack: string[] = [],
   link?: string | null,
+  /** The name an email is signed with. */
+  name = "",
 ): ClientMessage<Q> | null {
   const usable = questions.filter((q) => q.text.trim());
   if (usable.length === 0) return null;
@@ -341,7 +346,7 @@ export function composeMessage<Q extends Pick<Question, "priority" | "text">>(
   });
 
   const { subject, opening, closing } = WORDING[format][tone];
-  return { subject, opening, groups, closing: [...askedBack, ...closing], link: link ? { lead: "Or answer them one at a time here. No login needed:", url: link } : null };
+  return { subject, opening, groups, closing: [...askedBack, ...closing.map((line) => line.replace(NAME_HERE, () => name || NAME_HERE))], link: link ? { lead: "Or answer them one at a time here. No login needed:", url: link } : null };
 }
 
 export function formatQuestions(
@@ -350,8 +355,9 @@ export function formatQuestions(
   tone?: QuestionTone,
   askedBack?: string[],
   link?: string | null,
+  name?: string,
 ): string {
-  const message = composeMessage(questions, format, tone, askedBack, link);
+  const message = composeMessage(questions, format, tone, askedBack, link, name);
   if (!message) return "";
   const { subject, opening, groups, closing } = message;
   const lines = groups.map((g) => ({ ...g, text: g.questions.map((q) => `${q.n}. ${q.text}`).join("\n") }));

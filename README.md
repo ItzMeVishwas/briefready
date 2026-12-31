@@ -216,7 +216,8 @@ These features run in the browser. None of them calls an AI model.
 | Scope clarity ring | The share of the seven dimensions that are settled. Select a segment to jump to that part. |
 | Message preview | The email or chat message exactly as it will be copied, renumbered as you tick questions, with its word count, character count and reading time. |
 | Tone | **Concise**, **Warm** or **Direct Agency**. Only the greeting, opening and closing change, from fixed text. The questions stay word for word the same. |
-| Copy Brief | The brief, the checklist and what is still open. An email or a document gets headings and lists, a plain text box gets the same as Markdown. A line you wrote yourself has a star. |
+| Signature | Select **[Your name]** under the email once, and every later reply is signed. The name stays in this browser, never goes to the AI, and Clear Session removes it. |
+| Copy Brief | The brief, the checklist and what is still open. An email or a document gets headings and lists, a plain text box gets the same as Markdown. A line you wrote yourself has a star. It keeps real names and contact details, because it is yours to send, and the page says so whenever the brief has any. Everything under **Export** hides them while PII Guard is on. |
 | Copy as Markdown | Confirmed scope, open points, exclusions, exact quotes with their positions, and ranked questions, ready for a document or a ticket. |
 | Copy JSON Receipt | The same as structured data, with the engine and the message fingerprint, for other software to read. |
 | Recent reviews | The last five reviews and your edits to them, in this browser only. **Clear Session** removes them, and you have 20 seconds to undo that. |
@@ -250,7 +251,7 @@ Import the repository, add `GROQ_API_KEY` as an environment variable, and deploy
 
 ## Tests
 
-`npm run test` runs 2,733 tests in 99 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
+`npm run test` runs 2,785 tests in 101 files, and GitHub runs them again on every push (`.github/workflows/ci.yml`). Many are table rows, so one rule is checked against many messages.
 
 The adversarial suite has 20 cases in six groups: vague one-liners, long messages, negation traps, clashing dates, prompt injection, and PII or formatting edge cases. Each runs twice, once with hand-written bad model output and once with the rules-only fallback. A separate suite replays real responses recorded from all three Groq models and checks that each keeps the main facts and exclusions of every sample. Another feeds in messy input: WhatsApp dumps with emoji and curly quotes, price ranges that look like phone numbers, long exclusion lists, repeated addresses, HTML, and messages at exactly 6,000 and 6,001 characters. One suite makes hundreds of repeatable random choices on every message and checks that no quote, link or undo step ever breaks its promise. One suite holds 49 everyday requests, from a clinic's page list to a gym owner writing Hinglish, with the quotes a live model picked from them. Four suites cover the client's answers: both links, the check on vague and off-topic answers, and how answers reach the brief. One suite goes through 140 reviews and checks that no open part is left without a question. The rest covers the gate, masking, the API route, the workspace state and the features under "See the proof".
 

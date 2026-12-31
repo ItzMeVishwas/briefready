@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { findReplyLink } from "@/lib/answers/link";
 import { useAnswerLink } from "@/lib/client/answer-link";
+import { useYourName } from "@/lib/client/your-name";
 import { suggestions } from "@/lib/composer/asked";
 import { lengthNote } from "@/lib/composer/length";
 import { linkMail, mailtoLink } from "@/lib/composer/mailto";
@@ -56,9 +57,10 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
   const forgotten = useMemo(() => suggestions(state.reviewed?.text ?? "", questions.map((q) => q.text)), [state.reviewed, questions]);
   const page = useAnswerLink(state);
   const link = state.withLink ? page : null;
-  const message = formatQuestions(picked, state.format, state.tone, answers, link);
-  const mail = state.format === "email" ? mailtoLink(picked, state.tone, answers, link) : null;
-  const short = state.format === "email" && !mail && link ? linkMail(picked.length, link) : null;
+  const name = useYourName();
+  const message = formatQuestions(picked, state.format, state.tone, answers, link, name);
+  const mail = state.format === "email" ? mailtoLink(picked, state.tone, answers, link, name) : null;
+  const short = state.format === "email" && !mail && link ? linkMail(picked.length, link, name) : null;
   const shareable = useSyncExternalStore(never, canShare, () => false);
 
   return (
@@ -212,7 +214,7 @@ export function ReplyPane({ state, onHover, onReply, onBrief }: {
               <Button onClick={onBrief} className="mt-3 h-9 px-3 max-lg:h-11">Open the Brief<ArrowRight aria-hidden /></Button>
             </div>
           ) : <MessagePreview questions={picked} format={state.format} tone={state.tone} askedBack={answers} link={link} />}
-          {message && <p data-length className="mt-2 text-sm text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.</p>}
+          {message && <p data-length className="mt-2 text-sm text-body">{lengthNote(link ? message.replace(link, "") : message)}. Nothing is sent for you.{state.format === "email" && !name && " Select [Your name] to sign it. This browser remembers it for the next reply."}</p>}
           <TheirAnswers state={state} reminder={reminder(picked, link)} onReply={onReply} />
         </section>
       </div>

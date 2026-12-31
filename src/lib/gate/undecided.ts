@@ -73,7 +73,7 @@ const PAST_AFTER = /^\s*last (?:year|month|quarter|time|summer|spring|autumn|win
 /** "We had a quote for $8,000 elsewhere" is another company's price. */
 const THEIR_PRICE_QUOTED = /\d[\d,.]*k? (?:from )?(?:elsewhere|somewhere else|someone else|another (?:agency|company|developer|designer|freelancer|studio))(?![\p{L}])/u;
 /** Doubt that the quote itself spells out, as in "The jury is out on multi-language support". */
-const DOUBT_INSIDE = /(?<![\p{L}])(?:jury (?:is|'s) (?:still )?out on|on the fence (?:about|on|over)|(?:in|of) two minds|asking for trouble|(?:sounds?|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)|for another (?:day|time)$)(?![\p{L}])/u;
+const DOUBT_INSIDE = /(?<![\p{L}])(?:jury (?:is|'s) (?:still )?out on|on the fence (?:about|on|over)|(?:in|of) two minds|asking for trouble|(?:sounds?|looks?|seems?) (?:nice|good|great|fine|cool|lovely|fun) in (?:theory|principle)|for another (?:day|time)$|(?:maybe|perhaps|possibly)$)(?![\p{L}])/u;
 /** "A photo gallery later" waits. "iOS first, Android later" is an order the client has settled. */
 const FOR_LATER = /^(?!.*(?<![\p{L}])(?:first|now)(?![\p{L}])).*(?<!(?:or|no|not) )later$/u;
 const THEIR_PRICE = /^\s*(?:from )?(?:elsewhere|somewhere else|someone else|another (?:agency|company|developer|designer|freelancer|studio))(?![\p{L}])/u;
@@ -81,7 +81,7 @@ const THEIR_PRICE = /^\s*(?:from )?(?:elsewhere|somewhere else|someone else|anot
 const STILL_THINKING = /(?<![\p{L}])(?:i'?m|we'?re|i am|we are) still (?:thinking|deciding|undecided|unsure|not sure)(?: (?:about|on|over) (?:it|that|this|them))?\s*$/u;
 /** "A blog, but I'm not sure" and "not sure about the blog". */
 const NOT_SURE_AFTER = /^[^.!?\n]{0,35}?(?<![\p{L}])(?:i'?m|we'?re|i am|we are|he'?s|she'?s|they'?re) (?:still )?not (?:so |really |entirely |quite |100% |too )?sure(?![\p{L}])/u;
-const NOT_SURE_BEFORE = after("not (?:so |really |entirely |quite |100% |too )?sure (?:about|of|on)", "but|please|then|so|also|definitely|is|are");
+const NOT_SURE_BEFORE = after("not (?:so |really |entirely |quite |100% |too )?sure (?:yet )?(?:about|of|on)", "but|please|then|so|also|definitely|is|are");
 /** "I don't know if we need a blog" */
 const NOT_KNOWN_BEFORE = after("(?:(?:don'?t|do not) (?:really |even |actually )?know|idk|dunno) (?:if|whether|about)", "but|please|then|so|also|definitely");
 /** "My cousin made a logo, but idk if it's good enough" */
@@ -119,11 +119,13 @@ const LEFT_ALONE = /^\s*(?:just )?(?:as (?:it|they) (?:is|are)|as[- ]is)(?![\p{L
  */
 export function findDoubt(
   text: string,
-  [start, end]: Span,
+  [start, last]: Span,
   dimension?: DimensionId,
   lacks: Lack[] = findLacks(text),
   replaced: ReplacedDate[] = findReplacedDates(text),
 ): Doubt | null {
+  // "A blog?" asks as much with its question mark as without.
+  const end = last - (text.slice(start, last).match(/\s*\?[\s?!]*$/)?.[0].length ?? 0);
   // "I don't have a logo": as material, somebody has to supply it. As work, nobody has asked for it yet.
   if (lacks.some(({ things }) => things.some(([s, e]) => start < e && end > s))) return dimension === "content" ? "lacking" : "mentioned";
   const from = nearStart(text, start);
