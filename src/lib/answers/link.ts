@@ -66,13 +66,14 @@ export const openReply = async (fragment: string): Promise<Reply | null> => repl
 export const findReplyLink = (pasted: string): string | null => pasted.match(/(?:#|^|\s)(a1\.[\w-]{8,})/)?.[1] ?? null;
 export const isReplyLink = (fragment: string) => fragment.startsWith(`#${BACK}`);
 
-/** What the client sends back: the answers for people to read, then the link that files them. */
-export function replyText({ answers }: Reply, url: string | null): string {
+/** What the client sends back: the answers for people to read, what they left open, then the link that files them. */
+export function replyText({ answers }: Reply, url: string | null, open: string[] = []): string {
   const seen = new Map<string, string[]>();
   for (const { question, text, thing } of answers) seen.set(question, [...(seen.get(question) ?? []), thing ? `${thing}: ${text.toLowerCase()}` : text]);
   return [
     "My answers:",
     ...[...seen].map(([question, own], i) => `${i + 1}. ${question}\n${own.join("\n")}`),
+    ...(open.length > 0 ? [`Not sure yet:\n${open.map((q) => `- ${q}`).join("\n")}`] : []),
     ...(url ? [`Open this to add them to the brief:\n${url}`] : []),
   ].join("\n\n");
 }

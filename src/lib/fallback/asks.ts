@@ -65,7 +65,10 @@ const OPENING = /^(?:(?:an?|the|some|any|also|to|you to|someone to|new|be|have|g
 const NOT_A_THING = /^(?:(?:one|over|sorting|words|phone|certified|all|more|stuff|things|plenty|enough|fine|okay|ok|sufficient|(?:its|their) own(?: [\p{L}]+)?)$|(?:by|before|after|until) |idk|dunno|i|we|you|it|they|he|she|this|that|these|those|them|him|her|us|me|my|our|your|is|are|was|just|only|only if|as|live|done|ready|fast|help|someone|somebody|work|know|look|make|keep|go|open|load|feel|running)\b/iu;
 
 /** "The old one looks dated" and "it has to be easy" are remarks, and "comments should be switched off" names nothing to build. */
-const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$|(?:(?:switched|turned) off|disabled)(?: (?:please|entirely|completely|everywhere|for now|for good))?$)/i;
+const REMARK = /^(?:(?:old|current|existing|previous) (?:one|logo|site|website)\b|(?:(?:very|really|super) )?(?:easy|simple|quick|nice|good|clear)$|(?:(?:switched|turned) off|disabled)(?: (?:please|entirely|completely|everywhere|for now|for good))?$|(?:last|next) (?:year|month|week|time|summer|winter)\b|.*\b(?:they|it|that) (?:was|were)\b)/i;
+
+/** "We want an exhibition stand": asked for as one thing, in so many words. */
+const ONE_THING = /(?<![\p{L}])(?:we|i|company|client)(?:['\u2019]d| would)? (?:need|want|like|require|are looking for|am looking for) (?:an?|some) (?:(?:new|simple|small|big|nice|good) )*$/iu;
 
 /** "Link to", cut off before "that". */
 const HALF_SAID = /\s(?:to|with|for|of|from|into)$/i;
@@ -164,6 +167,11 @@ export function withoutModel(text: string): Proposal[] {
   }
 
   const kept = known.filter(({ proposal }) => !swallowed.has(proposal));
+  // When nothing else is named to be made, the first thing they say they want is it.
+  if (![...kept.map((k) => k.proposal), ...added].some((p) => p.dimension === "deliverables")) {
+    const [first] = added.filter((a) => a.dimension === "features").sort((a, b) => a.span[0] - b.span[0]);
+    if (first && ONE_THING.test(text.slice(0, first.span[0])) && !kept.some(({ proposal, spans }) => proposal.dimension === "features" && spans.some((s) => s[0] < first.span[0]))) first.dimension = "deliverables";
+  }
   const isNew = onceEach(text);
   for (const { proposal, spans } of kept) if (THINGS.includes(proposal.dimension) && spans[0]) isNew(spans[0]);
   return [

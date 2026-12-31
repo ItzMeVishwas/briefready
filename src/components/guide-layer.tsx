@@ -147,6 +147,17 @@ export function GuideLayer({ steps, guide, calm, waiting = false, paused = false
     event.stopPropagation();
   };
 
+  // The guide never holds the focus back, so it also closes when the focus is on the page behind it.
+  const onEscape = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !step || paused) return;
+    event.preventDefault();
+    end(false);
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, []);
+
   if (!step || paused) return null;
   const count = steps.length - guide.first;
   const nth = guide.at - guide.first + 1;

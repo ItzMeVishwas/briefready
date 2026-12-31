@@ -63,7 +63,16 @@ export function sharedBrief(state: WorkspaceState): SharedBrief | null {
       const row = rows.find((r) => r.id === id)!;
       if (row.unresolved) return { id, lines: [] };
       if (state.briefEdits[id] !== undefined) {
-        return { id, lines: row.text.split("\n").filter((l) => l.trim()).map((l) => ({ text: hide(l.trim()), at: null })) };
+        // A line of an edited part can still be the client's own words, and then the link says where they are.
+        const placeOf = (line: string) =>
+          row.own.includes(line) ? undefined : findQuoteSpans(text, ruledOutBy(line) ?? line).find((at) => prove(text, gate, id, { text: line.trim(), at }) === "found");
+        return {
+          id,
+          lines: row.text.split("\n").filter((l) => l.trim()).map((l) => {
+            const at = placeOf(l);
+            return { text: hide(l.trim()), at: at ? ([move(at[0], false), move(at[1], true)] satisfies Span) : null };
+          }),
+        };
       }
       return {
         id,

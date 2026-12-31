@@ -7,10 +7,10 @@ import { Input } from "@/components/ui/input";
 import type { Replacement } from "@/lib/pii/masker";
 import { cn } from "@/lib/utils";
 import { dispatch } from "@/lib/workspace/store";
-import { choicesFor, type Choice, type OpenPoint } from "@/lib/workspace/walkthrough";
+import { choicesFor, neither, type Choice, type OpenPoint } from "@/lib/workspace/walkthrough";
 import { MARK_CLASS } from "./original-pane";
 import { PiiText } from "./pii-value";
-import { SwipeCard } from "./swipe-card";
+import { OnArrival, SwipeCard } from "./swipe-card";
 
 const KIND = {
   unclear: { word: "Unclear", icon: CircleHelp, className: "text-unclear" },
@@ -18,6 +18,7 @@ const KIND = {
   missing: { word: "Missing", icon: CircleDashed, className: "text-missing" },
 };
 const DECIDED = { open: "still open", asked: "for the client", settled: "settled" };
+const waysFor = (point: OpenPoint) => [...choicesFor(point), ...neither(point)];
 /** Long enough to see the choice land before the next point takes its place. */
 const NEXT_MS = 260;
 
@@ -25,8 +26,10 @@ const NEXT_MS = 260;
  * One open point at a time. The client's words are lit on the left, and each choice says what it will do. Nothing
  * here is a dialog: the steps, the message and undo keep working around it.
  */
-export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onClose, onBrief, onReply }: {
+export function Walkthrough({ points, asks, text, details, piiOn, at, calm, onAt, onClose, onBrief, onReply }: {
   points: OpenPoint[];
+  /** How many questions the reply has. One can ask about several points, and one about none. */
+  asks: number;
   /** The message, for showing a quote with its personal details as PII Guard has them. */
   text: string;
   details: Replacement[];
@@ -65,8 +68,6 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
   };
 
   useEffect(() => () => clearTimeout(timer.current), []);
-  // Each point is announced by its heading, and the number keys work from there at once.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), [at]);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
@@ -77,7 +78,7 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
     if (event.key === "Escape") onClose();
     else if (event.key === "ArrowRight" && point) go(at + 1);
     else if (event.key === "ArrowLeft" && at > 0) go(at - 1);
-    else if (point && choicesFor(point)[Number(event.key) - 1]) choose(choicesFor(point)[Number(event.key) - 1]);
+    else if (point && waysFor(point)[Number(event.key) - 1]) choose(waysFor(point)[Number(event.key) - 1]);
     else return;
     event.preventDefault();
   });
@@ -117,8 +118,10 @@ export function Walkthrough({ points, text, details, piiOn, at, calm, onAt, onCl
             advance();
           }} onCancel={() => setWriting(false)} />
         ) : (
-          <Done points={points} headingRef={heading} onBack={() => go(points.findIndex((p) => p.decision === "open"))} onBrief={onBrief} onReply={onReply} />
+          <Done points={points} asks={asks} headingRef={heading} onBack={() => go(points.findIndex((p) => p.decision === "open"))} onBrief={onBrief} onReply={onReply} />
         )}
+        {/* Each point is announced by its heading, and the number keys work from there at once. */}
+        <OnArrival run={() => heading.current?.focus({ preventScroll: true })} />
       </SwipeCard>
 
       <div className="mt-5 flex items-center justify-between border-t pt-3">
@@ -160,7 +163,7 @@ function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onC
       <p className="mt-2.5 max-w-[60ch] leading-relaxed text-body">{point.why}</p>
 
       <ul className="mt-5 space-y-2">
-        {choicesFor(point).map((choice, i) => {
+        {waysFor(point).map((choice, i) => {
           const chosen = choice.id === "ask" ? point.decision === "asked" : false;
           return (
             <li key={choice.id}>
@@ -198,8 +201,9 @@ function PointCard({ point, quote, headingRef, writing, onChoose, onWritten, onC
   );
 }
 
-function Done({ points, headingRef, onBack, onBrief, onReply }: {
+function Done({ points, asks, headingRef, onBack, onBrief, onReply }: {
   points: OpenPoint[];
+  asks: number;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onBrief: () => void;
@@ -214,7 +218,7 @@ function Done({ points, headingRef, onBack, onBrief, onReply }: {
       </h3>
       <ul className="mt-4 space-y-2 text-body">
         {settled > 0 && <li className="flex items-center gap-2"><CircleCheck aria-hidden className="size-4 text-confirmed" />{settled} settled by you</li>}
-        {asked > 0 && <li className="flex items-center gap-2"><MessageCircleQuestion aria-hidden className="size-4 text-primary" />{asked} for the client to answer</li>}
+        {asked > 0 && <li className="flex items-center gap-2"><MessageCircleQuestion aria-hidden className="size-4 text-primary" />{asked} for the client to answer. The reply asks {asks} {asks === 1 ? "question" : "questions"}{asks > asked && " in all"}</li>}
         {open > 0 && <li className="flex items-center gap-2"><CircleHelp aria-hidden className="size-4 text-unclear" />{open} left for later. {open === 1 ? "It reads" : "They read"} “To be confirmed” in the brief</li>}
       </ul>
       <div className="mt-6 flex flex-wrap gap-2">

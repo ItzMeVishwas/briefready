@@ -55,12 +55,16 @@ export function openPoints(state: WorkspaceState): OpenPoint[] {
 }
 
 export interface Choice {
-  id: "ask" | "write" | "take" | "out" | "in";
+  id: "ask" | "write" | "take" | "out" | "in" | "drop";
   label: string;
   means: string;
   /** Null when the user has to write something first. */
   action: Action | null;
 }
+
+/** Some words are neither in nor out: "last year they were a nightmare", or work that somebody else does. */
+export const neither = ({ id, kind, stays }: OpenPoint): Choice[] =>
+  kind === "exclusion" && !stays ? [{ id: "drop", label: "Neither, leave it off the brief", means: "It was only a remark, or somebody else does it.", action: { type: "override", id, status: "Missing" } }] : [];
 
 /** The ways to decide a point. The first is the one that promises least. */
 export function choicesFor({ id, kind, quote, question, lacking, stays }: OpenPoint): Choice[] {

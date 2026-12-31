@@ -1,7 +1,7 @@
 import { itemText } from "../composer/brief";
 import { askedAbout, firstAsked, saysNo } from "../composer/questions";
 import { scopeClarity } from "../workspace/clarity";
-import { effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
+import { briefRows, effectiveItems, questionRows, type WorkspaceState } from "../workspace/state";
 import { partOf } from "./judge";
 import { kindOf } from "./kinds";
 import type { Ask } from "./link";
@@ -17,6 +17,24 @@ export function refOf(text: string): string {
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
   b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+const MOST_LINES = 80;
+const LONGEST_LINE = 1_500;
+const BY_SENDER = " (added by the sender)";
+
+/** The brief as the user has it now. A line the client did not write says so. */
+function saidSoFar(state: WorkspaceState): Ask["said"] {
+  const items = effectiveItems(state).filter((i) => i.status === "Confirmed" && i.label);
+  return briefRows(state)
+    .flatMap(({ id, text, own, unresolved }) => {
+      if (unresolved) return [];
+      const lines = state.briefEdits[id] !== undefined
+        ? text.split("\n").filter((l) => l.trim()).map((l) => ({ line: l.trim(), added: own.includes(l) }))
+        : items.filter((i) => i.dimension === id).map((i) => ({ line: itemText(i), added: Boolean(i.against || i.reworded) }));
+      return lines.map(({ line, added }) => ({ part: id, text: added ? line.slice(0, LONGEST_LINE - BY_SENDER.length) + BY_SENDER : line.slice(0, LONGEST_LINE) }));
+    })
+    .slice(0, MOST_LINES);
 }
 
 /** The ticked questions as the client will meet them, and what the message already settled. Null when there is nothing to ask. */
@@ -36,7 +54,7 @@ export function askOf(state: WorkspaceState): Ask | null {
   return {
     ref: refOf(state.reviewed.text),
     questions,
-    said: items.flatMap((i) => (i.status === "Confirmed" && i.label ? [{ part: i.dimension, text: `${itemText(i)}${i.against || i.reworded ? " (added by the sender)" : ""}` }] : [])),
+    said: saidSoFar(state),
     settled: scopeClarity(state).parts.flatMap((p) => (p.state === "confirmed" || p.state === "user" ? [p.id] : [])),
   };
 }

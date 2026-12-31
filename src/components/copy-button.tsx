@@ -6,9 +6,11 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { writeClipboard } from "@/lib/client/clipboard";
 
-export function CopyButton({ label, getText, disabled, variant, icon = Copy }: {
+export function CopyButton({ label, getText, getHtml, disabled, variant, icon = Copy }: {
   label: string;
   getText: () => string | Promise<string>;
+  /** The same with formatting, for places that take it. */
+  getHtml?: () => string;
   disabled?: boolean;
   variant?: "default" | "outline";
   icon?: LucideIcon;
@@ -21,7 +23,7 @@ export function CopyButton({ label, getText, disabled, variant, icon = Copy }: {
     return () => clearTimeout(timer);
   }, [result]);
 
-  const copy = () => writeClipboard(getText()).then(() => setResult("copied"), () => setResult("failed"));
+  const copy = () => writeClipboard(getText(), getHtml?.()).then(() => setResult("copied"), () => setResult("failed"));
   const Icon = result === "copied" ? Check : result === "failed" ? TriangleAlert : icon;
   const words = result === "copied" ? "Copied!" : result === "failed" ? "Copy failed" : label;
 

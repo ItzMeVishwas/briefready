@@ -21,7 +21,7 @@ export function LandingGuide() {
   useEffect(() => arriveAt("landing", 0), []);
   return (
     <>
-      <GuideOffer slim onStart={start} className="lg:top-17 lg:right-[max(3rem,calc((100vw-78rem)/2))]" />
+      <GuideOffer slim onStart={start} className="lg:top-1.5 lg:left-[calc(max(3rem,(100vw-78rem)/2)+9rem)] lg:z-41 lg:border-transparent lg:bg-transparent lg:shadow-none" />
       {guide?.page === "landing" && (
         <GuideLayer
           steps={LANDING_GUIDE}

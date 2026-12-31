@@ -87,7 +87,7 @@ export function answerLine(id: string, question: string, text: string, asked?: P
 export const REFUSES = /^(?:no|none|nothing|nope|not|don['\u2019]?t|do not|without|skip|never|leave out)\b/i;
 
 const EXAMPLES: Record<string, string> = {
-  "deliverables-missing": "a website with four pages, and a logo",
+  "deliverables-missing": "a four-page website, a logo and 500 flyers",
   "deliverables-pages": "Home, Services, Prices, Contact",
   "features-missing": "book a table and see the menu",
   "moved-from": "all 120 products with their photos",

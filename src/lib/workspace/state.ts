@@ -454,12 +454,33 @@ export interface ChecklistRow {
   byUser: boolean;
 }
 
+/** What an edited part of the brief now calls its things, or null for one that was taken out. Where it is not clear which line became which, nothing changes. */
+function renamedInBrief(state: WorkspaceState, items: EffectiveItem[]): Map<string, string | null> {
+  return new Map(
+    Object.entries(state.briefEdits).flatMap(([dimension, text]): Array<[string, string | null]> => {
+      const now = (text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && l !== TO_BE_CONFIRMED);
+      const gone = items.filter((i) => {
+        if (i.dimension !== dimension || i.status !== "Confirmed" || !i.label) return false;
+        const at = now.indexOf(itemText(i).trim());
+        if (at >= 0) now.splice(at, 1);
+        return at < 0;
+      });
+      if (now.length === 0) return gone.map((i) => [i.id, null]);
+      return gone.length === now.length ? gone.map((i, k) => [i.id, now[k]]) : [];
+    }),
+  );
+}
+
 export function checklistRows(state: WorkspaceState): ChecklistRow[] {
   const { edits, done, removed, added } = state.checklist;
   const isWork = ({ answer, span }: EffectiveItem) => !answer || span !== null || (kindOf(answer.to, answer.question).work && !REFUSES.test(answer.text));
-  const derived = (checklistItems(effectiveItems(state)) as EffectiveItem[]).filter(isWork);
+  const items = effectiveItems(state);
+  const renamed = renamedInBrief(state, items);
+  // What an edited line now rules out is no task.
+  const isGone = (i: EffectiveItem) => !(i.id in edits) && renamed.has(i.id) && (renamed.get(i.id) === null || ruledOutBy(renamed.get(i.id)!) !== null);
+  const derived = (checklistItems(items) as EffectiveItem[]).filter((i) => isWork(i) && !isGone(i));
   return [
-    ...derived.map((i) => ({ id: i.id, text: edits[i.id] ?? itemText(i), byUser: fromUser(i) || i.id in edits })),
+    ...derived.map((i) => ({ id: i.id, text: edits[i.id] ?? renamed.get(i.id) ?? itemText(i), byUser: fromUser(i) || i.id in edits || renamed.has(i.id) })),
     ...added.map((a) => ({ id: a.id, text: edits[a.id] ?? a.text, byUser: true })),
   ]
     .filter((r) => !removed.includes(r.id))

@@ -27,9 +27,9 @@ export function Tamper({ original }: { original: SharedBrief }) {
           <Button variant="outline" onClick={() => setBrief(original)} className="h-9 px-3 max-lg:h-11"><RotateCcw aria-hidden />Put It Back</Button>
         )}
       </div>
-      <ul className="mt-3">
+      <ul className="@container mt-3">
         {lines.map(({ part, text, at, proof }, i) => (
-          <li key={i} className="grid items-center gap-x-6 gap-y-1.5 border-t py-4 md:grid-cols-[9.5rem_minmax(0,1fr)_14.5rem]">
+          <li key={i} className="grid items-center gap-x-6 gap-y-1.5 border-t py-4 @2xl:grid-cols-[9.5rem_minmax(0,1fr)_14.5rem]">
             <label htmlFor={`tamper-${i}`} className="text-body">{part}</label>
             <Input id={`tamper-${i}`} value={text} maxLength={80} autoComplete="off" onChange={(e) => setBrief(rewriteLine(brief, i, e.target.value))} className="h-10 text-base max-lg:h-11" />
             <p className={cn("flex items-center gap-1.5", proof === "found" ? "text-confirmed" : "text-missing")}>

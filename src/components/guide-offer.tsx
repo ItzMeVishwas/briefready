@@ -39,7 +39,7 @@ export function GuideOffer({ onStart, slim = false, className }: { onStart: () =
       className={cn(
         "fixed z-35 w-[19rem] animate-in rounded-xl border border-input bg-popover p-4 text-body lift duration-300 ease-settle fade-in-0 slide-in-from-top-2 max-lg:inset-x-3 max-lg:bottom-3 max-lg:w-auto",
         "origin-bottom-left transition-[opacity,scale,translate,visibility] max-lg:origin-bottom",
-        slim && "origin-top-right lg:flex lg:w-auto lg:items-center lg:gap-3 lg:py-1.5 lg:pr-1.5",
+        slim && "origin-top-left lg:flex lg:w-auto lg:items-center lg:gap-3 lg:py-1.5 lg:pr-1.5",
         tucked && "invisible -translate-y-3 scale-90 opacity-0 max-lg:translate-y-3",
         className,
       )}

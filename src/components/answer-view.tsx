@@ -22,7 +22,7 @@ import { CopyButton } from "./copy-button";
 import { LinkPage, UnreadableLink } from "./link-page";
 import { TO_WORKSPACE } from "./page-gate";
 import { Segmented } from "./segmented";
-import { SwipeCard } from "./swipe-card";
+import { OnArrival, SwipeCard } from "./swipe-card";
 
 export function AnswerView() {
   const { ready, value: ask, empty } = useFromHash(openAsk);
@@ -87,12 +87,12 @@ function Questions({ ask }: { ask: Ask }) {
   }, [ask, draft]);
 
   // The next question is ready to type in. On a phone that would push a keyboard over it, so its heading is read out instead.
-  useEffect(() => {
+  const arrive = () => {
     if (!moved.current) return;
     window.scrollTo({ top: 0 });
     const input = matchMedia(FINE).matches ? field.current?.querySelector<HTMLElement>("textarea, input") : null;
     (input ?? heading.current)?.focus({ preventScroll: true });
-  }, [at]);
+  };
 
   const go = (next: number) => {
     moved.current = true;
@@ -174,6 +174,7 @@ function Questions({ ask }: { ask: Ask }) {
             ) : (
               <SendBack ask={ask} draft={draft} headingRef={heading} onEdit={go} />
             )}
+            <OnArrival run={arrive} />
           </SwipeCard>
         </div>
         <BriefStack soFar={soFar} current={question?.part ?? null} closed={!question} onJump={(part) => {
@@ -297,17 +298,26 @@ function SendBack({ ask, draft, headingRef, onEdit }: { ask: Ask; draft: Draft; 
       current = false;
     };
   }, [reply]);
-  const answered = ask.questions.filter((q) => progressOf(q, draft) !== "empty").length;
-  const message = reply ? replyText(reply, packed && `${location.origin}/workspace#${packed}`) : "";
+  const progress = ask.questions.map((q) => progressOf(q, draft));
+  const answered = progress.filter((p) => p !== "empty").length;
+  const vague = progress.filter((p) => p === "open").length;
+  const left = ask.questions.filter((_, i) => progress[i] === "empty").map((q) => q.text);
+  const message = reply ? replyText(reply, packed && `${location.origin}/workspace#${packed}`, left) : "";
 
   return (
     <div className="mt-8 max-sm:mt-5">
       <h1 ref={headingRef} tabIndex={-1} className="text-[clamp(1.625rem,1.2rem+1.7vw,2.375rem)] leading-[1.18] font-semibold tracking-tight text-balance outline-none">
-        {!reply ? "Nothing is answered yet" : answered === ask.questions.length ? "That is everything. Send it back" : `${answered} of ${ask.questions.length} answered. Send them back`}
+        {!reply ? "Nothing is answered yet" : answered === ask.questions.length ? (vague > 0 ? "Everything has an answer" : "That is everything. Send it back") : `${answered} of ${ask.questions.length} answered. Send them back`}
       </h1>
       <p className="mt-3 max-w-[58ch] text-base leading-relaxed text-body">
         {reply ? (mine ? "You are trying this out as your client. Your client copies the answers and sends them back to you. You can put yours straight into the workspace." : "Copy your answers and paste them where you got this link. This page cannot send anything by itself.") : "Go back to a question, or close this page. Nothing was sent."}
       </p>
+      {vague > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-unclear/45 px-4 py-3">
+          <p className="flex min-w-0 flex-1 items-start gap-2 text-foreground"><CircleHelp aria-hidden className="mt-1 size-4 shrink-0 text-unclear" />{vague === 1 ? "One answer is still too vague to plan with." : `${vague} answers are still too vague to plan with.`} You will be asked about {vague === 1 ? "it" : "them"} again.</p>
+          <Button variant="outline" onClick={() => onEdit(progress.indexOf("open"))} className="h-9 px-3 max-lg:h-11">{vague === 1 ? "Make It Exact" : "Make Them Exact"}</Button>
+        </div>
+      )}
       {reply && (
         <div className="mt-6 flex flex-wrap items-center gap-2">
           {shareable && (

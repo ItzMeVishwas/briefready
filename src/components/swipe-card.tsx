@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import type { PointerEvent, ReactNode } from "react";
+import { useEffect, useEffectEvent, type PointerEvent, type ReactNode } from "react";
 import { swiped } from "@/lib/client/swipe";
 
 const SETTLE = { duration: 0.28, ease: [0.16, 1, 0.3, 1] } as const;
@@ -17,6 +17,13 @@ const slide = {
     return { opacity: 0, x: Math.abs(at) > 24 ? at - way * 90 : way * -20, transition: { duration: 0.12 } };
   },
 };
+
+/** Put last inside a card, it runs once that card is there. Before that, the one that is leaving still holds every ref. */
+export function OnArrival({ run }: { run: () => void }) {
+  const arrive = useEffectEvent(run);
+  useEffect(() => arrive(), []);
+  return null;
+}
 
 /**
  * One card of several. It comes in from the side it is on, so going back looks like going back. On a touch screen it

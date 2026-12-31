@@ -52,11 +52,17 @@ export interface BriefDocument {
 const OWN = " *";
 const OWN_MEANS = "Lines marked * were written by hand. The client's message does not say them";
 
-export function formatBrief({ fields, checklist, openPoints, opposed }: BriefDocument): string {
+const linesOf = ({ text }: { text: string }) => (text.trim() || TO_BE_CONFIRMED).split("\n").filter((l) => l.trim());
+/** What the star means, when a line has one. */
+const footnote = ({ fields, checklist, opposed }: BriefDocument) =>
+  fields.some((f) => f.own?.length) || checklist.some((c) => c.own) ? `${OWN_MEANS}${opposed ? ", or says the opposite" : ""}. Some may be the client's points in other words.` : null;
+
+export function formatBrief(brief: BriefDocument): string {
+  const { fields, checklist, openPoints } = brief;
   const sections = [
     "## Project brief",
     ...fields.map(({ label, text, own = [] }) => {
-      const lines = (text.trim() || TO_BE_CONFIRMED).split("\n").filter((l) => l.trim()).map((l) => (own.includes(l) ? l.trim() + OWN : l));
+      const lines = linesOf({ text }).map((l) => (own.includes(l) ? l.trim() + OWN : l));
       return lines.length === 1
         ? `**${label}:** ${lines[0]}`
         : `**${label}:**\n${lines.map((l) => `- ${l.trim()}`).join("\n")}`;
@@ -69,6 +75,28 @@ export function formatBrief({ fields, checklist, openPoints, opposed }: BriefDoc
   if (openPoints.length > 0) {
     sections.push("## Not confirmed yet", openPoints.map((p) => `- ${p}`).join("\n"));
   }
-  if (fields.some((f) => f.own?.length) || checklist.some((c) => c.own)) sections.push(`${OWN_MEANS}${opposed ? ", or says the opposite" : ""}.`);
+  const note = footnote(brief);
+  if (note) sections.push(note);
   return sections.join("\n\n");
+}
+
+const MARKUP: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const plain = (text: string) => text.replace(/[&<>"']/g, (c) => MARKUP[c]);
+const list = (lines: string[]) => `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>`;
+
+/** The same brief for a place that takes formatted text, such as an email: headings and lists instead of # and *. */
+export function briefHtml(brief: BriefDocument): string {
+  const { fields, checklist, openPoints } = brief;
+  const note = footnote(brief);
+  return [
+    "<h2>Project brief</h2>",
+    ...fields.map(({ label, text, own = [] }) => {
+      const lines = linesOf({ text }).map((l) => plain(l.trim()) + (own.includes(l) ? OWN : ""));
+      return lines.length === 1 ? `<p><strong>${plain(label)}:</strong> ${lines[0]}</p>` : `<p><strong>${plain(label)}:</strong></p>${list(lines)}`;
+    }),
+    "<h2>Deliverables checklist</h2>",
+    checklist.length > 0 ? list(checklist.map((c) => `${plain(c.text)}${c.own ? OWN : ""}${c.done ? " (done)" : ""}`)) : `<p>${TO_BE_CONFIRMED}</p>`,
+    ...(openPoints.length > 0 ? ["<h2>Not confirmed yet</h2>", list(openPoints.map(plain))] : []),
+    ...(note ? [`<p>${plain(note)}</p>`] : []),
+  ].join("");
 }

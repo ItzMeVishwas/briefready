@@ -17,7 +17,7 @@ import { takeEarlyPress } from "@/lib/client/early";
 import { useCalm, useWide } from "@/lib/client/media";
 import { requestReview, ReviewInputError } from "@/lib/client/requestReview";
 import { switchTheme, useTheme } from "@/lib/client/theme";
-import { formatBrief } from "@/lib/composer/brief";
+import { briefHtml, formatBrief } from "@/lib/composer/brief";
 import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint, proofReport } from "@/lib/composer/proof-report";
 import { formatQuestions } from "@/lib/composer/questions";
@@ -510,8 +510,8 @@ export function Workspace() {
   const targetName = SAMPLES.find((s) => s.text === target)?.title ?? "your message";
 
   const report = async () => proofReport(state, await fingerprint(state));
-  const copy = (what: string, text: string | Promise<string>) =>
-    writeClipboard(text).then(() => setNotice(`${what} copied`), () => setNotice("Copy failed. Use the copy button instead."));
+  const copy = (what: string, text: string | Promise<string>, html?: string) =>
+    writeClipboard(text, html).then(() => setNotice(`${what} copied`), () => setNotice("Copy failed. Use the copy button instead."));
 
   const commands: Command[] = [
     ...SAMPLES.map((s, i) => ({
@@ -551,7 +551,7 @@ export function Workspace() {
           { id: "copy-report", label: "Copy Proof Report", keywords: "clipboard markdown audit evidence sha fingerprint verify", icon: FileCheck2, run: () => void copy("Proof report", report()) },
           { id: "copy-markdown", label: "Copy as Markdown", keywords: "clipboard export document notion quotes scope", icon: FileText, run: () => void copy("Markdown", briefMarkdown(state)) },
           { id: "copy-json", label: "Copy JSON Receipt", keywords: "clipboard export software data offsets", icon: Braces, run: () => void copy("JSON receipt", fingerprint(state).then((hash) => jsonReceipt(state, hash))) },
-          { id: "copy-brief", label: "Copy Brief", keywords: "clipboard text", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state))) },
+          { id: "copy-brief", label: "Copy Brief", keywords: "clipboard text", icon: FileText, run: () => void copy("Brief", formatBrief(briefDocument(state)), briefHtml(briefDocument(state))) },
           {
             id: "copy-questions",
             label: `Copy Questions as ${state.format === "email" ? "an email" : "a chat message"}`,
@@ -686,6 +686,7 @@ export function Workspace() {
             walkthrough={walk !== null && (
               <Walkthrough
                 points={points}
+                asks={questions}
                 text={reviewed?.text ?? ""}
                 details={details}
                 piiOn={state.piiOn}
@@ -732,6 +733,15 @@ export function Workspace() {
       <Suspense fallback={null}>
         <SampleLink onRun={reviewSample} />
       </Suspense>
+      {unsettled > 0 && !loading && step === "review" && walk === null && (
+        <button
+          type="button"
+          onClick={startWalk}
+          className="sr-only z-50 rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-2.5"
+        >
+          Skip to the open points
+        </button>
+      )}
       <main className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-[34rem] lg:overflow-clip">
         <TopBar
           piiOn={state.piiOn}

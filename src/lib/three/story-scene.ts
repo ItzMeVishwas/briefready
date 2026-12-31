@@ -60,6 +60,8 @@ export interface Framing {
   bottom: number;
 }
 
+/** How much nearer the camera goes while the guesses are tried. A window that is not much wider than high has no room for it. */
+const CLOSER = 0.16;
 /** How far each part of the page has been scrolled, 0 to 1: the opening, the guesses and the answers. */
 export interface Scrolled {
   gone: number;
@@ -324,7 +326,7 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
       // It walks around the glass while the guesses are tried, and comes back for the answers.
       const yaw = mix(mix(mix(YAW - 0.3, YAW, answering ? 1 : intro), 0.44, ease(tried)), 0.2, ease(clamp(seen * 2.5))) + shut * 0.26 + pointer.x * 0.07;
       const pitch = mix(mix(0.1, 0.2, answering ? 1 : intro), 0.3, seen) + shut * 0.1 - pointer.y * 0.04;
-      const away = mix(near.opening * mix(1.06, 1, intro), near.answers, ease(gone)) * mix(1 - Math.abs(gaze) * 0.05, 1.02, shut) * (1 - trying * 0.16);
+      const away = mix(near.opening * mix(1.06, 1, intro), near.answers, ease(gone)) * mix(1 - Math.abs(gaze) * 0.05, 1.02, shut) * (1 - trying * CLOSER * clamp((size.width / size.height - 1.42) * 6));
       const level_ = gaze + trying * ((BARS - 1) / 2 - Math.min(BARS - 1, Math.max(0, trial))) * 0.3;
       camera.position.set(Math.sin(yaw) * Math.cos(pitch) * away, Math.sin(pitch) * away + level_ * 0.5 - shut * 0.3, Math.cos(yaw) * Math.cos(pitch) * away);
       camera.lookAt(shut * 0.12, level_ - 0.12 - shut * 0.55, 0);
@@ -496,7 +498,8 @@ export function createStoryScene({ phrases, beats, guesses, fonts, theme, place,
         plate.set("uReject", clamp(since / 0.1));
         plate.set("uBreak", clamp((since - 0.1) / 0.62));
         plate.rotation.set(left * 0.35, left * -0.95, left * 0.2);
-        plate.position.set(x + left * 3.4, middle.y + left * 1.1, half.z + 0.12 + left * 9 + (since > 0 ? 0.3 * (1 - Math.exp(-since * 9)) : 0));
+        // Whatever is nearer looks larger and further out, so it comes from the middle. From the side, its end would be off the screen.
+        plate.position.set(x - left * 1.5, middle.y + left * 2.1, half.z + 0.12 + left * 9 + (since > 0 ? 0.3 * (1 - Math.exp(-since * 9)) : 0));
       });
 
       if (!thrown) return busy;

@@ -29,6 +29,8 @@ const HAPPY_END =
   /^(?:(?:when|once|if|after|whenever|as soon as) )?(?:(?:it|that|this|everything|all|(?:the|my|our) (?:site|website|work|design|page|logo|app|result))(?:['\u2019]?s| is| are| looks?| feels?| seems?)|(?:i|we|he|she|they|(?:the|my|our) (?:wife|husband|partner|boss|owner|manager|client|team|family|sister|brother|mother|mum|mom|father|dad|son|daughter|friends?|cousin))(?:['\u2019]?(?:m|re|s)| am| are| is)?(?: feels?)?) (?:(?:all|really|very|so|just|totally|finally) )*(?:good|great|nice|fine|right|perfect|ok(?:ay)?|cool|amazing|happy|satisfied|pleased|(?:like|love)s? it)(?: (?:with (?:it|everything|the (?:result|work|design|site|look))|to (?:me|us)|enough))*[\s.!]*$/i;
 /** "When Karen is happy" */
 const SOMEBODY_HAPPY = /^(?:when|once|if|after|as soon as) (?:every ?(?:one|body)|we all|[\p{L}]+)(?:['\u2019]?s| is| are) (?:(?:all|really|very|totally) )*(?:happy|satisfied|pleased)(?: with (?:it|everything|the [\p{L}]+))?[\s.!]*$/iu;
+/** "Asap", to a question that is not about a day. */
+const ONLY_SOON = /^(?:(?:please|pls) )?(?:asap|as soon as (?:possible|you can)|soon|quickly|urgent(?:ly)?|right away)(?: (?:please|pls))?[\s.!]*$/i;
 /** "The usual ones" */
 const THE_USUAL = /^(?:(?:just|only) )?(?:the )?(?:(?:usual|normal|standard|basic|regular|typical)(?: (?:ones?|stuff|things?|pages?|features?))?|basics)[\s.!]*$/i;
 /** "Whatever works", "as many as needed": an answer in form, with no end to it. */
@@ -76,6 +78,7 @@ export function judgeAnswer(id: string, answer: string, question = ""): Verdict 
   if (NO_END.test(text)) return open("This sets no limit, so it cannot be planned or priced.", "Can you say which ones, or how many?", text);
   if (THE_USUAL.test(text)) return open(`\u201c${text}\u201d means something else to everyone.`, "Which ones? Can you name them?", text);
   if (needs === "day" && NO_DATE.test(text)) return CLEAR;
+  if (needs !== "day" && isKnown(id, question) && !ASKS_FOR_A_DAY.test(question) && ONLY_SOON.test(text)) return open("This answer is about when, not about what was asked.", "This is about when, and the question is about something else. Can you read it again?");
   if (needs !== "day" && isKnown(id, question) && !ASKS_FOR_A_DAY.test(question) && onlyADay(text)) return open("There is only a date in this answer.", "This is a date, and the question is about something else. Can you read it again?");
 
   // Naming another product is what a question about taste asks for, and "like Uber" is what the other question is about.

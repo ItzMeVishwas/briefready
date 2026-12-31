@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { writeClipboard } from "@/lib/client/clipboard";
 import { briefLink, NoLink } from "@/lib/client/share-link";
-import { formatBrief } from "@/lib/composer/brief";
+import { briefHtml, formatBrief } from "@/lib/composer/brief";
 import { briefMarkdown, jsonReceipt } from "@/lib/composer/exports";
 import { fingerprint } from "@/lib/composer/proof-report";
 import type { DimensionId } from "@/lib/dimensions";
@@ -71,7 +71,7 @@ export function BriefPane({ state, showing, highlighted, getReport, onCompare, o
       }
       footer={
         <div className="flex flex-wrap items-center gap-2">
-          <CopyButton label="Copy Brief" getText={() => formatBrief(briefDocument(state))} />
+          <CopyButton label="Copy Brief" getText={() => formatBrief(briefDocument(state))} getHtml={() => briefHtml(briefDocument(state))} />
           <ExportMenu state={state} getReport={getReport} onNotice={onNotice} />
           <Button variant="ghost" onClick={onNext} className="ml-auto h-9 px-3 text-primary max-lg:h-11 max-sm:px-2">
             {verdict.questions > 0 ? <span><span className="max-sm:sr-only">Ask {verdict.questions} </span>{verdict.questions === 1 ? "Question" : "Questions"}</span> : "Write the Reply"}
